@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+.pytest_cache/
 
 # Logs and temp files
 *.log
@@ -34,4 +35,9 @@ build/
 *.a
 *.dll
 *.exe
+
+# Telegram session files (credentials — NEVER commit)
+*.session
+*.session-journal
+*.session-journal-*
 ```

@@ -10,7 +10,8 @@ import time
 import asyncio
 import random
 import logging
-from typing import List, Dict, Optional, Any, Tuple
+from contextlib import asynccontextmanager
+from typing import List, Dict, Optional, Any, Tuple, AsyncIterator
 from datetime import datetime, timedelta
 
 from telethon import TelegramClient
@@ -21,6 +22,8 @@ from telethon.errors import (
     UserPrivacyRestrictedError, UserAlreadyParticipantError,
     FloodWaitError, PeerFloodError, UserIdInvalidError, MessageNotModifiedError
 )
+
+from session_manager import SessionAlreadyOwnedError
 
 from config import CONFIG, DEVICE_PROFILES
 from database import SuiteDatabase
@@ -272,7 +275,26 @@ class EnterpriseMemberAdder:
         is_private, resolved_token = self.scraper_helper.resolve_group_link(target_group_link)
         target_entity_identifier = resolved_token if is_private else target_group_link
 
-        MAX_WORKER_SESSIONS = min(len(active_accounts), CONFIG.get("ADDER_MAX_WORKER_SESSIONS", 10))
+        # 🔥 RESOURCE-AWARE SCHEDULING (Phase 15): the worker pool is not a
+        # hard-coded batch. Bounded by eligible accounts, the configured operation
+        # limit, and available proxy/network capacity — whichever is smallest
+        # (at least 1 so workers can wait for capacity instead of dropping work).
+        _adder_configured_limit = int(CONFIG.get("ADDER_MAX_WORKER_SESSIONS", 10))
+        _adder_available_proxies = 0
+        if self.proxy_lease_manager is not None:
+            try:
+                _adder_available_proxies = max(
+                    0, self.proxy_lease_manager.get_available_count()
+                )
+            except Exception:
+                _adder_available_proxies = 0
+        if _adder_available_proxies > 0:
+            MAX_WORKER_SESSIONS = max(
+                1,
+                min(len(active_accounts), _adder_configured_limit, _adder_available_proxies),
+            )
+        else:
+            MAX_WORKER_SESSIONS = max(1, min(len(active_accounts), _adder_configured_limit))
         HUMAN_ADD_INTERVAL = tuple(CONFIG.get("ADDER_HUMAN_ADD_INTERVAL", (8, 14)))
         BURST_ADD_LIMIT = int(CONFIG.get("ADDER_BURST_ADD_LIMIT", 6))
         BURST_COOLDOWN_TIME = tuple(CONFIG.get("ADDER_BURST_COOLDOWN_TIME", (30, 50)))
@@ -301,314 +323,240 @@ class EnterpriseMemberAdder:
         for acc_doc in active_accounts:
             await accounts_queue.put(acc_doc)
 
-        async def initialize_account(acc_doc: dict):
-            phone = str(acc_doc.get("phone"))
+        @asynccontextmanager
+        async def account_context(acc_doc: dict) -> AsyncIterator[Optional[dict]]:
+            """
+            Context manager for Adder accounts that properly manages the session lifecycle.
+
+            Args:
+                acc_doc: Account document containing phone number and other details
+
+            Yields:
+                dict or None: Worker account data if successful, otherwise None
+            """
+            phone = str(acc_doc.get("phone", "")).strip()
             clean_phone = phone.replace("+", "")
-            self.db.acquire_lock(phone) # 🔒 Lock account instantly so auditor ignores it
-            
-            session_str = acc_doc.get("session_string") or acc_doc.get("session")
-            device = acc_doc.get("device_metadata") or random.choice(DEVICE_PROFILES)
-            
-            # 🔥 Use instance variable self.use_lease_manager instead of local variable
-            if self.use_lease_manager:
-                # Dynamic rolling batch mode - acquire proxy via lease manager
-                proxy_dict = await self.proxy_lease_manager.acquire_proxy(clean_phone)
-                if not proxy_dict:
-                    logger.warning(f"⚠️ Lease manager returned no proxy for {phone}")
-                    self.db.release_lock(phone)
-                    return None
-                
-                client = self.session_manager._create_client(
-                    session_str=session_str,
-                    api_id=int(acc_doc.get("api_id", CONFIG["API_ID"])),
-                    api_hash=str(acc_doc.get("api_hash", CONFIG["API_HASH"])),
-                    device=device,
-                    proxy=proxy_dict,
-                )
-                
-                try:
-                    await client.connect()
-                    if await client.is_user_authorized():
-                        return {
-                            "phone": phone,
-                            "clean_phone": clean_phone,
-                            "client": client,
-                            "proxy_url": proxy_dict.get("url", "") or f"{proxy_dict.get('addr')}:{proxy_dict.get('port')}",
-                            "burst_count": 0,
-                        }
-                    else:
-                        raise ValueError("Session Unauthorized/Dead")
-                except Exception as e:
-                    logger.debug(f"🔄 Connect failed for {phone}: {e}")
-                    try:
-                        await client.disconnect()
-                    except Exception:
-                        pass
-                    # Release proxy on failure
-                    proxy_url = proxy_dict.get("url", "") or f"{proxy_dict.get('addr')}:{proxy_dict.get('port')}"
-                    await self.proxy_lease_manager.release_proxy(
-                        proxy_url, clean_phone,
-                        should_cooldown=False, cooldown_reason="Connection failed"
-                    )
-                    self.db.release_lock(phone)
-                    return None
-            
-            # Legacy mode (fallback if lease manager not available)
-            # 🚀 PATCH: 5 Attempts with Strict Proxy Rotation (No Direct Connection)
-            max_attempts = 5
-            client = None
-            is_connected = False
-            
-            for attempt in range(1, max_attempts + 1):
-                proxy_node = None
-                # Fetch fresh proxy on EVERY attempt
-                if self.proxy_manager and self.proxy_manager.working_count > 0:
-                    raw_proxy = self.proxy_manager.get_proxy()
-                    if raw_proxy:
-                        proxy_node = {
-                            "proxy_type": raw_proxy.get("type", "socks5"),
-                            "addr": raw_proxy.get("host"),
-                            "port": raw_proxy.get("port"),
-                            "username": raw_proxy.get("username"),
-                            "password": raw_proxy.get("password"),
-                            "rdns": True
-                        }
-                
-                # Strict check: Agar proxy nahi mili, toh wait and retry. Direct connection NAHI karni.
-                if not proxy_node:
-                    logger.warning(f"⚠️ No active proxies available for {phone} (Attempt {attempt}). Waiting...")
-                    await asyncio.sleep(random.uniform(2.0, 4.0))
-                    continue
 
-                # Initialize client inside loop to apply new proxy dynamically
-                client = self.session_manager._create_client(
-                    session_str=session_str,
-                    api_id=int(acc_doc.get("api_id", CONFIG["API_ID"])),
-                    api_hash=str(acc_doc.get("api_hash", CONFIG["API_HASH"])),
-                    device=device,
-                    proxy=proxy_node,
-                )
-
-                try:
-                    await client.connect()
-                    # Double check if session is still alive after connecting
-                    if await client.is_user_authorized():
-                        is_connected = True
-                        break # ✅ Success! Break the retry loop
-                    else:
-                        raise ValueError("Session Unauthorized/Dead")
-                        
-                except Exception as e:
-                    logger.debug(f"🔄 Proxy/Connect attempt {attempt} failed for {phone}: {e}")
-                    try:
-                        await client.disconnect()
-                    except Exception:
-                        pass
-                    
-                    # Background delay before trying the next proxy
-                    if attempt < max_attempts:
-                        await asyncio.sleep(random.uniform(1.5, 3.5)) 
-            
-            # Agar 5 attempts ke baad bhi fail ho gaya, toh account ko safe mark karke drop karo
-            if not is_connected or not client:
-                self.db.release_lock(phone) # 🔓 Unlock safely
-                return None
+            if not clean_phone:
+                yield None
+                return
 
             try:
-                target_entity = None
-                
-                try:
-                    if is_private:
-                        # Capture updates to resolve private entity accurately
-                        updates = await client(ImportChatInviteRequest(resolved_token))
-                        if getattr(updates, "chats", None):
-                            target_entity = updates.chats[0]
-                    else:
-                        await client(JoinChannelRequest(resolved_token))
-                except UserAlreadyParticipantError:
-                    pass
-                except Exception:
-                    pass
+                async with self.session_manager.acquire(
+                    clean_phone,
+                    module="adder",
+                    worker_id=f"adder:{clean_phone}",
+                    auto_release=True,
+                ) as lease:
+                    if lease is None:
+                        yield None
+                        return
 
-                # Fallback for standard entities if not caught via private routing
-                if not target_entity:
-                    target_entity = await client.get_entity(resolved_token if is_private else target_entity_identifier)
+                    client = lease.client
 
-                target_peer = InputPeerChannel(target_entity.id, target_entity.access_hash)
-                
-                return {
-                    "phone": phone,
-                    "client": client,
-                    "target_peer": target_peer,
-                    "burst_count": 0,
-                }
-            except Exception:
-                try:
-                    await client.disconnect()
-                except Exception:
-                    pass
-                self.db.release_lock(phone) # 🔓 Unlock immediately if entity resolution fails
-                return None
+                    # ------------------------------------------
+                    # Connect
+                    # ------------------------------------------
+                    if not client.is_connected():
+                        await client.connect()
+
+                    # ------------------------------------------
+                    # Authorization
+                    # ------------------------------------------
+                    if not await client.is_user_authorized():
+                        raise ValueError("Session Unauthorized/Dead")
+
+                    # ------------------------------------------
+                    # Prepare target
+                    # ------------------------------------------
+                    target_entity = None
+
+                    try:
+                        if is_private:
+                            updates = await client(ImportChatInviteRequest(resolved_token))
+                            if getattr(updates, "chats", None):
+                                target_entity = updates.chats[0]
+                        else:
+                            await client(JoinChannelRequest(resolved_token))
+                    except UserAlreadyParticipantError:
+                        pass
+                    except Exception as exc:
+                        logger.warning(
+                            "ADDER_TARGET_PREPARE_FAILED | phone=%s | error=%s",
+                            phone,
+                            exc,
+                        )
+
+                    # ------------------------------------------
+                    # Resolve entity
+                    # ------------------------------------------
+                    if target_entity is None:
+                        target_entity = await client.get_entity(
+                            resolved_token if is_private else target_entity_identifier
+                        )
+
+                    if not hasattr(target_entity, "access_hash"):
+                        raise ValueError("Target entity has no access_hash")
+
+                    target_peer = InputPeerChannel(target_entity.id, target_entity.access_hash)
+
+                    yield {
+                        "phone": phone,
+                        "clean_phone": clean_phone,
+                        "client": client,
+                        "target_peer": target_peer,
+                        "lease": lease,
+                        "proxy_url": lease.proxy_url or "",
+                        "burst_count": 0,
+                    }
+
+            except SessionAlreadyOwnedError:
+                logger.debug("ADDER_SESSION_BUSY | phone=%s", phone)
+                yield None
+
+            except Exception as exc:
+                logger.warning(
+                    "ADDER_ACCOUNT_INIT_FAILED | phone=%s | error=%s",
+                    phone,
+                    exc,
+                )
+                yield None
 
         async def worker_loop():
-            worker_account = None
-            try:
-                while self.is_running:
+            while self.is_running:
+                try:
+                    account_doc = accounts_queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+
+                async with account_context(account_doc) as worker_account:
                     if worker_account is None:
-                        try:
-                            account_doc = accounts_queue.get_nowait()
-                        except asyncio.QueueEmpty:
-                            break
-                        worker_account = await initialize_account(account_doc)
-                        if worker_account is None:
-                            self.accounts_down += 1
-                            if self.adder_state:
-                                self.adder_state.failures += 1
-                            continue
-                        
-                        if self.adder_state:
-                            self.adder_state.active_workers += 1
-
-                    try:
-                        member = members_queue.get_nowait()
-                    except asyncio.QueueEmpty:
-                        break
-
-                    uname = str(member.get("username", "")).strip()
-                    uid = str(member.get("user_id", "")).strip()
-                    access_hash = str(member.get("access_hash", "0")).strip()
-                    identity = uname if (uname and uname != "None" and uname != "") else uid
-
-                    try:
-                        if uname and uname != "None" and uname != "":
-                            target_user = await worker_account["client"].get_input_entity(uname)
-                        elif uid and access_hash and access_hash != "0":
-                            target_user = InputPeerUser(int(uid), int(access_hash))
-                        else:
-                            if self.adder_state: self.adder_state.skipped += 1
-                            self.db.log_addition_state(uid, uname, "invalid_identity")
-                            continue
-
-                        api_start_time = time.time()
-                        await worker_account["client"](InviteToChannelRequest(worker_account["target_peer"], [target_user]))
-                        api_delay = time.time() - api_start_time
-
-                        self.total_added += 1
-                        worker_account["burst_count"] += 1
-                        self.db.log_addition_state(uid, uname, "success_added")
-                        
-                        if self.adder_state:
-                            self.adder_state.completed += 1
-                            self.adder_state.total_delay_sum += api_delay
-
-                        if self.total_added % PROGRESS_UPDATE_INTERVAL == 0:
-                            # Default callback only triggers if enterprise monitor is not initialized
-                            if not self.adder_state:
-                                await update_callback(f"📊 **Live Tracking:** `{self.total_added}` members added.")
-
-                        if worker_account["burst_count"] >= BURST_ADD_LIMIT:
-                            sleep_time = random.uniform(*BURST_COOLDOWN_TIME)
-                            if self.adder_state: self.adder_state.total_delay_sum += sleep_time
-                            await asyncio.sleep(sleep_time)
-                            worker_account["burst_count"] = 0
-                        else:
-                            sleep_time = random.uniform(*HUMAN_ADD_INTERVAL)
-                            if self.adder_state: self.adder_state.total_delay_sum += sleep_time
-                            await asyncio.sleep(sleep_time)
-
-                    except UserPrivacyRestrictedError:
-                        self.privacy_skips += 1
-                        if self.adder_state: self.adder_state.skipped += 1
-                        self.db.log_addition_state(uid, uname, "privacy_restricted")
-                        
-                        sleep_time = random.uniform(3, 6)
-                        if self.adder_state: self.adder_state.total_delay_sum += sleep_time
-                        await asyncio.sleep(sleep_time)
-
-                    except UserAlreadyParticipantError:
-                        if self.adder_state: self.adder_state.skipped += 1
-                        self.db.log_addition_state(uid, uname, "already_member")
-                        
-                        sleep_time = random.uniform(1.5, 3.5)
-                        if self.adder_state: self.adder_state.total_delay_sum += sleep_time
-                        await asyncio.sleep(sleep_time)
-
-                    except (PeerFloodError, FloodWaitError) as e:
                         self.accounts_down += 1
                         if self.adder_state:
                             self.adder_state.failures += 1
-                            self.adder_state.active_workers = max(0, self.adder_state.active_workers - 1)
-                        await members_queue.put(member) # 🔥 Repopulate queue on drop
-                        
-                        # 🔥 Release proxy with cooldown if using lease manager
-                        if self.use_lease_manager and worker_account.get("proxy_url"):
-                            await self.proxy_lease_manager.release_proxy(
-                                worker_account["proxy_url"], worker_account["clean_phone"],
-                                should_cooldown=True,
-                                cooldown_reason=f"FloodWait/PeerFlood: {e.seconds if hasattr(e, 'seconds') else 'limit'}"
-                            )
-                        
-                        # Cleanup client with robust method
-                        await self._force_cleanup_client(worker_account["client"])
-                        self.db.release_lock(worker_account["phone"]) # 🔓 Unlock dropped account
-                        worker_account = None
                         continue
 
-                    except (UserIdInvalidError, ValueError):
-                        if self.adder_state: self.adder_state.skipped += 1
-                        self.db.log_addition_state(uid, uname, "invalid_identity")
-                        continue
-
-                    except Exception as crash:
-                        err_msg = str(crash).lower()
-                        if any(k in err_msg for k in ["banned", "deactivated", "revoked", "disabled"]):
-                            self.accounts_down += 1
-                            if self.adder_state:
-                                self.adder_state.failures += 1
-                                self.adder_state.active_workers = max(0, self.adder_state.active_workers - 1)
-                                
-                            if hasattr(self.db, "mark_account_failed"):
-                                self.db.mark_account_failed(worker_account["phone"], f"Banned at runtime: {str(crash)[:80]}")
-                            else:
-                                self.db.mark_account_revoked(worker_account["phone"], f"Banned at runtime: {str(crash)[:80]}")
-                            
-                            # 🔥 Release proxy with cooldown if using lease manager
-                            if self.use_lease_manager and worker_account.get("proxy_url"):
-                                await self.proxy_lease_manager.release_proxy(
-                                    worker_account["proxy_url"], worker_account["clean_phone"],
-                                    should_cooldown=True,
-                                    cooldown_reason=f"Banned/Deactivated: {err_msg[:40]}"
-                                )
-                            
-                            try:
-                                await worker_account["client"].disconnect()
-                            except Exception:
-                                pass
-                            self.db.release_lock(worker_account["phone"]) # 🔓 Unlock banned account
-                            worker_account = None
-                            continue
-                            
-                        sleep_time = random.uniform(8, 12)
-                        if self.adder_state: self.adder_state.total_delay_sum += sleep_time
-                        await asyncio.sleep(sleep_time)
-                        
-            finally:
-                # Loop khatam hone ke baad final cleanup
-                if worker_account is not None:
-                    # 🔥 Release proxy without cooldown on normal exit
-                    if self.use_lease_manager and worker_account.get("proxy_url"):
-                        await self.proxy_lease_manager.release_proxy(
-                            worker_account["proxy_url"], worker_account["clean_phone"],
-                            should_cooldown=False
-                        )
-                    
                     if self.adder_state:
-                        self.adder_state.active_workers = max(0, self.adder_state.active_workers - 1)
+                        self.adder_state.active_workers += 1
+
                     try:
-                        await worker_account["client"].disconnect()
-                    except Exception:
-                        pass
-                    self.db.release_lock(worker_account["phone"]) # 🔓 Unlock safely at the end
+                        while self.is_running:
+                            try:
+                                member = members_queue.get_nowait()
+                            except asyncio.QueueEmpty:
+                                break
+
+                            uname = str(member.get("username", "")).strip()
+                            uid = str(member.get("user_id", "")).strip()
+                            access_hash = str(member.get("access_hash", "0")).strip()
+                            identity = uname if (uname and uname != "None" and uname != "") else uid
+
+                            try:
+                                if uname and uname != "None" and uname != "":
+                                    target_user = await worker_account["client"].get_input_entity(uname)
+                                elif uid and access_hash and access_hash != "0":
+                                    target_user = InputPeerUser(int(uid), int(access_hash))
+                                else:
+                                    if self.adder_state:
+                                        self.adder_state.skipped += 1
+                                    self.db.log_addition_state(uid, uname, "invalid_identity")
+                                    continue
+
+                                api_start_time = time.time()
+                                await worker_account["client"](
+                                    InviteToChannelRequest(worker_account["target_peer"], [target_user])
+                                )
+                                api_delay = time.time() - api_start_time
+
+                                self.total_added += 1
+                                worker_account["burst_count"] += 1
+                                self.db.log_addition_state(uid, uname, "success_added")
+
+                                if self.adder_state:
+                                    self.adder_state.completed += 1
+                                    self.adder_state.total_delay_sum += api_delay
+
+                                if self.total_added % PROGRESS_UPDATE_INTERVAL == 0:
+                                    if not self.adder_state:
+                                        await update_callback(
+                                            f"📊 **Live Tracking:** `{self.total_added}` members added."
+                                        )
+
+                                if worker_account["burst_count"] >= BURST_ADD_LIMIT:
+                                    sleep_time = random.uniform(*BURST_COOLDOWN_TIME)
+                                    if self.adder_state:
+                                        self.adder_state.total_delay_sum += sleep_time
+                                    await asyncio.sleep(sleep_time)
+                                    worker_account["burst_count"] = 0
+                                else:
+                                    sleep_time = random.uniform(*HUMAN_ADD_INTERVAL)
+                                    if self.adder_state:
+                                        self.adder_state.total_delay_sum += sleep_time
+                                    await asyncio.sleep(sleep_time)
+
+                            except UserPrivacyRestrictedError:
+                                self.privacy_skips += 1
+                                if self.adder_state:
+                                    self.adder_state.skipped += 1
+                                self.db.log_addition_state(uid, uname, "privacy_restricted")
+
+                                sleep_time = random.uniform(3, 6)
+                                if self.adder_state:
+                                    self.adder_state.total_delay_sum += sleep_time
+                                await asyncio.sleep(sleep_time)
+
+                            except UserAlreadyParticipantError:
+                                if self.adder_state:
+                                    self.adder_state.skipped += 1
+                                self.db.log_addition_state(uid, uname, "already_member")
+
+                                sleep_time = random.uniform(1.5, 3.5)
+                                if self.adder_state:
+                                    self.adder_state.total_delay_sum += sleep_time
+                                await asyncio.sleep(sleep_time)
+
+                            except (PeerFloodError, FloodWaitError):
+                                self.accounts_down += 1
+                                if self.adder_state:
+                                    self.adder_state.failures += 1
+                                await members_queue.put(member)
+                                continue
+
+                            except (UserIdInvalidError, ValueError):
+                                if self.adder_state:
+                                    self.adder_state.skipped += 1
+                                self.db.log_addition_state(uid, uname, "invalid_identity")
+                                continue
+
+                            except Exception as crash:
+                                err_msg = str(crash).lower()
+                                if any(k in err_msg for k in ["banned", "deactivated", "revoked", "disabled"]):
+                                    self.accounts_down += 1
+                                    if self.adder_state:
+                                        self.adder_state.failures += 1
+
+                                    if hasattr(self.db, "mark_account_failed"):
+                                        self.db.mark_account_failed(
+                                            worker_account["phone"],
+                                            f"Banned at runtime: {str(crash)[:80]}",
+                                        )
+                                    else:
+                                        self.db.mark_account_revoked(
+                                            worker_account["phone"],
+                                            f"Banned at runtime: {str(crash)[:80]}",
+                                        )
+                                    continue
+
+                                sleep_time = random.uniform(8, 12)
+                                if self.adder_state:
+                                    self.adder_state.total_delay_sum += sleep_time
+                                await asyncio.sleep(sleep_time)
+                    finally:
+                        if self.adder_state:
+                            self.adder_state.active_workers = max(
+                                0,
+                                self.adder_state.active_workers - 1,
+                            )
 
         # 🔥 FIX: Launch workers concurrently and await execution
         self.active_workers = [asyncio.create_task(worker_loop()) for _ in range(MAX_WORKER_SESSIONS)]
