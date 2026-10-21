@@ -28,23 +28,47 @@ function TextLinks({ text, onRoute }) {
   return <div className="msg-text">{parts}</div>;
 }
 
+function ButtonGrid({ rows, onPress }) {
+  if (!rows?.length) return null;
+  return (
+    <div className="kb">
+      {rows.map((row, r) => (
+        <div className="kb-row" key={r}>
+          {(row || []).map((btn, c) => (
+            btn.kind === "url" && btn.url ? (
+              <a key={c} className="kb-btn" href={btn.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                {btn.text || btn.url}
+              </a>
+            ) : (
+              <button
+                key={c}
+                type="button"
+                className="kb-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPress?.(btn, r, c);
+                }}
+              >
+                {btn.text}
+              </button>
+            )
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function MediaBlock({ media, onPhoto }) {
   if (!media) return null;
   const type = media.type || "";
-  if (type === "photo" && media.url) {
-    return <img className="msg-photo" src={media.url} alt="" onClick={() => onPhoto?.(media.url, media.caption)} />;
-  }
-  if (type === "video" && media.url) {
-    return <video className="msg-photo" src={media.url} controls poster={media.thumb || ""} />;
-  }
-  if ((type === "audio" || type === "voice") && media.url) {
-    return <audio className="msg-audio" src={media.url} controls />;
-  }
-  if (type === "sticker" && media.url) {
-    return <img className="msg-sticker" src={media.url} alt="" />;
-  }
-  if (type === "gif" && media.url) {
-    return <img className="msg-photo" src={media.url} alt="" />;
+  if ((type === "photo" || type === "video" || type === "gif" || type === "sticker") && media.url) {
+    return (
+      <button type="button" className="msg-preview" onClick={() => onPhoto?.(media.url, media.caption || media.filename)}>
+        <img src={media.url} alt="" />
+        {type !== "photo" ? <span>{type}</span> : null}
+      </button>
+    );
   }
   if (type === "link" && media.url) {
     return (
@@ -62,7 +86,7 @@ function MediaBlock({ media, onPhoto }) {
   );
 }
 
-export default function Message({ msg, onReply, onForward, onEdit, onDelete, onPin, onRoute, onPhoto }) {
+export default function Message({ msg, onReply, onForward, onEdit, onDelete, onPin, onRoute, onPhoto, onButton }) {
   const m = normalizeMessage(msg);
   return (
     <div className={`bubble ${m.outgoing ? "out" : "in"}`}>
@@ -78,6 +102,10 @@ export default function Message({ msg, onReply, onForward, onEdit, onDelete, onP
         </div>
       ) : null}
       <TextLinks text={m.text} onRoute={onRoute} />
+      {m.buttons?.length && /verify you are a human/i.test(m.text || "") ? (
+        <div className="verify-note">Verification — press the button below</div>
+      ) : null}
+      <ButtonGrid rows={m.buttons} onPress={(btn, row, col) => onButton?.(m, btn, row, col)} />
       <div className="meta">
         {formatTime(m.date)}
         {m.outgoing ? " ✓" : ""}
@@ -87,7 +115,7 @@ export default function Message({ msg, onReply, onForward, onEdit, onDelete, onP
         <button type="button" title="Reply" onClick={() => onReply(m)}>↩</button>
         <button type="button" title="Forward" onClick={() => onForward(m)}>➔</button>
         {m.outgoing ? <button type="button" title="Edit" onClick={() => onEdit(m)}>✎</button> : null}
-        <button type="button" title="Pin" onClick={() => onPin(m)}>📌</button>
+        {onPin ? <button type="button" title="Pin" onClick={() => onPin(m)}>📌</button> : null}
         <button type="button" title="Delete" onClick={() => onDelete(m)}>🗑</button>
       </div>
     </div>

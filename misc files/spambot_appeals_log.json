@@ -1,0 +1,178 @@
+[
+  {
+    "ts": "2026-10-19T11:07:22.078134+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": "My account was flagged unfairly. I only use it to message people who know me. I am sure the limit came from the phone number or network and not from anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "final response classified as UNKNOWN"
+  },
+  {
+    "ts": "2026-10-19T11:08:20.629326+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": "This limitation is a mistake. I use my account only to talk with people who know me. The flag probably came from the phone number or network, not from anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "unrecognised button layout at step 2: [['Done']]"
+  },
+  {
+    "ts": "2026-10-19T11:09:29.916149+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": "My account was limited by mistake. I use it to stay in touch with people who know me. I believe it was flagged due to the phone number/network, not anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "SpamBot requested human verification (captcha) — manual browser step required (callback url=None message='Done')"
+  },
+  {
+    "ts": "2026-10-19T11:11:21.919142+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": "Seems my account was limited by error. I only chat with friends and family who know me. The restriction is probably due to the number or network, not my activity.",
+    "outcome": "UNKNOWN",
+    "detail": "still button-driven after 5 steps (flow changed?)"
+  },
+  {
+    "ts": "2026-10-19T11:13:11.644933+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": null,
+    "outcome": "PROXY_FAIL",
+    "detail": "all 3 proxy attempt(s) failed to connect"
+  },
+  {
+    "ts": "2026-10-19T11:14:49.122837+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": null,
+    "outcome": "PROXY_FAIL",
+    "detail": "all 3 proxy attempt(s) failed to connect"
+  },
+  {
+    "ts": "2026-10-19T11:15:42.287709+00:00",
+    "phone_masked": "+91****1197",
+    "phone_hash": "566169d2d652fa7d",
+    "variant": "I did not send anything wrong, but my account got limited. I use it just to keep in touch with people who know me. Maybe the number or network was the reason.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:16:11.997706+00:00",
+    "phone_masked": "+91****9675",
+    "phone_hash": "4e2480d3092aef59",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:16:40.151237+00:00",
+    "phone_masked": "+91****3728",
+    "phone_hash": "809f9a69b7a01908",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:16:46.922594+00:00",
+    "phone_masked": "+91****8825",
+    "phone_hash": "563157844c061c92",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:16:53.471372+00:00",
+    "phone_masked": "+91****0195",
+    "phone_hash": "15e5618286e0fa5d",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:16:59.957821+00:00",
+    "phone_masked": "+91****6241",
+    "phone_hash": "f43502c2efda4779",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:17:06.428083+00:00",
+    "phone_masked": "+91****8628",
+    "phone_hash": "685c6be2173eee5c",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "AuthKeyDuplicatedError"
+  },
+  {
+    "ts": "2026-10-19T11:17:13.119187+00:00",
+    "phone_masked": "+91****7231",
+    "phone_hash": "ad3e353a0bcbf6c2",
+    "variant": null,
+    "outcome": "DEAD",
+    "detail": "get_me() returned None"
+  },
+  {
+    "ts": "2026-10-19T11:18:14.760649+00:00",
+    "phone_masked": "+91****2268",
+    "phone_hash": "e1e531011c6a65bc",
+    "variant": "I think my account was restricted by accident. It is only for talking with friends and family who know me. Maybe the phone number or network caused the flag, not my messages.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:19:16.383892+00:00",
+    "phone_masked": "+91****3332",
+    "phone_hash": "1f7b8c2a0983fef4",
+    "variant": "My account was flagged unfairly. I only use it to message people who know me. I am sure the limit came from the phone number or network and not from anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:38:09.571643+00:00",
+    "phone_masked": "+91****3332",
+    "phone_hash": "1f7b8c2a0983fef4",
+    "variant": "Kindly review my account, it was limited by mistake. I only message people who know me. I believe the phone number or network caused this, not my messages.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:41:19.217194+00:00",
+    "phone_masked": "+91****9119",
+    "phone_hash": "eeaf51d056338f06",
+    "variant": "My account is limited and I am not sure why. I just use it to message people who know me. It may have been flagged because of the number or network rather than anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:44:07.905232+00:00",
+    "phone_masked": "+91****3968",
+    "phone_hash": "fcd277d4bbf77ab2",
+    "variant": "My account got restricted even though I follow the rules. It is only for staying in touch with people I know. I think the flag is related to the number or network, not what I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "human-verification gate persists after clicking 'Done' — SpamBot captcha requires a manual/browser step"
+  },
+  {
+    "ts": "2026-10-19T11:59:42.979482+00:00",
+    "phone_masked": "+91****3332",
+    "phone_hash": "1f7b8c2a0983fef4",
+    "variant": "My account is limited and I am not sure why. I just use it to message people who know me. It may have been flagged because of the number or network rather than anything I sent.",
+    "outcome": "UNKNOWN",
+    "detail": "manual browser verification attempted; SpamBot still shows the human-verification gate or limited status"
+  },
+  {
+    "ts": "2026-10-20T11:07:58.367851+00:00",
+    "phone_masked": "+91****2016",
+    "phone_hash": "6318d674756d28b9",
+    "variant": null,
+    "outcome": "PROXY_FAIL",
+    "detail": "all 3 proxy attempt(s) failed to connect"
+  },
+  {
+    "ts": "2026-10-20T22:44:49.380943+00:00",
+    "phone_masked": "+91****4656",
+    "phone_hash": "4c601b753d0e6977",
+    "variant": null,
+    "outcome": "PROXY_FAIL",
+    "detail": "all 3 proxy attempt(s) failed to connect"
+  }
+]

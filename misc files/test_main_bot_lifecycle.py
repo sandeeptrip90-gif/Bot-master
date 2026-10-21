@@ -28,6 +28,7 @@ import io
 import os
 import time
 from contextlib import suppress
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -44,7 +45,7 @@ import main_bot
 from telethon.errors import AuthKeyUnregisteredError
 from session_manager import SessionAlreadyOwnedError
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 # ---------------------------------------------------------------------------
@@ -86,7 +87,7 @@ class FakeClient:
         return self.authorized
 
     async def get_me(self):
-        return None
+        return SimpleNamespace(id=1, restricted=False, username=None)
 
     async def send_message(self, *args, **kwargs):
         return None
@@ -253,8 +254,37 @@ class FakeDB:
     def update_session_status(self, phone, status, session_str=None):
         self.statuses[self._norm(phone)] = status
 
+    async def update_session_status_async(self, phone, status, session_str=None, reason=None):
+        self.update_session_status(phone, status, session_str)
+
     def set_account_state(self, phone, status):
         self.statuses[self._norm(phone)] = status
+
+    async def promote_authorized_account_async(self, phone, session_str=None):
+        self.statuses[self._norm(phone)] = main_bot.AccountStatus.ACTIVE
+        return True
+
+    async def clear_spam_until_async(self, phone):
+        self.sessions.setdefault(self._norm(phone), {})["spam_until"] = None
+
+    async def park_spam_limited_async(self, phone, note, hours=24.0):
+        rec = self.sessions.setdefault(self._norm(phone), {})
+        rec["spam_until"] = hours
+        rec["last_error"] = note
+
+    async def unquarantine_recoverable_sessions_async(self):
+        return {"restored": 0, "skipped_permanent": 0, "no_session": 0}
+
+    async def mark_account_failed_async(self, phone, error_msg, spam_until=None):
+        self.statuses[self._norm(phone)] = main_bot.AccountStatus.FAILED
+        if spam_until is not None:
+            self.sessions.setdefault(self._norm(phone), {})["spam_until"] = spam_until
+
+    async def mark_account_revoked_async(self, phone, reason):
+        self.statuses[self._norm(phone)] = main_bot.AccountStatus.REVOKED
+
+    async def mark_account_checked_async(self, phone):
+        return None
 
     def save_authorized_session(self, phone, session_str, status, device,
                                 two_fa_password=None):
@@ -298,6 +328,9 @@ def patch_deps(monkeypatch):
     monkeypatch.setattr(main_bot, "session_manager", sm)
     monkeypatch.setattr(main_bot, "proxy_lease_manager", plm)
     monkeypatch.setattr(main_bot, "account_lease_manager", alm)
+    monkeypatch.setitem(main_bot.CONFIG, "RECOVERY_ACCOUNT_DELAY", (0.0, 0.0))
+    monkeypatch.setitem(main_bot.CONFIG, "AUDITOR_JIT_SETTLE", (0.0, 0.0))
+    monkeypatch.setitem(main_bot.CONFIG, "AUDITOR_JIT_ACCOUNT_DELAY", (0.0, 0.0))
     out.update(db=db, sm=sm, plm=plm, alm=alm)
     return out
 
@@ -388,13 +421,202 @@ async def test_auditor_run_pass_skip_and_bounded(monkeypatch):
     accounts = [{"phone": "1"}, {"phone": "b"}, {"phone": "2"}]
 
     # No capacity -> zero clients created, everything reported as skipped.
-    assert await main_bot._auditor_run_pass(accounts, 0) == (0, 0, 3)
+    skip_pass = await main_bot._auditor_run_pass(accounts, 0)
+    assert skip_pass["skipped"] == 3
+    assert skip_pass["ok"] == 0
     assert ca == []
 
     # Bounded concurrency path with mixed outcomes.
-    ok, failed, skipped = await main_bot._auditor_run_pass(accounts, 2)
-    assert ok == 2 and failed == 1 and skipped == 0
+    counts = await main_bot._auditor_run_pass(accounts, 2)
+    assert counts["ok"] == 2 and counts["failed"] == 1 and counts["skipped"] == 0
     assert len(ca) == 3
+
+
+@pytest.mark.asyncio
+async def test_auditor_run_pass_none_is_skip_not_dead(monkeypatch):
+    monkeypatch.setattr(main_bot.random, "uniform", lambda a, b: 0.0)
+
+    async def fake_audit(acc):
+        return None
+
+    monkeypatch.setattr(main_bot, "_audit_single_account", fake_audit)
+    counts = await main_bot._auditor_run_pass([{"phone": "1"}], 1)
+    assert counts["skipped"] == 1
+    assert counts["dead"] == 0
+    assert counts["ok"] == 0
+
+
+def test_banned_and_restricted_are_recoverable_health_accounts():
+    assert main_bot.is_recoverable_health_account({"status": "failed"})
+    assert main_bot.is_recoverable_health_account({"status": "banned"})
+    assert main_bot.is_recoverable_health_account({"status": "restricted"})
+    assert not main_bot.is_recoverable_health_account({"status": "active"})
+    assert not main_bot.is_recoverable_health_account({"status": "auth_key_duplicated"})
+
+
+def test_auditor_pool_is_active_only():
+    assert main_bot.is_auditor_pool_account({"status": "active"})
+    assert not main_bot.is_auditor_pool_account({"status": "failed"})
+    assert not main_bot.is_auditor_pool_account({"status": "revoked"})
+    assert not main_bot.is_auditor_pool_account({"status": "banned"})
+    assert not main_bot.is_auditor_pool_account({"status": "pending"})
+
+
+def test_spam_cooldown_and_session_error_helpers():
+    future = datetime.now(timezone.utc) + timedelta(hours=6)
+    past = datetime.now(timezone.utc) - timedelta(hours=1)
+    assert main_bot.spam_cooldown_active({"spam_until": future}) is True
+    assert main_bot.spam_cooldown_active({"spam_until": past}) is False
+    assert main_bot.spam_cooldown_active({}) is False
+    assert main_bot.is_invalid_session_string_error(ValueError("Not a valid string"))
+    assert not main_bot.is_invalid_session_string_error(ValueError("other"))
+    assert main_bot.is_auth_key_collision(
+        RuntimeError("The authorization key (session file) was used under two different IP addresses")
+    )
+    assert not main_bot.is_auth_key_collision(RuntimeError("proxy timeout"))
+    assert main_bot.is_known_invalid_session(
+        {"last_error": "invalid_session_string"}
+    )
+    assert main_bot.is_known_invalid_session(
+        {"last_error": "Not a valid string"}
+    )
+    assert not main_bot.is_known_invalid_session({"last_error": "SpamBot:restricted"})
+    assert main_bot.classify_spambot_reply(
+        "Good news, no limits are currently applied to your account. You're free as a bird!"
+    ) == "active"
+    assert main_bot.classify_spambot_reply(
+        "Your account is limited until 21 Sep 2026"
+    ) == "spam_block"
+    assert main_bot.classify_spambot_reply(
+        "I'm very sorry, your account is limited"
+    ) == "spam_block_perm"
+    assert main_bot.classify_spambot_reply("hello from spam bot") == "unknown"
+    assert main_bot.classify_spambot_reply("") == "unknown"
+    assert main_bot.needs_spam_recheck({"spam_until": past}) is True
+    assert main_bot.needs_spam_recheck({"spam_until": future}) is False
+    assert main_bot.needs_spam_recheck({}) is False
+    assert main_bot.is_campaign_healthy({
+        "status": "active", "session_string": "SESSTOKEN",
+    }) is True
+    assert main_bot.is_campaign_healthy({
+        "status": "active", "session_string": "SESSTOKEN", "spam_until": future,
+    }) is False
+    free_lbl = main_bot.get_account_label({
+        "phone": "919999000001", "status": "active",
+    })
+    assert free_lbl.startswith("🟢")
+    assert "spam" not in free_lbl.lower()
+    spam_lbl = main_bot.get_account_label({
+        "phone": "919999000002",
+        "status": "active",
+        "spam_until": future,
+    })
+    assert spam_lbl.startswith("🟡")
+    assert "spam" in spam_lbl.lower()
+    assert main_bot.spam_park_eta({"spam_until": future}).endswith("h")
+    assert main_bot.safe_session_str({"session_string": "SESSTOKEN"}) == "SESSTOKEN"
+    assert main_bot.safe_session_str({
+        "session_string": "Account terminated: you're banned from sending messages",
+        "session": "REALTOKEN",
+    }) == "REALTOKEN"
+    assert main_bot.safe_session_str({
+        "session_string": "Account terminated: you're banned from sending messages",
+        "session": "Account terminated: you're banned from sending messages",
+    }) is None
+
+
+def test_console_splits_adder_and_dm_spam():
+    future = datetime.now(timezone.utc) + timedelta(hours=18)
+    adder_acc = {
+        "phone": "919111000001",
+        "status": "active",
+        "adder_rest_until": future,
+        "adder_rest_note": "PeerFlood",
+    }
+    dm_acc = {
+        "phone": "919111000002",
+        "status": "active",
+        "dmsender_rest_until": future,
+        "dmsender_rest_note": "UserBannedInChannel",
+    }
+    both_acc = {
+        "phone": "919111000003",
+        "status": "active",
+        "adder_rest_until": future,
+        "dmsender_rest_until": future,
+    }
+    adder_lbl = main_bot.get_account_label(adder_acc)
+    assert adder_lbl.startswith("🟢")
+    assert "adder spam" in adder_lbl.lower()
+    assert "dm spam" not in adder_lbl.lower()
+    dm_lbl = main_bot.get_account_label(dm_acc)
+    assert dm_lbl.startswith("🟢")
+    assert "dm spam" in dm_lbl.lower()
+    assert "adder spam" not in dm_lbl.lower()
+    both_lbl = main_bot.get_account_label(both_acc)
+    assert "adder spam" in both_lbl.lower()
+    assert "dm spam" in both_lbl.lower()
+
+    adder_block = main_bot.format_account_spam_block(adder_acc)
+    assert "Adder spam" in adder_block
+    assert "DM Sender:** free" in adder_block
+    assert "PeerFlood" in adder_block
+    dm_block = main_bot.format_account_spam_block(dm_acc)
+    assert "DM Sender spam" in dm_block
+    assert "Adder:** free" in dm_block
+    assert "UserBannedInChannel" in dm_block
+
+    import inspect
+    status_src = inspect.getsource(main_bot.GlobalState.get_status_bar)
+    assert "**Adder spam**" in status_src
+    assert "**DM Sender spam**" in status_src
+    assert "resting 24h" not in status_src
+    router_src = inspect.getsource(main_bot.centralized_ui_router)
+    assert "set_exp_adder_spam" in router_src
+    assert "set_exp_dm_spam" in router_src
+    assert "🟡 Adder spam" in router_src
+    assert "🟡 DM spam" in router_src
+
+
+def test_proxy_pool_counts_login_reserve_inside_free_not_extra():
+    class _Node:
+        def __init__(self, pid, leased=False, cooling=False):
+            self.proxy_id = pid
+            self.is_leased = leased
+            self._cooling = cooling
+            self.cooldown_until = time.time() + 60 if cooling else 0
+
+        def is_in_cooldown(self):
+            return self._cooling
+
+    class _PLM:
+        def __init__(self):
+            self.proxy_nodes = {
+                f"p{i}": _Node(f"p{i}", leased=(i < 20))
+                for i in range(100)
+            }
+            self.proxy_cooldown = set()
+
+        def get_available_count(self):
+            return sum(
+                1 for n in self.proxy_nodes.values()
+                if not n.is_leased and not n.is_in_cooldown()
+            )
+
+        def login_reserve_limit(self):
+            return 2
+
+    snap = main_bot.snapshot_proxy_pool(_PLM(), proxy_loaded=100)
+    assert snap["total"] == 100
+    assert snap["leased"] == 20
+    assert snap["reserved"] == 2
+    assert snap["free"] == 78
+    assert snap["resting"] == 0
+    assert snap["free"] + snap["reserved"] + snap["leased"] + snap["resting"] == 100
+    line = main_bot.format_proxy_pool_line(snap)
+    assert "`20` leased" in line
+    assert "`2` reserved for login" in line
+    assert "`78` free" in line
 
 
 # ---------------------------------------------------------------------------
@@ -428,6 +650,35 @@ async def test_recover_skips_terminal_account(patch_deps):
 
 
 @pytest.mark.asyncio
+async def test_recover_does_not_skip_banned_muted_account(patch_deps, monkeypatch):
+    client = FakeClient()
+    patch_deps["sm"].acquire_result = client
+
+    async def _active(_client):
+        return "active"
+
+    monkeypatch.setattr(main_bot, "evaluate_spambot", _active)
+    acc = {"phone": "+919999999996", "status": "banned",
+           "session_string": "SESSTOKEN"}
+    recovered = await main_bot._recover_failed_accounts([acc])
+    assert recovered == 1
+    assert patch_deps["db"].statuses.get("919999999996") == \
+        main_bot.AccountStatus.ACTIVE
+
+
+@pytest.mark.asyncio
+async def test_recover_skips_spam_cooldown(patch_deps):
+    acc = {
+        "phone": "+919999999997",
+        "status": "failed",
+        "session_string": "SESSTOKEN",
+        "spam_until": datetime.now(timezone.utc) + timedelta(hours=11),
+    }
+    assert await main_bot._recover_failed_accounts([acc]) == 0
+    assert patch_deps["sm"].acquire_calls == []
+
+
+@pytest.mark.asyncio
 async def test_recover_skips_busy_account(patch_deps):
     patch_deps["alm"].busy = {"919999999992"}
     acc = {"phone": "+919999999992", "status": "failed",
@@ -446,15 +697,20 @@ async def test_recover_skips_owned_session(patch_deps):
 
 
 @pytest.mark.asyncio
-async def test_recover_recovers_via_managed_client(patch_deps):
+async def test_recover_recovers_via_managed_client(patch_deps, monkeypatch):
     client = FakeClient()
     patch_deps["sm"].acquire_result = client
+
+    async def _active(_client):
+        return "active"
+
+    monkeypatch.setattr(main_bot, "evaluate_spambot", _active)
     acc = {"phone": "+919999999994", "status": "failed",
            "session_string": "SESSTOKEN"}
     recovered = await main_bot._recover_failed_accounts([acc])
     assert recovered == 1
     assert patch_deps["sm"].acquire_calls[0][0] == "919999999994"
-    assert patch_deps["sm"].acquire_calls[0][1] == "managed_client"
+    assert patch_deps["sm"].acquire_calls[0][1] == "recovery"
     assert client.disconnect_calls == 0
     assert patch_deps["db"].statuses.get("919999999994") == \
         main_bot.AccountStatus.ACTIVE
@@ -469,7 +725,7 @@ async def test_recover_skips_owned_at_acquire(patch_deps, monkeypatch):
         async def __aexit__(self, *exc):
             return False
 
-    monkeypatch.setattr(main_bot, "managed_client", lambda acc: RaiseCM())
+    monkeypatch.setattr(main_bot, "managed_client", lambda acc, **kwargs: RaiseCM())
     acc = {"phone": "+919999999995", "status": "failed",
            "session_string": "SESSTOKEN"}
     assert await main_bot._recover_failed_accounts([acc]) == 0

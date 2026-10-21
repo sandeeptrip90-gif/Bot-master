@@ -30,3 +30,42 @@ def test_string_fallback_does_not_promote_broad_keywords(message):
     result = classify_exception(RuntimeError(message))
 
     assert result.category is not ErrorCategory.ACCOUNT_BANNED
+
+
+def test_string_fallback_does_not_quarantine_on_duplicated():
+    result = classify_exception(RuntimeError("duplicated"))
+
+    assert result.category is not ErrorCategory.AUTH_KEY_DUPLICATED
+
+
+def test_auth_key_duplicated_string_still_matches():
+    result = classify_exception(RuntimeError("auth_key_duplicated"))
+
+    assert result.category is ErrorCategory.AUTH_KEY_DUPLICATED
+    assert result.terminal is True
+
+
+def test_two_ip_authorization_key_string_is_duplicated():
+    result = classify_exception(RuntimeError(
+        "The authorization key (session file) was used under two different IP addresses simultaneously"
+    ))
+
+    assert result.category is ErrorCategory.AUTH_KEY_DUPLICATED
+
+
+def test_string_fallback_does_not_flood_on_spam():
+    result = classify_exception(RuntimeError("spam"))
+
+    assert result.category is not ErrorCategory.ACCOUNT_FLOOD
+
+
+def test_flood_string_still_matches():
+    result = classify_exception(RuntimeError("flood wait"))
+
+    assert result.category is ErrorCategory.ACCOUNT_FLOOD
+
+
+def test_disconnected_is_retryable_network():
+    result = classify_exception(RuntimeError("Cannot send requests while disconnected"))
+    assert result.retryable is True
+    assert result.is_quarantinable is False

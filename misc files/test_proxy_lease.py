@@ -1,6 +1,7 @@
 import pytest
 
 from proxy_manager import ProxyLeaseManager
+import resource_manager as rm
 
 
 class FakeProxyManager:
@@ -28,6 +29,14 @@ async def _manager(proxies):
 
 async def _stop(manager):
     await manager.stop()
+
+
+@pytest.fixture(autouse=True)
+def _fast_isolated_lease_pool(monkeypatch):
+    """These tests assert lease identity/ownership, not human cooldown or
+    the login-reserve buffer. Keep production pacing; zero them only here."""
+    monkeypatch.setattr(rm, "LOGIN_RESERVED_PROXIES", 0)
+    monkeypatch.setattr(rm, "humanized_proxy_cooldown", lambda: 0.0)
 
 
 @pytest.mark.asyncio
@@ -135,7 +144,8 @@ async def test_proxy_lease_wrong_account_cannot_release():
 
 
 @pytest.mark.asyncio
-async def test_proxy_lease_stale_epoch_cannot_release_new_lease():
+async def test_proxy_lease_stale_epoch_cannot_release_new_lease(monkeypatch):
+    monkeypatch.setattr("resource_manager.humanized_proxy_cooldown", lambda: 0.0)
     manager = await _manager([_proxy("node-1")])
     try:
         first = await manager.acquire_proxy("account-a")
@@ -192,6 +202,27 @@ async def test_leased_proxy_survives_working_registry_removal():
 
 
 @pytest.mark.asyncio
+async def test_sync_uses_loaded_proxies_when_working_list_empty():
+    loaded = [_proxy("node-loaded")]
+
+    class LoadedOnly:
+        def __init__(self):
+            self.working_proxies = []
+            self.proxies = list(loaded)
+            self.provider = type("Provider", (), {"name": "decodo"})()
+
+    manager = ProxyLeaseManager(LoadedOnly())
+    await manager.start()
+    try:
+        assert "node-loaded" in manager.proxy_nodes
+        lease = await manager.acquire_proxy("account-a")
+        assert lease is not None
+        assert lease["__proxy_id"] == "node-loaded"
+    finally:
+        await _stop(manager)
+
+
+@pytest.mark.asyncio
 async def test_unleased_proxy_removed_from_registry_when_working_registry_removes_it():
     proxy = _proxy("node-1")
     manager = await _manager([proxy])
@@ -209,7 +240,7 @@ async def test_same_url_keeps_ten_logical_proxy_ids():
     manager = await _manager([_proxy(f"node-{index}") for index in range(10)])
     try:
         leases = [
-            await manager.acquire_proxy(f"account-{index}")
+            await manager.acquire_proxy(f"account-{index}", allow_reserved=True)
             for index in range(10)
         ]
 
@@ -218,6 +249,88 @@ async def test_same_url_keeps_ten_logical_proxy_ids():
         assert len(manager.proxy_nodes) == 10
     finally:
         await _stop(manager)
+
+
+# ---------------------------------------------------------------------------
+# Module-based proxy provider routing
+# ---------------------------------------------------------------------------
+
+class RoutingFakeProxyManager:
+    def __init__(self, name, proxies):
+        self.working_proxies = list(proxies)
+        self.provider = type("Provider", (), {"name": name})()
+
+
+def _routing_proxy(provider, proxy_id):
+    return {
+        "proxy_id": proxy_id,
+        "url": f"socks5://{proxy_id}:1080",
+        "host": proxy_id,
+        "addr": proxy_id,
+        "port": 1080,
+        "type": "socks5",
+        "provider": provider,
+    }
+
+
+@pytest.mark.asyncio
+async def test_module_routing_uses_free_provider_for_free_modules():
+    decodo = RoutingFakeProxyManager("decodo", [_routing_proxy("decodo", "d1")])
+    free = RoutingFakeProxyManager("free", [_routing_proxy("free", "f1")])
+    manager = ProxyLeaseManager(
+        {"decodo": decodo, "free": free},
+        default_provider="decodo",
+        free_modules={"auditor", "adder", "dmsender"},
+    )
+    await manager.start()
+    try:
+        lease = await manager.acquire_proxy("account-a", module="adder")
+        assert lease is not None
+        assert manager.proxy_nodes[lease["__proxy_id"]].provider == "free"
+    finally:
+        await manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_module_routing_uses_decodo_for_non_free_modules():
+    decodo = RoutingFakeProxyManager("decodo", [_routing_proxy("decodo", "d1")])
+    free = RoutingFakeProxyManager("free", [_routing_proxy("free", "f1")])
+    manager = ProxyLeaseManager(
+        {"decodo": decodo, "free": free},
+        default_provider="decodo",
+        free_modules={"auditor", "adder", "dmsender"},
+    )
+    await manager.start()
+    try:
+        lease = await manager.acquire_proxy("account-a", module="scraper_standard")
+        assert lease is not None
+        assert manager.proxy_nodes[lease["__proxy_id"]].provider == "decodo"
+    finally:
+        await manager.stop()
+
+
+@pytest.mark.asyncio
+async def test_module_override_changes_routing():
+    decodo = RoutingFakeProxyManager("decodo", [_routing_proxy("decodo", "d1")])
+    free = RoutingFakeProxyManager("free", [_routing_proxy("free", "f1")])
+    manager = ProxyLeaseManager(
+        {"decodo": decodo, "free": free},
+        default_provider="decodo",
+        free_modules={"auditor", "adder", "dmsender"},
+    )
+    await manager.start()
+    try:
+        manager.set_module_provider("videochat", "free")
+        lease = await manager.acquire_proxy("account-a", module="videochat")
+        assert lease is not None
+        assert manager.proxy_nodes[lease["__proxy_id"]].provider == "free"
+
+        manager.set_module_provider("adder", "decodo")
+        lease = await manager.acquire_proxy("account-b", module="adder")
+        assert lease is not None
+        assert manager.proxy_nodes[lease["__proxy_id"]].provider == "decodo"
+    finally:
+        await manager.stop()
 
 
 if __name__ == "__main__":

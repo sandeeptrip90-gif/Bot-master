@@ -68,7 +68,7 @@ class ConfigurableProxyLeaseManager:
     def get_available_count(self):
         return max(0, self.pool_size - len(self._leased))
 
-    async def acquire_proxy(self, phone, timeout=None):
+    async def acquire_proxy(self, phone, timeout=None, allow_reserved=False, module=None):
         if not self.block_on_exhausted and len(self._leased) >= self.pool_size:
             return None
         if self.block_on_exhausted and len(self._leased) >= self.pool_size:
@@ -753,9 +753,10 @@ class TestReleaseLeasePublicInterface:
         # Regression: feature modules must never call the private _release_lease.
         import os
         here = os.path.dirname(os.path.abspath(__file__))
+        root = os.path.dirname(here)
         offenders = []
         for mod in ("adder", "dmsender", "web_console", "videochat", "main_bot"):
-            path = os.path.join(here, f"{mod}.py")
+            path = os.path.join(root, f"{mod}.py")
             with open(path, encoding="utf-8") as fh:
                 for lineno, line in enumerate(fh, 1):
                     if "._release_lease(" in line and not line.lstrip().startswith("#"):
@@ -822,7 +823,7 @@ class TestResourceInvariants:
                         "type": "socks5",
                         "proxy_type": "socks5",
                     }
-                    for i in range(3)
+                    for i in range(5)
                 ]
                 self.provider = type("Provider", (), {"name": "test"})()
 

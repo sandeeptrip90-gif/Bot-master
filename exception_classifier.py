@@ -48,6 +48,19 @@ try:
 except ImportError:  # older Telethon
     ChannelPrivateError = None
 
+try:
+    from telethon.errors import PeerIdInvalidError
+except ImportError:
+    PeerIdInvalidError = None
+try:
+    from telethon.errors import UsernameNotOccupiedError
+except ImportError:
+    UsernameNotOccupiedError = None
+try:
+    from telethon.errors import UsernameInvalidError
+except ImportError:
+    UsernameInvalidError = None
+
 logger = logging.getLogger("ExceptionClassifier")
 
 
@@ -242,6 +255,44 @@ def classify_exception(exc: BaseException) -> ConnectionResult:
             original_exception=exc,
         )
 
+    if PeerIdInvalidError is not None and isinstance(exc, PeerIdInvalidError):
+        return ConnectionResult(
+            success=False,
+            category=ErrorCategory.TARGET_UNAVAILABLE,
+            retryable=False,
+            terminal=False,
+            reason="PEER_ID_INVALID: scraper access_hash is not valid on this account",
+            original_exception=exc,
+        )
+    if UsernameNotOccupiedError is not None and isinstance(exc, UsernameNotOccupiedError):
+        return ConnectionResult(
+            success=False,
+            category=ErrorCategory.TARGET_UNAVAILABLE,
+            retryable=False,
+            terminal=False,
+            reason="Username is not occupied",
+            original_exception=exc,
+        )
+    if UsernameInvalidError is not None and isinstance(exc, UsernameInvalidError):
+        return ConnectionResult(
+            success=False,
+            category=ErrorCategory.TARGET_UNAVAILABLE,
+            retryable=False,
+            terminal=False,
+            reason="Username is invalid",
+            original_exception=exc,
+        )
+
+    if isinstance(exc, ValueError) and "unresolvable_peer" in str(exc).lower():
+        return ConnectionResult(
+            success=False,
+            category=ErrorCategory.TARGET_UNAVAILABLE,
+            retryable=False,
+            terminal=False,
+            reason="Target has no usable username or access_hash",
+            original_exception=exc,
+        )
+
     if isinstance(exc, (PhoneCodeInvalidError,)):
         return ConnectionResult(
             success=False,
@@ -295,7 +346,11 @@ def classify_exception(exc: BaseException) -> ConnectionResult:
     # String-based fallbacks for errors not covered by Telethon exception types
     err_str = str(exc).lower()
 
-    if "auth_key_duplicated" in err_str or "duplicated" in err_str:
+    if (
+        "auth_key_duplicated" in err_str
+        or "authkeyduplicated" in err_str
+        or ("authorization key" in err_str and "two different ip" in err_str)
+    ):
         return ConnectionResult(
             success=False,
             category=ErrorCategory.AUTH_KEY_DUPLICATED,
@@ -355,7 +410,7 @@ def classify_exception(exc: BaseException) -> ConnectionResult:
             original_exception=exc,
         )
 
-    if any(k in err_str for k in ("flood", "rate limit", "too many", "spam")):
+    if any(k in err_str for k in ("flood", "rate limit", "too many requests")):
         return ConnectionResult(
             success=False,
             category=ErrorCategory.ACCOUNT_FLOOD,
@@ -365,7 +420,11 @@ def classify_exception(exc: BaseException) -> ConnectionResult:
             original_exception=exc,
         )
 
-    if any(k in err_str for k in ("proxy", "socks", "connection refused", "connection reset", "network", "dns")):
+    if any(k in err_str for k in (
+        "proxy", "socks", "connection refused", "connection reset",
+        "network", "dns", "disconnected", "winerror 64",
+        "network name is no longer available",
+    )):
         return ConnectionResult(
             success=False,
             category=ErrorCategory.NETWORK_TIMEOUT,

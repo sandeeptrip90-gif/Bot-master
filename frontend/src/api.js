@@ -24,15 +24,27 @@ async function refreshToken() {
   }
 }
 
-async function request(endpoint, options = {}, retries = 4) {
+function reasonFrom(data, res) {
+  const detail = data?.detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const text = detail.map((item) => item?.msg || item?.message || "").filter(Boolean).join("; ");
+    if (text) return text;
+  }
+  if (typeof data?.reason === "string" && data.reason.trim()) return data.reason;
+  if (typeof data?.message === "string" && data.message.trim() && !res.ok) return data.message;
+  return res.statusText || "Request failed";
+}
+
+async function request(endpoint, options = {}, retries = 1) {
   const token = readToken();
-  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   let res;
   try {
     res = await fetch(endpoint, { ...options, headers });
   } catch {
-    return { status: "error", reason: "Network Error" };
+    return { status: "error", reason: "Cannot reach the server. Start the bot, then open /dashboard/." };
   }
   let data = {};
   try {
@@ -40,20 +52,20 @@ async function request(endpoint, options = {}, retries = 4) {
   } catch {
     data = {};
   }
-  if (res.status === 401) {
+  if (res.status === 401 && retries > 0) {
     await refreshToken();
-    if (retries > 0) return request(endpoint, options, retries - 1);
+    return request(endpoint, options, retries - 1);
   }
   if (res.status === 409 && retries > 0) {
-    await sleep(retries > 2 ? 2200 : 1400);
-    return request(endpoint, options, retries - 1);
+    await sleep(700);
+    return request(endpoint, options, 0);
   }
   if (!res.ok) {
     return {
+      ...data,
       status: "error",
       http_status: res.status,
-      reason: data.detail || res.statusText || "Request failed",
-      ...data,
+      reason: reasonFrom(data, res),
     };
   }
   return data;
@@ -67,27 +79,86 @@ function serialize(phone, fn) {
   return next;
 }
 
+export function isOk(res) {
+  return Boolean(res) && res.status !== "error" && res.http_status == null;
+}
+
+export function failReason(res, fallback = "Request failed") {
+  if (!res) return fallback;
+  if (typeof res.reason === "string" && res.reason.trim()) return res.reason;
+  if (typeof res.message === "string" && res.message.trim()) return res.message;
+  return fallback;
+}
+
+export function resultText(res, fallback = "Done") {
+  if (!isOk(res)) return failReason(res, "Request failed");
+  const base = typeof res.message === "string" && res.message.trim() ? res.message : fallback;
+  if (res.success != null || res.failed != null) return `${base} (${res.success || 0} ok, ${res.failed || 0} failed)`;
+  return base;
+}
+
+export function flattenGroups(groups) {
+  if (Array.isArray(groups)) return groups;
+  if (!groups || typeof groups !== "object") return [];
+  return Object.entries(groups).flatMap(([owner, list]) => {
+    const rows = Array.isArray(list) ? list : [];
+    return rows.map((group) => ({
+      id: String(group.id || group.title || owner),
+      title: group.title || "Untitled",
+      username: group.username || "",
+      phone: group.phone || owner,
+    }));
+  });
+}
+
 export const api = {
   getAccounts: () => request("/api/console/accounts?limit=500"),
   getProfile: (phone) => serialize(phone, () => request(`/api/console/profile/${phone}`)),
-  getContacts: (phone) => serialize(phone, () => request(`/api/console/contacts/${phone}?limit=500`)),
-  getDialogs: (phone) => serialize(phone, () => request(`/api/console/dialogs/${phone}?limit=500`)),
-  getChatHistory: (phone, chatId) =>
-    serialize(phone, () => request(`/api/console/chat-history/${phone}/${chatId}?limit=100`)),
+  getContacts: (phone) => serialize(phone, () => request(`/api/console/contacts/${phone}?limit=200`)),
+  getDialogs: (phone) => serialize(phone, () => request(`/api/console/dialogs/${phone}?limit=120`)),
+  getChatHistory: (phone, chatId, { limit = 30, offsetId = 0 } = {}) =>
+    serialize(phone, () => request(`/api/console/chat-history/${phone}/${chatId}?limit=${limit}&offset_id=${offsetId}`)),
   getChatInfo: (phone, chatId) => serialize(phone, () => request(`/api/console/chat-info/${phone}/${chatId}`)),
-  getChatMembers: (phone, chatId) => serialize(phone, () => request(`/api/console/chat-members/${phone}/${chatId}`)),
-  getChatMedia: (phone, chatId, mediaType) =>
+  getChatMembers: (phone, chatId, { limit = 100, offset = 0 } = {}) =>
+    serialize(phone, () => request(`/api/console/chat-members/${phone}/${chatId}?limit=${limit}&offset=${offset}`)),
+  getChatMedia: (phone, chatId, mediaType, { limit = 30, offsetId = 0 } = {}) =>
     serialize(phone, () =>
-      request(`/api/console/chat-media/${phone}/${chatId}?media_type=${encodeURIComponent(mediaType)}&limit=40`)
+      request(`/api/console/chat-media/${phone}/${chatId}?media_type=${encodeURIComponent(mediaType)}&limit=${limit}&offset_id=${offsetId}`)
     ),
   getChatPhoto: (phone, chatId) => serialize(phone, () => request(`/api/console/chat-photo/${phone}/${chatId}`)),
-  sendMessage: (phone, chatId, text, replyTo = null, editId = null) =>
+  openCaptcha: (phone, chatId, messageId) =>
     serialize(phone, () =>
-      request("/api/console/send", {
+      request("/api/console/captcha-link", {
         method: "POST",
-        body: JSON.stringify({ phone, chat_id: chatId, message: text, text, reply_to: replyTo, edit_id: editId }),
+        body: JSON.stringify({
+          phone,
+          chat_id: String(chatId),
+          message_id: parseInt(messageId, 10),
+        }),
       })
     ),
+  clickButton: (phone, chatId, messageId, row, col) =>
+    serialize(phone, () =>
+      request("/api/console/button-click", {
+        method: "POST",
+        body: JSON.stringify({
+          phone,
+          chat_id: String(chatId),
+          message_id: parseInt(messageId, 10),
+          row,
+          col,
+        }),
+      })
+    ),
+  sendMessage: (phone, chatId, text, replyTo = null, editId = null) =>
+    serialize(phone, () => {
+      const body = { phone, chat_id: String(chatId), message: text, text };
+      const reply = parseInt(replyTo, 10);
+      const edit = parseInt(editId, 10);
+      if (Number.isFinite(reply) && reply > 0) body.reply_to = reply;
+      if (Number.isFinite(edit) && edit > 0) body.edit_id = edit;
+      return request("/api/console/send", { method: "POST", body: JSON.stringify(body) });
+    }),
   deleteMessage: (phone, chatId, msgId, forEveryone = false) =>
     serialize(phone, () =>
       request("/api/console/delete-message", {
@@ -111,15 +182,127 @@ export const api = {
     serialize(phone, () => request("/api/console/smart-route", { method: "POST", body: JSON.stringify({ phone, target }) })),
   joinChat: (phone, chatId) =>
     serialize(phone, () => request("/api/console/join-chat", { method: "POST", body: JSON.stringify({ phone, chat_id: chatId }) })),
+  bulkJoin: (target, limit) =>
+    request("/api/console/bulk-join", { method: "POST", body: JSON.stringify({ target, account_limit: limit }) }),
   globalSearch: (phone, query) =>
     serialize(phone, () => request(`/api/console/global-search/${phone}?q=${encodeURIComponent(query)}`)),
-  getAutomationLogs: () => request("/api/console/automation-logs"),
+  getAutomationLogs: () => request("/api/console/automation-logs?limit=200"),
+  getActivity: () => request("/api/console/activity?limit=300"),
   massExecute: (target) =>
     request("/api/console/mass-execute", { method: "POST", body: JSON.stringify({ target_channel: target }) }),
   getAnalytics: (phone) => request(`/api/console/analytics/${phone}`),
   getSessionHealth: (phone) => request(`/api/console/health/${phone}`),
   ping: (phone) => request(`/api/console/ping/${phone}`, {}, 0),
+
+  // Telegram-Panel feature endpoints
+  toggleAccount: (phone, enabled) =>
+    request(`/api/console/account/${phone}/toggle`, {
+      method: "POST",
+      body: JSON.stringify({ enabled: Boolean(enabled) }),
+    }),
+  deleteAccount: (phone) =>
+    request(`/api/console/account/${phone}`, { method: "DELETE" }),
+  checkReportStatus: (phone) =>
+    request(`/api/console/account/${phone}/report-status`, { method: "POST" }),
+  updateGroups: () => request("/api/console/update-groups", { method: "POST" }),
+  getGroups: () => request("/api/console/groups"),
+
+  reaction: (phone, link, reaction) =>
+    request("/api/console/reaction", { method: "POST", body: JSON.stringify({ phone, link, reaction }) }),
+  bulkReaction: (link, reaction, limit) =>
+    request("/api/console/bulk-reaction", { method: "POST", body: JSON.stringify({ link, reaction, account_limit: limit }) }),
+  pollVote: (phone, link, option) =>
+    request("/api/console/poll-vote", { method: "POST", body: JSON.stringify({ phone, link, option }) }),
+  bulkPollVote: (link, option, limit) =>
+    request("/api/console/bulk-poll-vote", { method: "POST", body: JSON.stringify({ link, option, account_limit: limit }) }),
+  leaveChat: (phone, target) =>
+    request("/api/console/leave-chat", { method: "POST", body: JSON.stringify({ phone, target }) }),
+  bulkLeave: (target, limit) =>
+    request("/api/console/bulk-leave", { method: "POST", body: JSON.stringify({ target, account_limit: limit }) }),
+  blockUser: (phone, target) =>
+    request("/api/console/block-user", { method: "POST", body: JSON.stringify({ phone, target }) }),
+  bulkBlock: (target, limit) =>
+    request("/api/console/bulk-block", { method: "POST", body: JSON.stringify({ target, account_limit: limit }) }),
+  sendPrivate: (phone, target, message) =>
+    request("/api/console/send-private", { method: "POST", body: JSON.stringify({ phone, target, message }) }),
+  bulkSendPrivate: (target, message, limit) =>
+    request("/api/console/bulk-send-private", { method: "POST", body: JSON.stringify({ target, message, account_limit: limit }) }),
+  comment: (phone, link, text) =>
+    request("/api/console/comment", { method: "POST", body: JSON.stringify({ phone, link, text }) }),
+  bulkComment: (link, text, limit) =>
+    request("/api/console/bulk-comment", { method: "POST", body: JSON.stringify({ link, text, account_limit: limit }) }),
+
+  getKeywords: () => request("/api/console/keywords"),
+  addKeyword: (keyword) =>
+    request("/api/console/keywords", { method: "POST", body: JSON.stringify({ keyword }) }),
+  removeKeyword: (keyword) =>
+    request(`/api/console/keywords/${encodeURIComponent(keyword)}`, { method: "DELETE" }),
+  getIgnoredUsers: () => request("/api/console/ignored-users"),
+  addIgnoredUser: (userId) =>
+    request("/api/console/ignored-users", { method: "POST", body: JSON.stringify({ user_id: userId }) }),
+  removeIgnoredUser: (userId) =>
+    request(`/api/console/ignored-users/${userId}`, { method: "DELETE" }),
+
+  getStats: () => request("/api/console/stats"),
+  getOperationStatus: (id) => request(`/api/console/operations/${id}`),
+
+  getSuite: () => request("/api/console/suite"),
+  loginAccount: (phone) => request("/api/console/login", { method: "POST", body: JSON.stringify({ phone }) }),
+  verifyAccount: (phone, code) => request("/api/console/verify", { method: "POST", body: JSON.stringify({ phone, code }) }),
+  verify2FA: (phone, password) => request("/api/console/verify-2fa", { method: "POST", body: JSON.stringify({ phone, password }) }),
+  reloadAccounts: () => request("/api/console/reload-accounts", { method: "POST" }),
+  cleanBanned: () => request("/api/console/clean-banned", { method: "POST" }),
+  healthScan: (limit = 0) => request(`/api/console/health-scan?limit=${limit}`, { method: "POST" }),
+  shuffleDevices: () => request("/api/console/shuffle-devices", { method: "POST" }),
+  useProxy: (provider) => request("/api/console/use-proxy", { method: "POST", body: JSON.stringify({ provider }) }),
+  setAuditor: (paused) => request("/api/console/auditor", { method: "POST", body: JSON.stringify({ paused: Boolean(paused) }) }),
+  scanProxies: () => request("/api/console/scan-proxies", { method: "POST" }),
+  refreshFreeProxies: () => request("/api/console/refresh-free-proxies", { method: "POST" }),
+  freeProxyProgress: () => request("/api/console/free-proxy-progress"),
+  getOtp: (phone) => request(`/api/console/otp/${encodeURIComponent(phone)}`),
+  waitOtp: (phone, duration = 30) => request(`/api/console/otp-wait/${encodeURIComponent(phone)}?duration=${duration}`),
+  scrapeMembers: (mode, target, phone = "") =>
+    request("/api/console/scrape", { method: "POST", body: JSON.stringify({ mode, target, phone }) }),
+  clearScraped: () => request("/api/console/clear-scraped", { method: "POST" }),
+  contactScrape: (phone) => request("/api/console/contact-scrape", { method: "POST", body: JSON.stringify({ phone }) }),
+  addMembers: (target, workers, directfall = false) =>
+    request("/api/console/add-members", { method: "POST", body: JSON.stringify({ target, workers: workers || null, directfall }) }),
+  haltAdder: () => request("/api/console/halt-adder", { method: "POST" }),
+  haltDm: () => request("/api/console/halt-dm", { method: "POST" }),
+  runVoicechat: (target, count) =>
+    request("/api/console/run-voicechat", { method: "POST", body: JSON.stringify({ target, count: count || null }) }),
+  haltVoice: () => request("/api/console/halt-voice", { method: "POST" }),
+  lookupAccount: (q) => request(`/api/console/lookup?q=${encodeURIComponent(q)}`),
+  accountDetails: (phone) => request(`/api/console/account-details/${encodeURIComponent(phone)}`),
+  logoutAccount: (phone) => request("/api/console/logout-account", { method: "POST", body: JSON.stringify({ phone }) }),
+  refreshAccounts: () => request("/api/console/refresh-accounts", { method: "POST" }),
+  restoreSpambanned: () => request("/api/console/restore-spambanned", { method: "POST" }),
+  floodCheck: (target) => request("/api/console/floodcheck", { method: "POST", body: JSON.stringify({ target }) }),
+  dmStatus: () => request("/api/console/dm-status"),
+  dmGroups: () => request("/api/console/dm-groups"),
+  sendDms: (payload) => request("/api/console/send-dms", { method: "POST", body: JSON.stringify(payload) }),
+  proxyModule: (module, action) =>
+    request("/api/console/proxy-module", { method: "POST", body: JSON.stringify({ module, action }) }),
+  setLive: (enabled) => request("/api/console/live", { method: "POST", body: JSON.stringify({ enabled: Boolean(enabled) }) }),
 };
+
+export async function waitForOperation(id, { interval = 1500, attempts = 40 } = {}) {
+  if (!id) return null;
+  let last = null;
+  for (let i = 0; i < attempts; i += 1) {
+    last = await api.getOperationStatus(id);
+    if (!last || last.status === "error") return last;
+    if (last.state && last.state !== "running") return last;
+    await sleep(interval);
+  }
+  return last;
+}
+
+export function maskPhone(phone) {
+  const s = String(phone || "").replace(/\D/g, "");
+  if (s.length < 7) return s;
+  return `${s.slice(0, -7)}****${s.slice(-4)}`;
+}
 
 export function initials(name) {
   if (!name) return "?";
@@ -192,7 +375,19 @@ export function normalizeMessage(msg) {
     edited: msg.edited || false,
     reactions: msg.reactions || [],
     poll: msg.poll || null,
+    buttons: Array.isArray(msg.buttons) ? msg.buttons : [],
+    markup: msg.markup || "",
+    links: Array.isArray(msg.links) ? msg.links : [],
   };
+}
+
+export function telegramPageUrl(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "t.me" || host === "telegram.me" || host === "telegram.org" || host.endsWith(".telegram.org");
+  } catch {
+    return false;
+  }
 }
 
 export function loadTemplates() {

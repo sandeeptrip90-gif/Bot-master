@@ -24,10 +24,18 @@ client = TestClient(app)
 TOKEN = "test-secret-token"
 
 
+class _FakeAccountsDB:
+    async def get_all_suite_sessions(self):
+        return []
+
+
 @pytest.fixture(autouse=True)
 def _set_token():
     config.CONFIG["WEB_API_TOKEN"] = TOKEN
+    prev_db = w._db
+    w._db = _FakeAccountsDB()
     yield
+    w._db = prev_db
     config.CONFIG["WEB_API_TOKEN"] = ""
 
 
