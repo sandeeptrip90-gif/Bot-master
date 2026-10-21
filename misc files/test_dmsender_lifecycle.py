@@ -20,6 +20,7 @@ Usage: python -m pytest test_dmsender_lifecycle.py -v
 """
 import asyncio
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -27,7 +28,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 import dmsender as dmsender_module
-from dmsender import EnterpriseDMSender, _WizardStateStore
+from dmsender import (
+    EnterpriseDMSender,
+    _WizardStateStore,
+    resolve_dm_entity,
+    iter_dm_entities,
+    partition_dm_targets,
+    plan_dm_accounts,
+)
 from session_manager import SessionAlreadyOwnedError
 
 pytest_plugins = ["pytest_asyncio"]
@@ -96,6 +104,9 @@ def dm_client_blocking(started=None, hold=None):
 class FakeDB:
     def __init__(self, accounts=None):
         self.accounts = accounts or []
+        self.failed = []
+        self.parked = []
+        self.module_parked = []
 
     async def get_active_target_sessions(self):
         return list(self.accounts)
@@ -105,6 +116,22 @@ class FakeDB:
 
     async def get_targets_by_group(self, name):
         return []
+
+    def mark_account_failed(self, phone, reason=""):
+        self.failed.append((phone, reason))
+
+    def park_spam_limited(self, phone, note, hours=24.0):
+        self.parked.append((phone, note, hours))
+
+    async def park_spam_limited_async(self, phone, note, hours=24.0):
+        self.parked.append((phone, note, hours))
+
+    def park_module_rest(self, phone, module, note, hours=24.0):
+        self.parked.append((phone, note, hours))
+        self.module_parked.append((phone, module, note, hours))
+
+    async def park_module_rest_async(self, phone, module, note, hours=24.0):
+        self.park_module_rest(phone, module, note, hours)
 
 
 class FakeProxyLeaseManager:
@@ -191,6 +218,7 @@ def tune(sender):
     sender._busy_exclusion_seconds = 0.0
     sender._reporter_interval_seconds = 0.05
     sender._human_delay_override = (0.0, 0.001)
+    sender._account_launch_delay_override = (0.0, 0.0)
     sender._flood_delay_cap = 1
     sender.max_target_attempts = 5
 
@@ -269,6 +297,13 @@ class TestStaticContract:
                        "auth_key_duplicated", "permanently_failed", "quarantined"):
             assert status in src
 
+    def test_live_worker_does_not_cap_proxy_wait_at_ten_seconds(self):
+        code = _src_code()
+        assert "timeout=PROXY_ACQUIRE_TIMEOUT" in code
+        assert "timeout=10.0" not in code
+        assert "async def _handle_target(" not in code
+        assert "_agent_dbg" not in code
+
 
 # ---------------------------------------------------------------------------
 # Account eligibility prefilter
@@ -292,7 +327,7 @@ class TestEligibilityPrefilter:
         # Only the active accounts were ever passed to SessionManager.
         phones = [args[0] for args, _kw in recorder.args]
         assert phones == ["15550000002"]
-        assert sender.stats["accounts_used"] == 2
+        assert sender.stats["accounts_used"] == 1
         assert sender.stats["total_sent"] == 1
 
 
@@ -451,6 +486,33 @@ class TestAuthKeyDuplicated:
         assert sender.stats["failed"] == 1  # target could not be served
         assert "HALTED" in result or "COMPLETED" in result
 
+    @pytest.mark.asyncio
+    async def test_peer_flood_completes_instead_of_spinning(self):
+        from telethon.errors import PeerFloodError
+
+        client = dm_client()
+
+        async def _boom(entity, text, *a, **k):
+            raise PeerFloodError(request=None)
+
+        client.send_message.side_effect = _boom
+        recorder = ScriptedAcquire(lambda: make_lease(client, phone="15550000001"))
+        db, _sm, sender = build_sender(
+            [account(1)], recorder, FakeProxyLeaseManager(10)
+        )
+
+        result = await asyncio.wait_for(
+            run_campaign(sender, [target(1)], limit=1),
+            timeout=5,
+        )
+
+        assert "COMPLETED" in result or "HALTED" in result
+        assert sender.stats["failed"] == 1
+        assert sender.is_running is False
+        assert recorder.current == 0
+        assert db.parked, "PeerFlood must park spam_until like TAO/adder"
+        assert db.failed == []
+
 
 # ---------------------------------------------------------------------------
 # Reporter lifecycle / completion semantics
@@ -571,10 +633,10 @@ class TestWorkerCapacity:
 
         result = await run_campaign(sender, targets)
 
-        assert sender._campaign_metrics["effective_worker_capacity"] == 10
+        assert sender._campaign_metrics["effective_worker_capacity"] == 1
         assert recorder.max_concurrent <= 10
-        assert recorder.enter_count == 20
-        assert recorder.exit_count == 20
+        assert recorder.enter_count == 1
+        assert recorder.exit_count == 1
         assert sender.stats["total_sent"] == 20
         assert sender.stats["failed"] == 0
         assert "COMPLETED" in result
@@ -593,10 +655,10 @@ class TestWorkerCapacity:
 
         result = await run_campaign(sender, targets)
 
-        assert sender._campaign_metrics["effective_worker_capacity"] == 10
+        assert sender._campaign_metrics["effective_worker_capacity"] == 6
         assert recorder.max_concurrent <= 10
-        assert recorder.enter_count == 160
-        assert recorder.exit_count == 160
+        assert recorder.enter_count == 6
+        assert recorder.exit_count == 6
         assert sender.stats["total_sent"] == 160
         assert sender.stats["failed"] == 0
         assert "COMPLETED" in result
@@ -689,7 +751,7 @@ class TestRegressionContentionRecovery:
         # Workers start; contention shows up as WAITING_FOR_ACCOUNT.
         assert await wait_until(lambda: events(sender, "WAITING_FOR_ACCOUNT")), \
             "no WAITING_FOR_ACCOUNT during contention"
-        assert sender._campaign_metrics["effective_worker_capacity"] == 10
+        assert sender._campaign_metrics["effective_worker_capacity"] == 1
 
         # Drive the proxy pool to 0 temporarily -> WAITING_FOR_PROXY.
         proxy._count = 0
@@ -736,7 +798,7 @@ class TestResourceCleanup:
         result = await run_campaign(sender, targets)
 
         assert "COMPLETED" in result
-        assert recorder.enter_count == recorder.exit_count == 5
+        assert recorder.enter_count == recorder.exit_count == 1
         assert recorder.current == 0
         assert sender._campaign_metrics["inflight"] == 0
         assert sender.is_running is False
@@ -764,6 +826,164 @@ class TestResourceCleanup:
         assert recorder.exit_count <= recorder.enter_count
         assert recorder.enter_count >= 1
         assert sender.is_running is False
+
+
+class TestDmAuditImprovements:
+
+    def test_resolve_prefers_username_over_scraper_hash(self):
+        peer = resolve_dm_entity({
+            "user_id": "1001", "access_hash": "999", "username": "alice",
+        })
+        assert peer == "@alice"
+        ents = list(iter_dm_entities({
+            "user_id": "1001", "access_hash": "999", "username": "alice",
+        }))
+        assert ents == ["@alice"]
+
+    def test_resolve_skips_foreign_hash_when_username_missing(self):
+        with pytest.raises(ValueError, match="unresolvable_peer"):
+            resolve_dm_entity({
+                "user_id": "1001", "access_hash": "999", "username": "",
+            })
+        with pytest.raises(ValueError, match="unresolvable_peer"):
+            resolve_dm_entity({
+                "user_id": "1001", "access_hash": "999", "username": "None",
+            })
+        ready, skipped = partition_dm_targets([
+            {"user_id": "1", "access_hash": "9", "username": "alice"},
+            {"user_id": "2", "access_hash": "9", "username": "None"},
+        ])
+        assert len(ready) == 1
+        assert skipped == 1
+
+    def test_resolve_skips_raw_id_when_hash_missing(self):
+        with pytest.raises(ValueError, match="unresolvable_peer"):
+            resolve_dm_entity({"user_id": "1001", "access_hash": "0", "username": ""})
+
+    def test_resolve_username_when_hash_zero(self):
+        assert resolve_dm_entity(TARGET) == "@alice"
+
+    def test_human_delay_ignores_proxy_pool_size(self):
+        sender = EnterpriseDMSender(FakeDB(), FakeProxyLeaseManager(count=98), MagicMock())
+        samples = [sender._human_delay() for _ in range(20)]
+        assert min(samples) >= 25.0
+        assert max(samples) <= 45.0
+
+    @pytest.mark.asyncio
+    async def test_send_disables_link_preview(self):
+        client = dm_client()
+        recorder = ScriptedAcquire(lambda: make_lease(client, phone="15550000001"))
+        _db, _sm, sender = build_sender([account(1)], recorder, FakeProxyLeaseManager(10))
+        hashed = {"user_id": "1001", "access_hash": "555", "username": "alice"}
+        await run_campaign(sender, [hashed], limit=1)
+        client.send_message.assert_awaited()
+        kwargs = client.send_message.await_args.kwargs
+        assert kwargs.get("link_preview") is False
+        assert kwargs.get("parse_mode") is None
+
+    @pytest.mark.asyncio
+    async def test_username_fail_does_not_retry_scraper_hash(self):
+        class UsernameNotOccupiedError(Exception):
+            pass
+
+        client = dm_client()
+        seen = []
+
+        async def _send(entity, text, **kwargs):
+            seen.append(entity)
+            raise UsernameNotOccupiedError("USERNAME_NOT_OCCUPIED")
+
+        client.send_message = _send
+        recorder = ScriptedAcquire(lambda: make_lease(client, phone="15550000001"))
+        _db, _sm, sender = build_sender([account(1)], recorder, FakeProxyLeaseManager(10))
+        hashed = {"user_id": "1001", "access_hash": "555", "username": "alice"}
+        await run_campaign(sender, [hashed], limit=1)
+        assert sender.stats["total_sent"] == 0
+        assert sender.stats["failed"] == 1
+        assert seen == ["@alice"]
+
+    @pytest.mark.asyncio
+    async def test_unresolvable_target_fails_without_send(self):
+        client = dm_client()
+        recorder = ScriptedAcquire(lambda: make_lease(client, phone="15550000001"))
+        _db, _sm, sender = build_sender([account(1)], recorder, FakeProxyLeaseManager(10))
+        await run_campaign(
+            sender,
+            [{"user_id": "1001", "access_hash": "0", "username": ""}],
+            limit=1,
+        )
+        client.send_message.assert_not_awaited()
+        assert sender.stats["failed"] == 0
+        assert sender.stats["skipped"] == 1
+        assert sender.stats["total_sent"] == 0
+
+
+def test_plan_dm_accounts_uses_thirty_per_account():
+    assert plan_dm_accounts(0, 10) == 0
+    assert plan_dm_accounts(1, 10) == 1
+    assert plan_dm_accounts(30, 10) == 1
+    assert plan_dm_accounts(31, 10) == 2
+    assert plan_dm_accounts(300, 10) == 10
+    assert plan_dm_accounts(301, 40) == 11
+
+
+@pytest.mark.asyncio
+async def test_unused_healthy_accounts_are_not_acquired():
+    accounts = [account(i) for i in range(1, 6)]
+    targets = [target(i) for i in range(20)]
+    recorder = ScriptedAcquire(ok_outcome("15550000001"))
+    _db, _sm, sender = build_sender(accounts, recorder, FakeProxyLeaseManager(10))
+    await run_campaign(sender, targets)
+    assert recorder.enter_count == 1
+    phones = [args[0] for args, _kw in recorder.args]
+    assert phones == ["15550000001"]
+    assert sender.stats["total_sent"] == 20
+
+
+@pytest.mark.asyncio
+async def test_peer_flood_retries_once_then_replaces_from_spare():
+    from telethon.errors import PeerFloodError
+
+    flood_client = dm_client()
+
+    async def _boom(entity, text, *a, **k):
+        raise PeerFloodError(request=None)
+
+    flood_client.send_message.side_effect = _boom
+    ok_client = dm_client()
+    phones = []
+
+    def outcome():
+        phone = "15550000001" if len(phones) == 0 else "15550000002"
+        phones.append(phone)
+        client = flood_client if phone == "15550000001" else ok_client
+        return make_lease(client, phone=phone)
+
+    recorder = ScriptedAcquire(outcome)
+    db, _sm, sender = build_sender(
+        [account(1), account(2)], recorder, FakeProxyLeaseManager(10),
+    )
+    result = await run_campaign(sender, [target(i) for i in range(2)])
+    assert "COMPLETED" in result or "HALTED" in result
+    assert db.module_parked
+    assert db.module_parked[0][1] == "dmsender"
+    assert db.failed == []
+    assert recorder.enter_count >= 2
+    assert ok_client.send_message.await_count >= 1
+
+
+@pytest.mark.asyncio
+async def test_adder_rest_does_not_block_dmsender_pool():
+    docs = [
+        {**account(1), "adder_rest_until": datetime(2099, 1, 1)},
+        account(2),
+    ]
+    recorder = ScriptedAcquire(ok_outcome("15550000001"))
+    _db, _sm, sender = build_sender(docs, recorder, FakeProxyLeaseManager(10))
+    await run_campaign(sender, [target(1)], limit=1)
+    phones = [args[0] for args, _kw in recorder.args]
+    assert phones == ["15550000001"]
+    assert sender.stats["total_sent"] == 1
 
 
 if __name__ == "__main__":

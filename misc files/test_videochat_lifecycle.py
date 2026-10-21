@@ -33,7 +33,7 @@ from videochat import CloudVoiceChatEngine, VoiceClusterState
 
 pytest_plugins = ["pytest_asyncio"]
 
-SOURCE = Path(__file__).parent / "videochat.py"
+SOURCE = Path(__file__).resolve().parent.parent / "videochat.py"
 
 
 # ---------------------------------------------------------------------------
@@ -81,7 +81,7 @@ class FakeProxyLeaseManager:
         self.counter = 0
         self.released = []
 
-    async def acquire_proxy(self, phone, timeout=None):
+    async def acquire_proxy(self, phone, timeout=None, allow_reserved=False, module=None):
         self.counter += 1
         return {
             "url": f"socks5://p{self.counter}:1080",

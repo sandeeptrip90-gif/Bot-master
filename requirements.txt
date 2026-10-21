@@ -25,12 +25,16 @@ fastapi>=0.109.0
 pydantic>=2.5.0
 uvicorn>=0.27.0
 python-multipart>=0.0.9
+# .env file loading used by config.py
+python-dotenv>=1.0.0
 
 # =====================================================================
 # 5. NETWORKING & PROXIES FRAMEWORK
 # =====================================================================
 # SOCKS5 structural resolution layers handling outbound traffic
 pysocks>=1.7.1
+# TAO-style proxy DC probe (TCP CONNECT through proxy to Telegram DC2)
+python-socks>=2.4
 # Asynchronous secure request libraries
 aiohttp>=3.9.0
 certifi>=2024.2.2

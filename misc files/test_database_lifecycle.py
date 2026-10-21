@@ -28,7 +28,9 @@ import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from enum import Enum
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pymongo import UpdateOne
@@ -74,6 +76,10 @@ class _FakeCursor:
             key=lambda d: d.get(key, 0),
             reverse=(direction == -1),
         )
+        return self
+
+    def skip(self, n):
+        self._docs = self._docs[max(0, int(n)):]
         return self
 
     def limit(self, n):
@@ -132,8 +138,19 @@ class FakeCollection:
     def _matches(doc, query):
         if not query:
             return True
+        if "$or" in query:
+            clauses = query.get("$or") or []
+            if not any(FakeCollection._matches(doc, clause) for clause in clauses):
+                return False
+            rest = {k: v for k, v in query.items() if k != "$or"}
+            return FakeCollection._matches(doc, rest)
         for key, cond in query.items():
             if isinstance(cond, dict):
+                if "$exists" in cond:
+                    present = key in doc
+                    if bool(cond["$exists"]) != present:
+                        return False
+                    continue
                 inn = cond.get("$in")
                 nin = cond.get("$nin")
                 if inn is not None and doc.get(key) not in inn:
@@ -158,12 +175,23 @@ class FakeCollection:
                     return dict(d)
             return None
 
-    def find(self, query=None):
+    def count_documents(self, query=None):
+        self._maybe_sleep()
+        self._annotate_thread()
+        with self._lock:
+            return sum(1 for d in self._docs if self._matches(d, query or {}))
+
+    def find(self, query=None, projection=None):
         self._maybe_sleep()
         self._annotate_thread()
         with self._lock:
             docs = [dict(d) for d in self._docs
                     if self._matches(d, query or {})]
+            if projection:
+                docs = [
+                    {k: d.get(k) for k in projection if projection[k]}
+                    for d in docs
+                ]
         return _FakeCursor(docs)
 
     def insert_one(self, doc):
@@ -218,8 +246,11 @@ class FakeCollection:
                     matched += 1
                     modified += 1
                     self._apply_set(hit, update)
-                elif ups and query.get("phone"):
-                    new_doc = {"phone": query["phone"]}
+                elif ups:
+                    new_doc = {}
+                    for k, v in query.items():
+                        if not isinstance(v, dict):
+                            new_doc[k] = v
                     new_doc.update(update.get("$set", {}))
                     new_doc.update(update.get("$setOnInsert", {}))
                     self._docs.append(new_doc)
@@ -243,6 +274,8 @@ def make_db(src_docs=None, otp_docs=None, sleep=0.0, record_thread=False,
     db.session_backups = FakeCollection()
     db.otp_logs = FakeCollection(docs=otp_docs)
     db.scraped_members = FakeCollection()
+    db.processed_history = FakeCollection()
+    db.suite_settings = FakeCollection()
     db.client = None
     return db
 
@@ -313,6 +346,239 @@ def test_update_session_status_never_reactivates_terminal():
 
     db.update_session_status("1", "revoked")
     assert db.src_accounts.by_phone("1")["status"] == "revoked"
+
+
+def test_mark_account_failed_never_overwrites_terminal():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "revoked", "session_string": "sess",
+    }])
+    db.mark_account_failed("1", "PeerFloodError")
+    assert db.src_accounts.by_phone("1")["status"] == "revoked"
+
+    db = make_db(src_docs=[{
+        "phone": "2", "status": "active", "session_string": "sess",
+    }])
+    db.mark_account_failed("2", "PeerFloodError")
+    assert db.src_accounts.by_phone("2")["status"] == "failed"
+
+
+def test_restore_session_from_backup_explicitly_reactivates_terminal_record():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "permanently_failed", "session_string": "old-sess",
+    }])
+
+    assert db.restore_session_from_backup(
+        "1", "backup-sess", "spam restriction restore"
+    ) is True
+
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "failed"
+    assert doc["session_string"] == "backup-sess"
+    assert doc["session"] == "backup-sess"
+    assert doc["revocation_reason"] == "spam restriction restore"
+
+
+def test_update_session_status_cannot_lift_banned_but_promote_can():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "banned", "session_string": "sess",
+    }])
+    db.update_session_status("1", "active", "sess")
+    assert db.src_accounts.by_phone("1")["status"] == "banned"
+
+    assert db.promote_authorized_account("1", "sess-live") is True
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "active"
+    assert doc["session_string"] == "sess-live"
+
+
+def test_promote_authorized_account_never_lifts_auth_key_duplicated():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "auth_key_duplicated", "session_string": "sess",
+    }])
+    assert db.promote_authorized_account("1", "sess-live") is False
+    assert db.src_accounts.by_phone("1")["status"] == "auth_key_duplicated"
+
+
+def test_unquarantine_restores_banned_and_revoked_with_session():
+    db = make_db(src_docs=[
+        {"phone": "1", "status": "banned", "session_string": "sess-1"},
+        {"phone": "2", "status": "revoked", "session": "sess-2"},
+        {"phone": "3", "status": "auth_key_duplicated", "session_string": "sess-3"},
+        {"phone": "4", "status": "revoked", "session_string": ""},
+        {"phone": "5", "status": "failed", "session_string": "sess-5"},
+    ])
+    stats = db.unquarantine_recoverable_sessions()
+    assert stats["restored"] == 2
+    assert stats["skipped_permanent"] == 1
+    assert stats["no_session"] == 1
+    assert db.src_accounts.by_phone("1")["status"] == "failed"
+    assert db.src_accounts.by_phone("2")["status"] == "failed"
+    assert db.src_accounts.by_phone("3")["status"] == "auth_key_duplicated"
+    assert db.src_accounts.by_phone("4")["status"] == "revoked"
+    assert db.src_accounts.by_phone("5")["status"] == "failed"
+
+
+def test_unquarantine_uses_backup_when_live_session_missing():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "quarantined", "session_string": "",
+    }])
+    db.session_backups.insert_one({
+        "phone": "1",
+        "session_snapshot": "backup-sess",
+        "backup_created_at": 2,
+    })
+    stats = db.unquarantine_recoverable_sessions()
+    assert stats["restored"] == 1
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "failed"
+    assert doc["session_string"] == "backup-sess"
+
+
+def test_update_session_status_rejects_reason_text_as_session():
+    reason = (
+        "Account terminated: you're banned from sending messages in "
+        "supergroups/channels (caused by invokewit"
+    )
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "active", "session_string": "good-sess",
+        "session": "good-sess",
+    }])
+    db.update_session_status("1", "failed", reason)
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "failed"
+    assert doc["session_string"] == "good-sess"
+    assert doc["session"] == "good-sess"
+    assert "Account terminated" in doc.get("revocation_reason", "")
+
+
+def test_repair_replaces_reason_text_from_backup_without_changing_status():
+    reason = (
+        "Account terminated: you're banned from sending messages in "
+        "supergroups/channels (caused by invokewit"
+    )
+    db = make_db(src_docs=[{
+        "phone": "1",
+        "status": "failed",
+        "session_string": reason,
+        "session": reason,
+        "last_error": "invalid_session_string",
+    }])
+    db.session_backups.insert_one({
+        "phone": "1",
+        "session_snapshot": "real-backup-sess",
+        "backup_created_at": 9,
+    })
+    stats = db.repair_corrupted_session_strings()
+    assert stats["repaired"] == 1
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "failed"
+    assert doc["session_string"] == "real-backup-sess"
+    assert doc["session"] == "real-backup-sess"
+    assert doc["last_error"] == ""
+
+
+def test_unquarantine_does_not_write_reason_text_back_as_session():
+    reason = (
+        "Account terminated: you're banned from sending messages in "
+        "supergroups/channels (caused by invokewit"
+    )
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "revoked", "session_string": reason,
+    }])
+    db.session_backups.insert_one({
+        "phone": "1",
+        "session_snapshot": "backup-sess",
+        "backup_created_at": 1,
+    })
+    stats = db.unquarantine_recoverable_sessions()
+    assert stats["restored"] == 1
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "failed"
+    assert doc["session_string"] == "backup-sess"
+
+
+def test_backup_original_session_skips_reason_text():
+    reason = "Account terminated: you're banned from sending messages"
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "failed", "session_string": reason,
+    }])
+    assert db.backup_original_session("1") is False
+    assert db.session_backups.docs == []
+
+
+def test_park_spam_limited_keeps_active_and_sets_spam_until():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "active", "session_string": "sess",
+    }])
+    db.park_spam_limited("1", "SpamBot:restricted", hours=24)
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "active"
+    assert doc["last_error"] == "SpamBot:restricted"
+    assert doc["spam_until"] is not None
+    assert doc["spam_until"] > datetime.now(timezone.utc)
+    assert database.is_spam_park_active(doc) is True
+
+    assert db.promote_authorized_account("1", "sess") is True
+    assert db.src_accounts.by_phone("1")["status"] == "active"
+    assert db.src_accounts.by_phone("1")["spam_until"] is not None
+
+    db.clear_spam_until("1")
+    assert db.src_accounts.by_phone("1")["spam_until"] is None
+    assert database.is_spam_park_active(db.src_accounts.by_phone("1")) is False
+
+
+def test_module_rest_is_isolated_between_adder_and_dmsender():
+    db = make_db(src_docs=[{
+        "phone": "1", "status": "active", "session_string": "sess",
+    }])
+    db.park_module_rest("1", "adder", "PeerFloodError", hours=24)
+    doc = db.src_accounts.by_phone("1")
+    assert doc["status"] == "active"
+    assert database.is_module_rest_active(doc, "adder") is True
+    assert database.is_module_rest_active(doc, "dmsender") is False
+    assert database.is_spam_park_active(doc) is False
+
+    db.park_module_rest("1", "dmsender", "PeerFloodError", hours=24)
+    doc = db.src_accounts.by_phone("1")
+    assert database.is_module_rest_active(doc, "adder") is True
+    assert database.is_module_rest_active(doc, "dmsender") is True
+    assert database.is_spam_park_active(doc) is False
+    assert doc["status"] == "active"
+
+
+def test_migrate_legacy_adder_spam_to_module_rest_leaves_dmsender_free():
+    future = datetime.now(timezone.utc) + timedelta(hours=18)
+    bot_until = datetime.now(timezone.utc) + timedelta(hours=12)
+    db = make_db(src_docs=[
+        {
+            "phone": "1", "status": "active", "session_string": "sess",
+            "spam_until": future, "last_error": "ADDER_REST_24H | PeerFloodError",
+        },
+        {
+            "phone": "2", "status": "active", "session_string": "sess",
+            "spam_until": bot_until, "last_error": "SpamBot:spam_block",
+        },
+        {"phone": "3", "status": "active", "session_string": "sess"},
+    ])
+    result = db.migrate_legacy_adder_spam_to_module_rest()
+    assert result["moved"] == 1
+    assert result["skipped_spambot"] == 1
+
+    adder = db.src_accounts.by_phone("1")
+    assert adder["status"] == "active"
+    assert adder["spam_until"] is None
+    assert database.is_spam_park_active(adder) is False
+    assert database.is_module_rest_active(adder, "adder") is True
+    assert database.is_module_rest_active(adder, "dmsender") is False
+    assert "ADDER_REST_24H" in str(adder.get("adder_rest_note") or "")
+
+    spambot = db.src_accounts.by_phone("2")
+    assert database.is_spam_park_active(spambot) is True
+    assert database.is_module_rest_active(spambot, "dmsender") is False
+
+    free = db.src_accounts.by_phone("3")
+    assert database.is_spam_park_active(free) is False
+    assert database.is_module_rest_active(free, "adder") is False
 
 
 # ---------------------------------------------------------------------------
@@ -620,3 +886,214 @@ def test_bulk_set_account_state_without_expected_is_unconditional():
     res = db.bulk_set_account_state([("1", "banned")])
     assert res["matched"] == 1
     assert db.src_accounts.by_phone("1")["status"] == "banned"
+
+def test_log_addition_state_keys_user_id_not_username():
+    db = make_db()
+    db.processed_history = FakeCollection()
+    db.log_addition_state('42', 'alice', 'success_added')
+    docs = db.processed_history.docs
+    assert len(docs) == 1
+    assert docs[0]['user_identifier'] == '42'
+    assert docs[0]['user_id'] == '42'
+    assert docs[0]['username'] == 'alice'
+    assert docs[0]['outcome'] == 'success_added'
+
+
+@pytest.mark.asyncio
+async def test_fetch_scraped_pool_hides_already_added_but_keeps_scrape_row():
+    db = make_db()
+    db.processed_history = FakeCollection()
+    db.scraped_members = FakeCollection(docs=[
+        {"user_id": "42", "username": "alice"},
+        {"user_id": "43", "username": "bob"},
+        {"user_id": "44", "username": "cara"},
+    ])
+    db.log_addition_state("42", "alice", "success_added")
+    db.log_addition_state("44", "cara", "already_member")
+    db._ensure_connection = lambda: None
+    pool = await db.fetch_unprocessed_scraped_pool()
+    page = await db.fetch_unprocessed_scraped_pool_paginated(0, 10)
+    ids = {str(d.get("user_id")) for d in pool}
+    page_ids = {str(d.get("user_id")) for d in page}
+    assert ids == {"43"}
+    assert page_ids == {"43"}
+    assert len(db.scraped_members.docs) == 3
+
+
+@pytest.mark.asyncio
+async def test_fetch_unprocessed_reraises_instead_of_empty_list():
+    db = make_db()
+    db._ensure_connection = lambda: None
+
+    def boom(*_a, **_k):
+        raise ConnectionError("SSL handshake failed")
+
+    db._iter_unprocessed_scraped_members = boom
+    with patch("database.asyncio.sleep", new_callable=AsyncMock):
+        with pytest.raises(ConnectionError):
+            await db.fetch_unprocessed_scraped_pool()
+
+
+@pytest.mark.asyncio
+async def test_fetch_unprocessed_retries_invalid_identity():
+    db = make_db()
+    db.scraped_members = FakeCollection(docs=[
+        {"user_id": "42", "username": ""},
+        {"user_id": "43", "username": "bob"},
+    ])
+    db.log_addition_state("42", "", "invalid_identity")
+    db._ensure_connection = lambda: None
+    pool = await db.fetch_unprocessed_scraped_pool()
+    assert {str(d.get("user_id")) for d in pool} == {"42", "43"}
+
+
+def test_log_addition_states_bulk_upserts_rows():
+    db = make_db()
+    n = db.log_addition_states_bulk([
+        ("10", "", "invalid_identity"),
+        ("11", "bob", "success_added"),
+    ])
+    assert n == 2
+    outcomes = {d["user_identifier"]: d["outcome"] for d in db.processed_history.docs}
+    assert outcomes["10"] == "invalid_identity"
+    assert outcomes["11"] == "success_added"
+
+
+def test_count_addition_outcomes_counts_invalid_identity():
+    db = make_db()
+    db.log_addition_state("10", "", "invalid_identity")
+    db.log_addition_state("11", "bob", "success_added")
+    db.log_addition_state("12", "", "invalid_identity")
+    assert db.count_addition_outcomes("invalid_identity") == 2
+    assert db.count_addition_outcomes("success_added") == 1
+
+
+def test_setting_persist_and_read():
+    db = make_db()
+    assert db.get_setting("proxy.default") is None
+    assert db.get_setting("proxy.default", "decodo") == "decodo"
+    db.set_setting("proxy.default", "free")
+    assert db.get_setting("proxy.default") == "free"
+
+
+@pytest.mark.asyncio
+async def test_setting_async():
+    db = make_db()
+    assert await db.get_setting_async("x", 1) == 1
+    await db.set_setting_async("x", 2)
+    assert await db.get_setting_async("x") == 2
+
+
+def test_shuffle_device_profiles_overwrites_all_accounts():
+    db = make_db(src_docs=[
+        {"phone": "1", "device_model": "Old", "system_version": "Win", "app_version": "1.0"},
+        {"phone": "2", "device_model": "Old", "system_version": "Win", "app_version": "1.0"},
+    ])
+    updated = db.shuffle_account_device_profiles()
+    assert updated == 2
+    for doc in db.src_accounts.docs:
+        assert doc.get("device_model") != "Old"
+        meta = doc.get("device_metadata") or {}
+        assert meta.get("device_model") == doc.get("device_model")
+        assert meta.get("system_version") == doc.get("system_version")
+        assert meta.get("app_version") == doc.get("app_version")
+
+
+@pytest.mark.asyncio
+async def test_shuffle_device_profiles_async():
+    db = make_db(src_docs=[{"phone": "3", "device_model": "Old"}])
+    updated = await db.shuffle_account_device_profiles_async()
+    assert updated == 1
+    doc = db.src_accounts.by_phone("3")
+    assert doc.get("device_model") != "Old"
+
+
+@pytest.mark.asyncio
+async def test_fetch_unprocessed_keeps_privacy_skips_for_retry():
+    db = make_db()
+    db.scraped_members = FakeCollection(docs=[
+        {"user_id": "42", "username": "alice"},
+        {"user_id": "43", "username": "bob"},
+    ])
+    db.log_addition_state("42", "alice", "privacy_restricted")
+    db._ensure_connection = lambda: None
+    pool = await db.fetch_unprocessed_scraped_pool()
+    assert {str(d.get("user_id")) for d in pool} == {"42", "43"}
+
+
+@pytest.mark.asyncio
+async def test_unprocessed_pagination_skips_already_added_rows():
+    db = make_db()
+    db.scraped_members = FakeCollection(docs=[
+        {"user_id": "1", "username": "a"},
+        {"user_id": "2", "username": "b"},
+        {"user_id": "3", "username": "c"},
+        {"user_id": "4", "username": "d"},
+    ])
+    db.log_addition_state("1", "a", "success_added")
+    db.log_addition_state("3", "c", "already_member")
+    db._ensure_connection = lambda: None
+    page0 = await db.fetch_unprocessed_scraped_pool_paginated(0, 1)
+    page1 = await db.fetch_unprocessed_scraped_pool_paginated(1, 1)
+    page2 = await db.fetch_unprocessed_scraped_pool_paginated(2, 1)
+    assert [d.get("user_id") for d in page0] == ["2"]
+    assert [d.get("user_id") for d in page1] == ["4"]
+    assert page2 == []
+
+
+def test_stick_account_device_does_not_overwrite_existing_profile():
+    db = make_db(src_docs=[{
+        "phone": "1",
+        "device_model": "Dell OptiPlex 7010",
+        "system_version": "Windows 11 Pro 23H2",
+        "app_version": "5.1.0",
+    }])
+    db.stick_account_device("1", {
+        "device_model": "Samsung Galaxy S24 Ultra",
+        "system_version": "Android 14",
+        "app_version": "11.2.4",
+    })
+    rec = db.src_accounts.by_phone("1")
+    assert rec["device_model"] == "Dell OptiPlex 7010"
+
+
+def test_stick_account_device_fills_missing_profile():
+    db = make_db(src_docs=[{"phone": "1", "status": "active"}])
+    db.stick_account_device("1", {
+        "device_model": "MacBook Pro M3 Max",
+        "system_version": "macOS 15.0 Sequoia",
+        "app_version": "5.2.1",
+    })
+    rec = db.src_accounts.by_phone("1")
+    assert rec["device_model"] == "MacBook Pro M3 Max"
+    assert rec["device_metadata"]["device_model"] == "MacBook Pro M3 Max"
+
+
+def test_resolve_account_device_uses_stored_profile_not_random():
+    from resource_manager import resolve_account_device
+    rec = {
+        "device_model": "HP EliteDesk 800 G9",
+        "system_version": "Windows 11 Enterprise",
+        "app_version": "5.0.4",
+        "device_metadata": {},
+    }
+    first = resolve_account_device(rec)
+    second = resolve_account_device(rec)
+    assert first["device_model"] == "HP EliteDesk 800 G9"
+    assert first == second
+
+
+def test_resolve_account_device_prefers_metadata_over_top_level():
+    from resource_manager import resolve_account_device
+    rec = {
+        "device_model": "PC 64bit",
+        "device_metadata": {
+            "device_model": "Poco F6 Pro",
+            "system_version": "Android 14",
+            "app_version": "11.1.2",
+        },
+    }
+    d = resolve_account_device(rec)
+    assert d["device_model"] == "Poco F6 Pro"
+    assert d["app_version"] == "11.1.2"
+

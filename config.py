@@ -89,16 +89,21 @@ class AuditorConfig:
     """Background session auditor tuning."""
     batch_size: int = field(default_factory=lambda: _env_int("AUDITOR_BATCH_SIZE", 10, 1, 100))
     batch_stagger: int = field(default_factory=lambda: _env_int("AUDITOR_BATCH_STAGGER", 15, 5, 120))
-    cooldown_min: int = field(default_factory=lambda: _env_int("AUDITOR_COOLDOWN_MIN", 43200, 300, 86400))
-    cooldown_max: int = field(default_factory=lambda: _env_int("AUDITOR_COOLDOWN_MAX", 86400, 600, 172800))
+    cooldown_min: int = field(default_factory=lambda: _env_int("AUDITOR_COOLDOWN_MIN", 300, 60, 3600))
+    cooldown_max: int = field(default_factory=lambda: _env_int("AUDITOR_COOLDOWN_MAX", 600, 120, 7200))
+    recheck_minutes: int = field(default_factory=lambda: _env_int("AUDITOR_RECHECK_MINUTES", 720, 30, 2880))
+    concurrency: int = field(default_factory=lambda: _env_int("AUDITOR_CONCURRENCY", 1, 1, 10))
     enabled: bool = field(default_factory=lambda: _env_bool("AUDITOR_ENABLED", True))
 
 @dataclass
 class AdderConfig:
     """Member adder rate-limit & burst protection."""
-    max_workers: int = field(default_factory=lambda: _env_int("ADDER_MAX_WORKERS", 20, 1, 50))
-    max_worker_sessions: int = field(default_factory=lambda: _env_int("ADDER_MAX_WORKER_SESSIONS", 10, 1, 30))
-    human_add_interval: Tuple[int, int] = (8, 14)
+    max_workers: int = field(default_factory=lambda: _env_int("ADDER_MAX_WORKERS", 90, 1, 100))
+    max_worker_sessions: int = field(default_factory=lambda: _env_int("ADDER_MAX_WORKER_SESSIONS", 90, 1, 100))
+    batch_size: int = field(default_factory=lambda: _env_int("ADDER_BATCH_SIZE", 10, 1, 50))
+    max_concurrent_batches: int = field(default_factory=lambda: _env_int("ADDER_MAX_CONCURRENT_BATCHES", 2, 1, 20))
+    max_live_accounts: int = field(default_factory=lambda: _env_int("ADDER_MAX_LIVE_ACCOUNTS", 12, 1, 20))
+    human_add_interval: Tuple[int, int] = (25, 45)
     burst_add_limit: int = field(default_factory=lambda: _env_int("ADDER_BURST_ADD_LIMIT", 6, 1, 20))
     burst_cooldown: Tuple[int, int] = (30, 50)
     progress_interval: int = field(default_factory=lambda: _env_int("ADDER_PROGRESS_UPDATE_INTERVAL", 8, 2, 30))
@@ -158,27 +163,105 @@ CONFIG: Dict[str, Any] = {
     "BURST_COOLDOWN_TIME": (60, 120),
     "LOOP_KEEP_ALIVE": (30, 45),
 
+    # ── Proxy Provider Routing ──
+    # Default provider for all modules. Specific modules can be routed to the
+    # free public proxy scraper via FREE_PROXY_MODULES.
+    "DEFAULT_PROXY_PROVIDER": _env_str("DEFAULT_PROXY_PROVIDER", "decodo"),
+    "FREE_PROXY_MODULES": frozenset(
+        {m.strip() for m in (_env_str("FREE_PROXY_MODULES", "auditor,adder,dmsender")).split(",") if m.strip()}
+    ),
+    "FREE_PROXY_REFRESH_HOURS": _env_int("FREE_PROXY_REFRESH_HOURS", 12, 1, 168),
+    "FREE_PROXY_TIMEOUT_SECONDS": _env_int("FREE_PROXY_TIMEOUT_SECONDS", 8, 1, 30),
+    # Socket connect/read timeout used when probing public proxies through to Telegram DC.
+    "FREE_PROXY_TEST_TIMEOUT_SECONDS": _env_int("FREE_PROXY_TEST_TIMEOUT_SECONDS", 5, 1, 30),
+    "FREE_PROXY_TEST_WORKERS": _env_int("FREE_PROXY_TEST_WORKERS", 100, 10, 500),
+    "FREE_PROXY_FETCH_WORKERS": _env_int("FREE_PROXY_FETCH_WORKERS", 10, 1, 50),
+    "FREE_PROXY_HOT_CACHE": _env_str("FREE_PROXY_HOT_CACHE", "hot_proxies.json"),
+    "FREE_PROXY_SOURCES": _env_str(
+        "FREE_PROXY_SOURCES",
+        "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt,"
+        "https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks4.txt,"
+        "https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks5.txt,"
+        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt,"
+        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-socks4.txt,"
+        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-socks5.txt,"
+        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt,"
+        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks4.txt,"
+        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks5.txt,"
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt,"
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/SOCKS4_RAW.txt,"
+        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/SOCKS5_RAW.txt,"
+        "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt,"
+        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all,"
+        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=socks4&timeout=10000&country=all,"
+        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=socks5&timeout=10000&country=all,"
+        "https://api.openproxylist.xyz/http.txt,"
+        "https://api.openproxylist.xyz/socks4.txt,"
+        "https://api.openproxylist.xyz/socks5.txt,"
+        "https://www.proxy-list.download/api/v1/get?type=http,"
+        "https://www.proxy-list.download/api/v1/get?type=socks4,"
+        "https://www.proxy-list.download/api/v1/get?type=socks5",
+    ),
+
+    # Sticky-session slots on the Decodo gateway. Scan does not grow this —
+    # set it to the purchased IP/session count (Railway must set this env).
+    "DECODO_PROXY_COUNT": _env_int("DECODO_PROXY_COUNT", 100, 1, 500),
+    "DECODO_PROXY_LIST_URL": _env_str("DECODO_PROXY_LIST_URL", ""),
     "MAX_POOL_SIZE": _env_int("MAX_POOL_SIZE", 50, 10, 500),
     "MAX_POOL_ABSOLUTE": _env_int("MAX_POOL_ABSOLUTE", 200, 20, 1000),
     "STATUS_BAR_CACHE_TTL": _env_int("STATUS_BAR_CACHE_TTL", 30, 5, 300),
     "POOL_CLEANUP_MAX_IDLE": _env_int("POOL_CLEANUP_MAX_IDLE", 3600, 300, 14400),
     "AUTH_STATE_TTL": _env_int("AUTH_STATE_TTL", 300, 60, 900),
     "CLIENT_TIMEOUT": _env_float("CLIENT_TIMEOUT", 10.0),
+    "SESSION_IDLE_TTL": _env_float("SESSION_IDLE_TTL", 600.0),
+    "SESSION_CLEANUP_STARTUP_GRACE": _env_float("SESSION_CLEANUP_STARTUP_GRACE", 180.0),
+    "SESSION_CLEANUP_MIN_HOLD": _env_float("SESSION_CLEANUP_MIN_HOLD", 90.0),
+    "SESSION_CLEANUP_INTERVAL": _env_float("SESSION_CLEANUP_INTERVAL", 45.0),
 
     # ── Auditor ──
     "AUDITOR_BATCH_SIZE": _env_int("AUDITOR_BATCH_SIZE", 10, 1, 100),
     "AUDITOR_BATCH_STAGGER": _env_int("AUDITOR_BATCH_STAGGER", 60, 35, 220),
-    "AUDITOR_COOLDOWN_MIN": _env_int("AUDITOR_COOLDOWN_MIN", 43200, 3600, 86400),
-    "AUDITOR_COOLDOWN_MAX": _env_int("AUDITOR_COOLDOWN_MAX", 86400, 7200, 172800),
+    # Pass gap between auditor sweeps (per-account recheck cadence is
+    # AUDITOR_RECHECK_MINUTES below). The 3-5 min proxy rest window lives in
+    # resource_manager and paces individual checks on top of this.
+    "AUDITOR_COOLDOWN_MIN": _env_int("AUDITOR_COOLDOWN_MIN", 300, 60, 3600),
+    "AUDITOR_COOLDOWN_MAX": _env_int("AUDITOR_COOLDOWN_MAX", 600, 120, 7200),
+    "AUDITOR_RECHECK_MINUTES": _env_int("AUDITOR_RECHECK_MINUTES", 720, 30, 2880),
+    "AUDITOR_CONCURRENCY": _env_int("AUDITOR_CONCURRENCY", 1, 1, 10),
     "AUDITOR_ENABLED": _env_bool("AUDITOR_ENABLED", True),
+    "AUDITOR_JIT_ACCOUNT_DELAY": (20, 55),
+    "AUDITOR_JIT_SETTLE": (2, 8),
 
     # ── Adder ──
-    "ADDER_MAX_WORKERS": _env_int("ADDER_MAX_WORKERS", 20, 1, 50),
-    "ADDER_MAX_WORKER_SESSIONS": _env_int("ADDER_MAX_WORKER_SESSIONS", 10, 1, 30),
-    "ADDER_HUMAN_ADD_INTERVAL": (8, 14),
+    "ADDER_MAX_WORKERS": _env_int("ADDER_MAX_WORKERS", 90, 1, 100),
+    "ADDER_MAX_WORKER_SESSIONS": _env_int("ADDER_MAX_WORKER_SESSIONS", 90, 1, 100),
+    "ADDER_BATCH_SIZE": _env_int("ADDER_BATCH_SIZE", 10, 1, 50),
+    "ADDER_MAX_CONCURRENT_BATCHES": _env_int("ADDER_MAX_CONCURRENT_BATCHES", 2, 1, 20),
+    "ADDER_MAX_LIVE_ACCOUNTS": _env_int("ADDER_MAX_LIVE_ACCOUNTS", 12, 1, 20),
+    "ADDER_CHAT_BAN_STOP_THRESHOLD": _env_int("ADDER_CHAT_BAN_STOP_THRESHOLD", 3, 1, 50),
+    "ADDER_SHORT_FLOOD_WAIT": _env_int("ADDER_SHORT_FLOOD_WAIT", 30, 5, 120),
+    "ADDER_ACCOUNT_LAUNCH_DELAY": (8, 15),
+    "ADDER_HUMAN_ADD_INTERVAL": (25, 45),
+    "ADDER_CONTACT_PHASE_DELAY": (3, 7),
+    "ADDER_CONTACT_IMPORT_ATTEMPTS": _env_int("ADDER_CONTACT_IMPORT_ATTEMPTS", 3, 1, 5),
+    # DM pacing: fixed interval, not 45/proxy_count (that collapsed to ~0.5s).
+    "DM_HUMAN_INTERVAL": (25, 45),
+    "DM_MAX_WORKERS": _env_int("DM_MAX_WORKERS", 20, 1, 50),
+    "DM_MAX_RETRY_DELAY": _env_int("DM_MAX_RETRY_DELAY", 60, 5, 300),
+    "DM_BATCH_SIZE": _env_int("DM_BATCH_SIZE", 10, 1, 50),
+    "DM_MAX_CONCURRENT_BATCHES": _env_int("DM_MAX_CONCURRENT_BATCHES", 2, 1, 20),
+    "DM_MEMBERS_PER_ACCOUNT": _env_int("DM_MEMBERS_PER_ACCOUNT", 30, 1, 200),
+    "DM_SHORT_FLOOD_WAIT": _env_int("DM_SHORT_FLOOD_WAIT", 30, 5, 120),
+    "DM_ACCOUNT_LAUNCH_DELAY": (8, 15),
     "ADDER_BURST_ADD_LIMIT": _env_int("ADDER_BURST_ADD_LIMIT", 6, 1, 20),
     "ADDER_BURST_COOLDOWN_TIME": (30, 50),
     "ADDER_PROGRESS_UPDATE_INTERVAL": _env_int("ADDER_PROGRESS_UPDATE_INTERVAL", 8, 2, 30),
+    "DIRECTFALL_MAX_LIVE": _env_int("DIRECTFALL_MAX_LIVE", 100, 1, 200),
+    "DIRECTFALL_OFFLINE_WAIT": (10, 30),
+    "DIRECTFALL_ACCOUNT_LAUNCH_DELAY": (10, 30),
+    "DIRECTFALL_MEMBER_INTERVAL": (60, 120),
+    "DIRECTFALL_ERROR_RETRY": (180, 300),
+    "DIRECTFALL_JOIN_SETTLE": (0, 0),
 
     # ── MongoDB ──
     "MONGO_MIN_POOL_SIZE": _env_int("MONGO_MIN_POOL_SIZE", 5, 1, 50),
@@ -194,6 +277,22 @@ CONFIG: Dict[str, Any] = {
 
     # ── Feature Flags ──
     "ENABLE_AUTO_RECOVERY": _env_bool("ENABLE_AUTO_RECOVERY", True),
+
+    # ── Auto-Recovery / Health Scan ──
+    # Human-paced sweep of failed/muted accounts: initial delay before the first
+    # sweep, interval between sweeps, and the 3-6 minute per-account delay
+    # (micro-jitter is added in code).
+    "RECOVERY_INITIAL_DELAY": _env_int("RECOVERY_INITIAL_DELAY", 600, 60, 3600),
+    "RECOVERY_INTERVAL": _env_int("RECOVERY_INTERVAL", 21600, 3600, 86400),
+    "RECOVERY_ACCOUNT_DELAY": (
+        min(_env_int("RECOVERY_ACCOUNT_DELAY_MIN", 180, 0, 3600),
+            _env_int("RECOVERY_ACCOUNT_DELAY_MAX", 360, 0, 3600)),
+        max(_env_int("RECOVERY_ACCOUNT_DELAY_MIN", 180, 0, 3600),
+            _env_int("RECOVERY_ACCOUNT_DELAY_MAX", 360, 0, 3600)),
+    ),
+    "HEALTH_SCAN_CONCURRENCY": _env_int("HEALTH_SCAN_CONCURRENCY", 10, 1, 10),
+    # TAO check_spam_status: temp "limited until" parks spam_until for this many hours.
+    "SPAM_RECHECK_HOURS": max(1.0, min(168.0, _env_float("SPAM_RECHECK_HOURS", 24.0))),
     "ENABLE_CONTACT_SCRAPER": _env_bool("ENABLE_CONTACT_SCRAPER", True),
     "ENABLE_VOICE_CHAT": _env_bool("ENABLE_VOICE_CHAT", True),
     "ENABLE_HEALTH_CHECK": _env_bool("ENABLE_HEALTH_CHECK", True),
@@ -241,7 +340,7 @@ _MONGO_URI_BUILT = os.environ.get("MONGO_URI") or os.environ.get("MONGODB_URI", 
 MONGODB_SETTINGS = {
     "MONGO_URI": _MONGO_URI_BUILT,
 
-    # ── 5-Collection Ecosystem (Single-DB) ──
+    # ── 6-Collection Ecosystem (Single-DB) ──
     "SOURCE_DB_NAME": _env_str("MONGO_DB_NAME", "telegram_bot_db"),
     "SOURCE_ACCOUNTS_COLLECTION": "source_accounts",
     "OTP_LOGS_COLLECTION": "otps",
@@ -249,6 +348,7 @@ MONGODB_SETTINGS = {
     "SCRAPED_MEMBERS_COLLECTION": "scraped_data",
     "PROCESSED_MEMBERS_COLLECTION": "processed_history",
     "TELEMETRY_LOGS_COLLECTION": "system_telemetry",
+    "SUITE_SETTINGS_COLLECTION": "suite_settings",
 
     # ── SSL/TLS (use certifi system CA bundle) ──
     "MONGO_KWARGS": {
@@ -330,7 +430,8 @@ def log_config_summary() -> None:
         f"Pool={CONFIG['MAX_POOL_SIZE']}/{CONFIG['MAX_POOL_ABSOLUTE']}, "
         f"Auditor={CONFIG['AUDITOR_BATCH_SIZE']}x{CONFIG['AUDITOR_BATCH_STAGGER']}s, "
         f"MongoPool={MONGO_CFG.max_pool_size}, "
-        f"AdderWorkers={CONFIG['ADDER_MAX_WORKERS']}"
+        f"Adder={CONFIG['ADDER_MAX_CONCURRENT_BATCHES']}x{CONFIG['ADDER_BATCH_SIZE']} "
+        f"(live<={CONFIG['ADDER_MAX_LIVE_ACCOUNTS']})"
     )
     logger.info(summary)
 

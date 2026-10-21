@@ -1,4 +1,4 @@
-﻿"""
+"""
 P2 FINAL BLOCKER regression tests.
 
 Covers the confirmed production blockers fixed in the final pass:
@@ -63,7 +63,7 @@ class ControlledProxyLeaseManager:
     def get_available_count(self):
         return max(0, self.pool_size - len(self._leased))
 
-    async def acquire_proxy(self, phone, timeout=None):
+    async def acquire_proxy(self, phone, timeout=None, allow_reserved=False, module=None):
         if len(self._leased) >= self.pool_size:
             return None
         self._counter += 1
@@ -276,6 +276,32 @@ class TestBuildLoginClient:
                                                  api_id=1, api_hash="a", device={}, proxy=None)
             assert client is None
 
+    @pytest.mark.asyncio
+    async def test_login_active_count_tracks_live_client_only(self):
+        sm, db, plm, _ = _build_sm()
+        phone = "15550000012"
+        db.sessions[phone] = _doc(phone)
+        owner = f"login:{phone}"
+
+        assert await sm.reserve_login(phone, owner) is True
+        assert sm._active_count == 0
+        inv = await sm.validate_invariants()
+        assert inv["ok"], inv["violations"]
+
+        client = await sm.build_login_client(
+            phone, owner, session_str="s", api_id=1, api_hash="a",
+            device={}, proxy=None,
+        )
+        assert client is not None
+        assert sm._active_count == 1
+        inv = await sm.validate_invariants()
+        assert inv["ok"], inv["violations"]
+
+        await sm.release_login(phone, owner)
+        assert sm._active_count == 0
+        inv = await sm.validate_invariants()
+        assert inv["ok"], inv["violations"]
+
 
 # ---------------------------------------------------------------------------
 # BLOCKER 2 — controlled network route: acquire() uses the proxy pool and
@@ -308,3 +334,15 @@ class TestControlledNetworkRoute:
             # it must NOT fall back to a direct connection.
             async with sm.acquire(p2, module="managed_client_nopool", auto_release=False) as lease2:
                 assert lease2 is None
+
+    @pytest.mark.asyncio
+    async def test_allow_direct_opt_in_connects_without_proxy(self):
+        sm, db, plm, _ = _build_sm(pool_size=5)
+        phone = "15550000012"
+        db.sessions[phone] = _doc(phone)
+        async with sm.acquire(
+            phone, module="adder", auto_release=False, allow_direct=True,
+        ) as lease:
+            assert lease is not None
+            assert lease.proxy_url is None
+            assert plm.get_available_count() == 5

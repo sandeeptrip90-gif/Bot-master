@@ -59,7 +59,7 @@ class FakeProxyLeaseManager:
         self._counter = 0
         self.release_calls = []
 
-    async def acquire_proxy(self, phone, timeout=None):
+    async def acquire_proxy(self, phone, timeout=None, allow_reserved=False, module=None):
         self._counter += 1
         proxy = {
             "url": f"socks5://proxy{self._counter}:1080",
@@ -533,6 +533,106 @@ class TestIdleCleanup:
             assert lease2 is not None
             key = sm._session_key(phone)
             await sm._release_lease(key, lease2.owner)
+
+
+    @pytest.mark.asyncio
+    async def test_cleanup_skipped_during_startup_grace(self):
+        sm, db = _build_sm()
+        from session_manager import SessionLifecycleState
+        from resource_manager import SessionInfo
+        phone = _make_phone(51)
+        key = sm._session_key(phone)
+        client = _mock_client(phone, connected=True)
+        sm._sessions[key] = SessionInfo(
+            phone=key, session_fingerprint="fp", status="active",
+            lifecycle=SessionLifecycleState.AVAILABLE, client=client,
+        )
+        sm._sessions[key].last_used_ts = time.time() - 10_000
+        sm._sessions[key].connection_ts = time.time() - 10_000
+        sm._born_at = time.time()
+        sm._active_count = 1
+        removed = await sm.cleanup_idle_sessions()
+        assert removed == 0
+        assert sm._sessions[key].client is client
+
+    @pytest.mark.asyncio
+    async def test_cleanup_does_not_kill_recent_idle_socket(self):
+        sm, db = _build_sm()
+        from session_manager import SessionLifecycleState
+        from resource_manager import SessionInfo
+        phone = _make_phone(52)
+        key = sm._session_key(phone)
+        client = _mock_client(phone, connected=True)
+        sm._born_at = time.time() - 10_000
+        sm._last_idle_cleanup_ts = 0.0
+        sm._startup_grace = 0.0
+        sm._cleanup_min_hold = 90.0
+        sm._session_idle_ttl = 600.0
+        sm._sessions[key] = SessionInfo(
+            phone=key, session_fingerprint="fp", status="active",
+            lifecycle=SessionLifecycleState.AVAILABLE, client=client,
+        )
+        sm._sessions[key].last_used_ts = time.time() - 10
+        sm._sessions[key].connection_ts = time.time() - 10
+        sm._active_count = 1
+        removed = await sm.cleanup_idle_sessions()
+        assert removed == 0
+        assert sm._sessions[key].client is client
+
+    @pytest.mark.asyncio
+    async def test_cleanup_reaps_only_stale_available_clients(self):
+        sm, db = _build_sm()
+        from session_manager import SessionLifecycleState
+        from resource_manager import SessionInfo
+        phone = _make_phone(53)
+        key = sm._session_key(phone)
+        client = _mock_client(phone, connected=True)
+        sm._born_at = time.time() - 10_000
+        sm._last_idle_cleanup_ts = 0.0
+        sm._startup_grace = 0.0
+        sm._cleanup_min_hold = 1.0
+        sm._session_idle_ttl = 5.0
+        sm._sessions[key] = SessionInfo(
+            phone=key, session_fingerprint="fp", status="active",
+            lifecycle=SessionLifecycleState.AVAILABLE, client=client,
+        )
+        sm._sessions[key].last_used_ts = time.time() - 60
+        sm._sessions[key].connection_ts = time.time() - 60
+        sm._active_count = 1
+        removed = await sm.cleanup_idle_sessions()
+        assert removed == 1
+        assert sm._sessions[key].client is None
+        client.disconnect.assert_awaited()
+
+    @pytest.mark.asyncio
+    async def test_auditor_acquire_skips_idle_cleanup(self):
+        sm, db = _build_sm()
+        phone = _make_phone(54)
+        _store_session(db, phone, _make_session_doc(phone))
+        with patch.object(sm, "cleanup_idle_sessions", new=AsyncMock(return_value=0)) as cleanup:
+            async with sm.acquire(
+                phone, module="auditor", auto_release=True, skip_idle_cleanup=True,
+            ) as lease:
+                assert lease is not None
+        cleanup.assert_not_awaited()
+
+    def test_create_client_disables_auto_reconnect(self):
+        sm, _db = _build_sm()
+        captured = {}
+
+        class DummyClient:
+            def __init__(self, *args, **kwargs):
+                captured.update(kwargs)
+
+        with patch("telethon.TelegramClient", DummyClient), patch(
+            "telethon.sessions.StringSession", lambda s: s,
+        ):
+            sm._original_create_client(
+                session_str="s", api_id=1, api_hash="h", device={},
+            )
+        assert captured.get("auto_reconnect") is False
+        assert captured.get("receive_updates") is False
+        assert captured.get("connection_retries") == 1
 
 
 # ---------------------------------------------------------------------------

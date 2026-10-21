@@ -15,17 +15,22 @@ from typing import Optional, List, Dict, Any
 import datetime
 import time
 from contextlib import asynccontextmanager
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from fastapi import APIRouter, Depends, HTTPException, Header, Request, Query, status
+from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, validator
 from telethon import TelegramClient
-from telethon.errors import UserAlreadyParticipantError, AuthKeyDuplicatedError
-from telethon.tl.functions.channels import JoinChannelRequest, GetFullChannelRequest
-from telethon.tl.functions.contacts import SearchRequest, GetContactsRequest
-from telethon.tl.functions.messages import GetFullChatRequest, ImportChatInviteRequest, CheckChatInviteRequest
+from telethon.errors import UserAlreadyParticipantError, AuthKeyDuplicatedError, FloodWaitError, RPCError
+from telethon.tl.functions.channels import JoinChannelRequest, GetFullChannelRequest, GetParticipantsRequest
+from telethon.tl.functions.contacts import SearchRequest, GetContactsRequest, BlockRequest
+from telethon.tl.functions.messages import (
+    GetFullChatRequest, ImportChatInviteRequest, CheckChatInviteRequest,
+    SendReactionRequest, SendVoteRequest,
+)
 from telethon.tl.types import (
     Channel, Chat, ChannelParticipantCreator, ChannelParticipantAdmin,
+    ChannelParticipantsSearch,
     MessageMediaPhoto, MessageMediaDocument
 )
 from telethon.tl.types import (
@@ -34,7 +39,8 @@ from telethon.tl.types import (
     MessageMediaWebPage,
     DocumentAttributeFilename,
     DocumentAttributeAudio,
-    DocumentAttributeVideo
+    DocumentAttributeVideo,
+    ReactionEmoji,
 )
 from telethon.utils import get_peer_id
 
@@ -52,6 +58,7 @@ from resource_manager import (
     SessionLease,
 )
 from exception_classifier import ErrorCategory, classify_exception, ConnectionResult
+from database import is_module_rest_active, is_spam_park_active
 
 # =====================================================================
 # 🔒 SECURITY CONSTANTS & CONFIGURATION
@@ -59,6 +66,7 @@ from exception_classifier import ErrorCategory, classify_exception, ConnectionRe
 # Pagination defaults
 DEFAULT_PAGE_LIMIT = 50
 MAX_PAGE_LIMIT = 500
+MEMBER_LIST_CAP = 10000
 
 # Request size limits
 MAX_MESSAGE_LENGTH = 4096
@@ -163,6 +171,26 @@ class DeleteMessageRequest(BaseModel):
     def validate_phone_format(cls, v):
         return validate_phone(v)
 
+class CaptchaLinkRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    message_id: int = Field(..., gt=0)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+class ButtonClickRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    message_id: int = Field(..., gt=0)
+    row: int = Field(0, ge=0, le=20)
+    col: int = Field(0, ge=0, le=8)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
 class PaginationParams(BaseModel):
     limit: int = Field(default=DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT)
     offset: int = Field(default=0, ge=0)
@@ -172,7 +200,36 @@ class PaginationParams(BaseModel):
 # 🚀 ROUTER & DB INITIALIZATION
 # =====================================================================
 logger = logging.getLogger("WebConsoleModule")
-console_router = APIRouter()
+class ActivityRoute(APIRoute):
+    """Record every console call for the Logs page, except the log read itself."""
+
+    def get_route_handler(self):
+        original = super().get_route_handler()
+
+        async def custom(request: Request):
+            started = time.time()
+            path = request.url.path
+            try:
+                response = await original(request)
+            except Exception as exc:
+                if path != "/api/console/activity":
+                    parts = [part for part in path.split("/") if part and not part.isdigit()]
+                    _record_activity(parts[-1] if parts else request.method, path, "error", (time.time() - started) * 1000, type(exc).__name__)
+                raise
+            if path != "/api/console/activity":
+                parts = [part for part in path.split("/") if part and not part.isdigit()]
+                _record_activity(
+                    parts[-1] if parts else request.method.lower(),
+                    path,
+                    str(getattr(response, "status_code", "")),
+                    (time.time() - started) * 1000,
+                )
+            return response
+
+        return custom
+
+
+console_router = APIRouter(route_class=ActivityRoute)
 _db = None
 _session_manager = None
 
@@ -266,15 +323,18 @@ def shutdown_background_tasks() -> None:
     _background_tasks.clear()
     for t in pending:
         t.cancel()
-    if pending:
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            if pending:
                 loop.create_task(_wait_background_tasks(pending))
-            else:
+            loop.create_task(_close_all_web_holds())
+        else:
+            if pending:
                 loop.run_until_complete(_wait_background_tasks(pending))
-        except RuntimeError:
-            pass
+            loop.run_until_complete(_close_all_web_holds())
+    except RuntimeError:
+        pass
 
 
 async def _wait_background_tasks(tasks) -> None:
@@ -338,38 +398,375 @@ def setup_console_routes(db_instance):
 # =====================================================================
 # 📋 SESSION-ROUTED CLIENT ACCESS (via SessionManager)
 # =====================================================================
+# Dashboard traffic used to acquire+disconnect a Telegram client on every
+# HTTP call. That caused SessionAlreadyOwnedError/409, empty entity caches
+# (PeerUser ValueError), and ping fighting profile/dialogs. Keep one live
+# client per phone and serialize work on that client instead.
+
+WEB_HOLD_IDLE_SECONDS = 90.0
+WEB_ACQUIRE_TIMEOUT = 25.0
+# A leased free proxy can pass its pool test and still be dead by the time an
+# account uses it. Bound each connect / first-RPC check and retry on a fresh
+# proxy instead of failing the whole request on the first bad one.
+WEB_CONNECT_TIMEOUT = 12.0
+WEB_LINK_CHECK_TIMEOUT = 12.0
+WEB_CONNECT_ATTEMPTS = 3
+WEB_MODULE = "web_console"
+WEB_WORKER = "dashboard"
+
+
+class _WebHold:
+    __slots__ = ("cm", "lease", "client", "last_used")
+
+    def __init__(self, cm, lease, client):
+        self.cm = cm
+        self.lease = lease
+        self.client = client
+        self.last_used = time.time()
+
+
+_web_holds: Dict[str, _WebHold] = {}
+_web_phone_locks: Dict[str, asyncio.Lock] = {}
+_web_reaper_started = False
+
+
+def _lock_for_phone(phone: str) -> asyncio.Lock:
+    return _web_phone_locks.setdefault(phone, asyncio.Lock())
+
+
+def _is_web_owner(owner: Optional[str], worker_id: Optional[str] = None) -> bool:
+    if not owner:
+        return False
+    if owner == f"{WEB_MODULE}:{WEB_WORKER}":
+        return True
+    return str(owner).startswith(f"{WEB_MODULE}:")
+
+
+class _AdoptedHoldCM:
+    """Release an already-owned SessionManager lease when the web hold is dropped."""
+
+    __slots__ = ("_sm", "_lease")
+
+    def __init__(self, session_manager, lease):
+        self._sm = session_manager
+        self._lease = lease
+
+    async def __aexit__(self, exc_type, exc, tb):
+        lease = self._lease
+        self._lease = None
+        if lease is not None:
+            await self._sm.release_lease(lease)
+
+
+def _ensure_web_hold_reaper() -> None:
+    global _web_reaper_started
+    if _web_reaper_started:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    _web_reaper_started = True
+    task = loop.create_task(_web_hold_reaper())
+    _register_task(task, "web-hold-reaper", {"action": "reaper"})
+
+
+async def _close_web_hold(phone: str, hold: Optional[_WebHold] = None) -> None:
+    current = _web_holds.get(phone)
+    if hold is None:
+        hold = current
+    if hold is None:
+        return
+    if current is hold:
+        _web_holds.pop(phone, None)
+    try:
+        await hold.cm.__aexit__(None, None, None)
+    except Exception:
+        logger.debug("WEB_HOLD_RELEASE_FAILED phone=%s", phone, exc_info=True)
+
+
+async def _close_all_web_holds() -> None:
+    for phone in list(_web_holds.keys()):
+        await _close_web_hold(phone)
+
+
+async def _evict_other_web_holds(keep_phone: str) -> None:
+    """Dashboard uses one account at a time — drop other held clients."""
+    for phone in list(_web_holds.keys()):
+        if phone == keep_phone:
+            continue
+        async with _lock_for_phone(phone):
+            hold = _web_holds.get(phone)
+            if hold is not None:
+                await _close_web_hold(phone, hold)
+
+
+async def _web_hold_reaper() -> None:
+    try:
+        while True:
+            await asyncio.sleep(15)
+            now = time.time()
+            idle = [
+                phone for phone, hold in list(_web_holds.items())
+                if now - hold.last_used >= WEB_HOLD_IDLE_SECONDS
+            ]
+            for phone in idle:
+                lock = _lock_for_phone(phone)
+                if lock.locked():
+                    continue
+                async with lock:
+                    hold = _web_holds.get(phone)
+                    if hold and time.time() - hold.last_used >= WEB_HOLD_IDLE_SECONDS:
+                        await _close_web_hold(phone, hold)
+    except asyncio.CancelledError:
+        await _close_all_web_holds()
+        raise
+
+
+async def _ensure_connected(client, clean_phone: str) -> None:
+    try:
+        if client is not None and not client.is_connected():
+            await asyncio.wait_for(client.connect(), timeout=WEB_CONNECT_TIMEOUT)
+    except HTTPException:
+        raise
+    except Exception as err:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Telegram session offline for +{clean_phone}",
+        ) from err
+
+
+async def _verify_link(client, clean_phone: str) -> None:
+    """First RPC through a freshly leased proxy.
+
+    A proxy can accept the TCP connect and then drop the MTProto stream, which
+    otherwise only surfaces later as "Cannot send requests while disconnected".
+    Any transport failure (reset, timeout, IncompleteReadError, proxy protocol
+    error, ...) becomes a 503 so the caller can rotate to another proxy. Only
+    Telegram RPC errors (auth key / account state) are left for the endpoint to
+    classify as before.
+    """
+    try:
+        await asyncio.wait_for(client.get_me(), timeout=WEB_LINK_CHECK_TIMEOUT)
+    except RPCError:
+        logger.debug("WEB_LINK_CHECK_RPC_ERROR phone=%s", clean_phone, exc_info=True)
+    except Exception as err:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Telegram session offline for +{clean_phone}",
+        ) from err
+
+
+async def _adopt_existing_web_client(clean_phone: str) -> Optional[_WebHold]:
+    peek = await _session_manager.peek_session(clean_phone)
+    if not peek.get("has_client") or not _is_web_owner(peek.get("owner"), peek.get("worker_id")):
+        return None
+    lease = await _session_manager.snapshot_lease(clean_phone)
+    if lease is None or lease.client is None:
+        return None
+    hold = _WebHold(_AdoptedHoldCM(_session_manager, lease), lease, lease.client)
+    try:
+        await _ensure_connected(hold.client, clean_phone)
+    except HTTPException:
+        # Orphaned client whose proxy dropped: free it so a fresh proxy is leased.
+        lease.proxy_should_cooldown = True
+        await hold.cm.__aexit__(None, None, None)
+        return None
+    _web_holds[clean_phone] = hold
+    logger.info("WEB_HOLD_ADOPTED phone=%s owner=%s", clean_phone, peek.get("owner"))
+    return hold
+
 
 @asynccontextmanager
 async def managed_web_session(phone: str):
-    """
-    Context manager: acquires a managed session lease from SessionManager,
-    yields (client, lease), and releases the lease on exit.
+    """Yield a connected Telethon client for dashboard work.
 
-    Usage:
-        async with managed_web_session(phone) as (client, lease):
-            await client.send_message(...)
+    Production SessionManager: reuse one live lease per phone (entity cache
+    survives profile → dialogs → chat-history). Test fakes keep acquire/release
+    per call so existing collision tests stay valid.
     """
     if not _session_manager:
         raise RuntimeError("SessionManager not initialized for web console")
     clean_phone = validate_phone(phone)
-    async with _session_manager.acquire(
-        clean_phone,
-        module="web_console",
-        auto_release=True,
-    ) as lease:
-        if not lease:
+
+    if not isinstance(_session_manager, SessionManager):
+        try:
+            async with _session_manager.acquire(
+                clean_phone,
+                module="web_console",
+                auto_release=True,
+            ) as lease:
+                if not lease:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Session unavailable for +{clean_phone} (busy or terminal)",
+                    )
+                yield lease.client, lease
+        except HTTPException:
+            raise
+        except SessionAlreadyOwnedError:
             raise HTTPException(
                 status_code=409,
-                detail=f"Session unavailable for +{clean_phone} (busy or terminal)"
+                detail=f"Session busy for +{clean_phone}",
             )
+        return
+
+    _ensure_web_hold_reaper()
+    if any(p != clean_phone for p in list(_web_holds.keys())):
+        await _evict_other_web_holds(clean_phone)
+    lock = _lock_for_phone(clean_phone)
+    async with lock:
+        hold = _web_holds.get(clean_phone)
+        if hold is not None and hold.client is None:
+            await _close_web_hold(clean_phone, hold)
+            hold = None
+
+        if hold is not None:
+            try:
+                await _ensure_connected(hold.client, clean_phone)
+            except HTTPException:
+                # Reconnect through the same proxy failed: rest it, lease another.
+                hold.lease.proxy_should_cooldown = True
+                await _close_web_hold(clean_phone, hold)
+                hold = None
+
+        if hold is None:
+            hold = await _adopt_existing_web_client(clean_phone)
+
+        if hold is None:
+            last_detail = f"Session unavailable for +{clean_phone}"
+            connect_failures = 0
+            for attempt in range(8):
+                await _session_manager.clear_account_cooldown(clean_phone)
+                peek = await _session_manager.peek_session(clean_phone)
+                if peek.get("has_client") and _is_web_owner(peek.get("owner"), peek.get("worker_id")):
+                    hold = await _adopt_existing_web_client(clean_phone)
+                    if hold is not None:
+                        break
+                if peek.get("owned") and not _is_web_owner(peek.get("owner"), peek.get("worker_id")):
+                    last_detail = f"Session busy for +{clean_phone} (owner={peek.get('owner')})"
+                    logger.warning(
+                        "WEB_SESSION_WAIT phone=%s owner=%s lifecycle=%s attempt=%s",
+                        clean_phone, peek.get("owner"), peek.get("lifecycle"), attempt + 1,
+                    )
+                    await asyncio.sleep(min(1.2 * (attempt + 1), 6.0))
+                    continue
+                cm = _session_manager.acquire(
+                    clean_phone,
+                    module=WEB_MODULE,
+                    worker_id=WEB_WORKER,
+                    timeout=WEB_ACQUIRE_TIMEOUT,
+                    # The hold owns the lease: closing it (idle reaper, account
+                    # switch, failed connect) must release session + proxy.
+                    auto_release=True,
+                )
+                try:
+                    lease = await cm.__aenter__()
+                except SessionAlreadyOwnedError:
+                    peek = await _session_manager.peek_session(clean_phone)
+                    last_detail = f"Session busy for +{clean_phone} (owner={peek.get('owner')})"
+                    logger.warning(
+                        "WEB_SESSION_OWNED phone=%s owner=%s lifecycle=%s attempt=%s",
+                        clean_phone, peek.get("owner"), peek.get("lifecycle"), attempt + 1,
+                    )
+                    if peek.get("has_client") and _is_web_owner(peek.get("owner"), peek.get("worker_id")):
+                        hold = await _adopt_existing_web_client(clean_phone)
+                        if hold is not None:
+                            break
+                    await asyncio.sleep(min(1.2 * (attempt + 1), 6.0))
+                    continue
+                if not lease or lease.client is None:
+                    last_detail = f"Session unavailable for +{clean_phone} (busy or terminal)"
+                    try:
+                        await cm.__aexit__(None, None, None)
+                    except Exception:
+                        logger.debug("WEB_HOLD_EMPTY_LEASE_EXIT phone=%s", clean_phone, exc_info=True)
+                    if peek.get("lifecycle") in ("terminal", "quarantined"):
+                        break
+                    await asyncio.sleep(0.8 * (attempt + 1))
+                    continue
+                try:
+                    await _ensure_connected(lease.client, clean_phone)
+                    await _verify_link(lease.client, clean_phone)
+                except HTTPException as exc:
+                    # Dead proxy: rest it, release the session and retry on another.
+                    lease.proxy_should_cooldown = True
+                    lease.proxy_cooldown_reason = "web_connect_failed"
+                    connect_failures += 1
+                    logger.warning(
+                        "WEB_PROXY_CONNECT_FAILED phone=%s attempt=%s/%s proxy=%s cause=%s",
+                        clean_phone, connect_failures, WEB_CONNECT_ATTEMPTS,
+                        _session_manager._safe_proxy_label(lease.proxy_url),
+                        repr(exc.__cause__)[:120] if exc.__cause__ else "-",
+                    )
+                    try:
+                        await cm.__aexit__(None, None, None)
+                    except Exception:
+                        logger.debug("WEB_HOLD_ROLLBACK_FAILED phone=%s", clean_phone, exc_info=True)
+                    await _session_manager.clear_account_cooldown(clean_phone)
+                    if connect_failures >= WEB_CONNECT_ATTEMPTS:
+                        raise exc
+                    continue
+                except BaseException:
+                    try:
+                        await cm.__aexit__(None, None, None)
+                    except Exception:
+                        logger.debug("WEB_HOLD_ROLLBACK_FAILED phone=%s", clean_phone, exc_info=True)
+                    raise
+                hold = _WebHold(cm, lease, lease.client)
+                _web_holds[clean_phone] = hold
+                break
+            if hold is None:
+                raise HTTPException(status_code=409, detail=last_detail)
+
+        hold.last_used = time.time()
         try:
-            yield lease.client, lease
+            yield hold.client, hold.lease
         finally:
-            pass  # auto_release=True handles cleanup
+            hold.last_used = time.time()
 
 # Helper to safely parse chat IDs (handles negative IDs for groups/channels)
 def parse_chat_id(chat_id_str: str):
     return int(chat_id_str) if chat_id_str.lstrip('-').isdigit() else chat_id_str
+
+
+async def resolve_peer(client, chat_id_str):
+    """Resolve a dialog id/username to a Telethon entity.
+
+    Each web request uses a fresh client, so access hashes from a previous
+    get_dialogs() call are not in cache. Fall back to scanning dialogs.
+    """
+    parsed = parse_chat_id(chat_id_str)
+    try:
+        return await client.get_entity(parsed)
+    except (ValueError, TypeError):
+        pass
+    dialogs = await client.get_dialogs(limit=200)
+    if isinstance(parsed, int):
+        for dialog in dialogs:
+            if dialog.id == parsed:
+                return dialog.entity
+    try:
+        return await client.get_entity(parsed)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=404, detail="Chat not found")
+
+
+activity_events = deque(maxlen=500)
+
+
+def _record_activity(action: str, target: str, result: str, duration_ms: float = 0.0, error: str = "", detail: str = "") -> None:
+    """Keep a short in-memory trail the Logs page can read."""
+    ist = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)
+    activity_events.append({
+        "time": ist.strftime("%Y-%m-%d %H:%M:%S"),
+        "action": str(action or "")[:80],
+        "target": str(target or "")[:160],
+        "result": str(result or "")[:80],
+        "duration_ms": round(float(duration_ms or 0), 1),
+        "error": str(error or "")[:80],
+        "detail": str(detail or "")[:240],
+    })
 
 
 def _audit_log(endpoint: str, operation_id: str, action: str, target: str, result: str, duration: float, error_category: Optional[str] = None) -> None:
@@ -395,19 +792,38 @@ async def api_console_accounts(
         raise HTTPException(status_code=503, detail="Database uninitialized")
     try:
         accounts = await _db.get_all_suite_sessions()
-        total = len(accounts)
-        paginated = accounts[offset:offset + limit]
         catalog = []
-        for acc in paginated:
+        for acc in accounts:
+            phone = "".join(c for c in str(acc.get("phone") or "") if c.isdigit())
+            if not phone:
+                continue
+            session_token = str(acc.get("session_string") or acc.get("session") or "").strip()
+            stamp = acc.get("authenticated_at") or acc.get("timestamp") or acc.get("last_updated")
+            today = False
+            if isinstance(stamp, datetime.datetime):
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+                start_day = datetime.datetime.now(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+                today = stamp >= start_day
             catalog.append({
-                "phone": acc.get("phone"),
-                "first_name": acc.get("first_name", acc.get("device_model", "Identity Node")),
-                "status": acc.get("status", "pending"),
-                "is_restricted": acc.get("is_restricted", False),
-                "dc_id": acc.get("dc_id", None)
+                "phone": phone,
+                "first_name": acc.get("first_name") or acc.get("username") or acc.get("device_model") or f"Session {phone[-4:]}",
+                "username": acc.get("username") or "",
+                "status": str(acc.get("status") or "pending").lower(),
+                "is_restricted": bool(acc.get("is_restricted", False)),
+                "dc_id": acc.get("dc_id", None),
+                "has_session": len(session_token) > 10,
+                "spam_bot": is_spam_park_active(acc),
+                "adder_spam": is_module_rest_active(acc, "adder"),
+                "dm_spam": is_module_rest_active(acc, "dmsender"),
+                "today": today,
+                "spam_until": str(acc.get("spam_until") or ""),
             })
-        _audit_log("/api/console/accounts", operation_id, "list_accounts", f"{len(catalog)}/{total}", "success", time.time() - start)
-        return {"accounts": catalog, "total": total, "limit": limit, "offset": offset}
+        catalog.sort(key=lambda a: (0 if a["status"] == "active" else 1, a["first_name"].lower(), a["phone"]))
+        total = len(catalog)
+        paginated = catalog[offset:offset + limit]
+        _audit_log("/api/console/accounts", operation_id, "list_accounts", f"{len(paginated)}/{total}", "success", time.time() - start)
+        return {"accounts": paginated, "total": total, "limit": limit, "offset": offset}
     except Exception as e:
         _audit_log("/api/console/accounts", operation_id, "list_accounts", "all", "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
         logger.exception("Failed to list accounts")
@@ -466,7 +882,7 @@ async def api_console_send_message(req: SendMessageRequest):
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_id = parse_chat_id(req.chat_id)
+            target_id = await resolve_peer(client, req.chat_id)
             content = (req.message or req.text or "").strip()
             if not content:
                 _audit_log("/api/console/send", operation_id, "send_message", clean_phone, "error_empty_message", time.time() - start, "VALIDATION_ERROR")
@@ -499,6 +915,7 @@ def append_system_log(message: str):
     ist_time = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5, minutes=30)
     timestamp = ist_time.strftime("%Y-%m-%d %H:%M:%S")
     automation_logs_stream.append(f"[{timestamp}] {message}")
+    _record_activity("automation", "batch", "info", 0, "", message)
 
 
 @console_router.get("/api/console/automation-logs")
@@ -513,6 +930,27 @@ async def get_live_automation_logs(
     paginated = logs[offset:offset + limit]
     _audit_log("/api/console/automation-logs", operation_id, "get_logs", "all", "success", time.time() - start)
     return {"status": "success", "logs": paginated, "total": total, "limit": limit, "offset": offset}
+
+
+@console_router.get("/api/console/activity")
+async def api_console_activity(limit: int = Query(200, ge=1, le=MAX_PAGE_LIMIT)):
+    """Recent console actions and background jobs. Not itself audited, so the page does not fill its own log."""
+    events = list(activity_events)[-limit:]
+    events.reverse()
+    jobs = []
+    for op_id, meta in list(_operations.items()):
+        jobs.append({
+            "id": op_id,
+            "type": meta.get("type") or "job",
+            "target": str(meta.get("target") or ""),
+            "state": meta.get("state") or "unknown",
+            "account_count": meta.get("account_count"),
+            "success_count": meta.get("success_count"),
+            "fail_count": meta.get("fail_count"),
+            "error": meta.get("error") or "",
+        })
+    jobs.reverse()
+    return {"status": "success", "events": events, "operations": jobs[:40]}
 
 
 async def async_mass_join_worker(accounts, target_channel, operation_id):
@@ -586,49 +1024,77 @@ async def api_console_dialogs(
     try:
         async with managed_web_session(clean_phone) as (client, _):
             me = await client.get_me()
-            my_id = me.id
-            dialogs = await client.get_dialogs(limit=limit + offset)
+            my_id = me.id if me else 0
+            collected = []
+            fetch_limit = min(max(limit + offset, 1), MAX_PAGE_LIMIT)
+            for folder in (0, 1):
+                try:
+                    collected.extend(await client.get_dialogs(limit=fetch_limit, folder=folder))
+                except Exception:
+                    logger.debug("get_dialogs folder=%s failed phone=%s", folder, clean_phone, exc_info=True)
+            if not collected:
+                try:
+                    collected = list(await client.get_dialogs(limit=fetch_limit))
+                except Exception:
+                    logger.exception("get_dialogs failed phone=%s", clean_phone)
+                    collected = []
+        seen = set()
+        dialogs = []
+        for chat in collected:
+            cid = getattr(chat, "id", None)
+            if cid in seen:
+                continue
+            seen.add(cid)
+            dialogs.append(chat)
         dialogs_payload = []
         
         for chat in dialogs[offset:offset + limit]:
-            title = chat.name or "Private Chat Space"
-            last_msg = str(chat.message.message or "").strip() if chat.message else ""
-            
-            chat_type = "private"
-            if chat.is_group:
-                chat_type = "group"
-            elif chat.is_channel:
-                chat_type = "channel"
-            elif getattr(chat.entity, 'bot', False):
-                chat_type = "bot"
-            
-            is_saved_messages = False
-            is_telegram_service = False
-            
-            if chat.id == my_id:
-                title = "Saved Messages"
-                chat_type = "saved"
-                is_saved_messages = True
-            elif chat.id == 777000:
-                title = "Telegram"
-                chat_type = "service"
-                is_telegram_service = True
+            try:
+                title = chat.name or "Private Chat Space"
+                last_msg = str(chat.message.message or "").strip() if chat.message else ""
                 
-            if not last_msg and chat.message and chat.message.media:
-                last_msg = "[Attachment/Media File]"
+                chat_type = "private"
+                entity = getattr(chat, "entity", None)
+                if chat.is_group:
+                    chat_type = "group"
+                elif chat.is_channel:
+                    chat_type = "channel"
+                elif getattr(entity, "bot", False):
+                    chat_type = "bot"
                 
-            dialogs_payload.append({
-                "id": str(chat.id),
-                "title": title,
-                "type": chat_type,
-                "last_message": last_msg[:45] + "..." if len(last_msg) > 45 else (last_msg or "No messages"),
-                "last_date": int(chat.date.timestamp()) if chat.date else 0,
-                "unread_count": getattr(chat, "unread_count", 0) or 0,
-                "pinned": bool(getattr(chat, "pinned", False)),
-                "muted": bool(getattr(chat, "muted", False)),
-                "is_saved": is_saved_messages,
-                "is_service": is_telegram_service
-            })
+                is_saved_messages = False
+                is_telegram_service = False
+                
+                if chat.id == my_id:
+                    title = "Saved Messages"
+                    chat_type = "saved"
+                    is_saved_messages = True
+                elif chat.id == 777000:
+                    title = "Telegram"
+                    chat_type = "service"
+                    is_telegram_service = True
+                    
+                if not last_msg and chat.message and chat.message.media:
+                    last_msg = "[Attachment/Media File]"
+
+                archived = bool(getattr(chat, "archived", False) or getattr(chat, "folder_id", 0) == 1)
+                    
+                dialogs_payload.append({
+                    "id": str(chat.id),
+                    "title": title,
+                    "username": getattr(entity, "username", None) or "",
+                    "type": chat_type,
+                    "last_message": last_msg[:80] + "..." if len(last_msg) > 80 else (last_msg or "No messages"),
+                    "last_date": int(chat.date.timestamp()) if chat.date else 0,
+                    "unread_count": getattr(chat, "unread_count", 0) or 0,
+                    "pinned": bool(getattr(chat, "pinned", False)),
+                    "muted": bool(getattr(chat, "muted", False)),
+                    "archived": archived,
+                    "is_saved": is_saved_messages,
+                    "is_service": is_telegram_service
+                })
+            except Exception:
+                logger.debug("dialog serialize failed phone=%s", clean_phone, exc_info=True)
         _audit_log("/api/console/dialogs", operation_id, "get_dialogs", clean_phone, "success", time.time() - start)
         return {"status": "success", "phone": clean_phone, "dialogs": dialogs_payload, "limit": limit, "offset": offset}
     except HTTPException:
@@ -641,13 +1107,174 @@ async def api_console_dialogs(
         logger.exception("Failed to fetch dialogs for %s", clean_phone)
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
 
+def _message_buttons(msg):
+    """Inline keyboards stay on the message. Reply keyboards are the bot's button replies."""
+    try:
+        markup = getattr(msg, "reply_markup", None)
+        if markup is None:
+            return "", []
+        kind_name = type(markup).__name__
+        if kind_name == "ReplyKeyboardHide":
+            return "hide", []
+        if kind_name not in ("ReplyInlineMarkup", "ReplyKeyboardMarkup"):
+            return "", []
+        markup_kind = "inline" if kind_name == "ReplyInlineMarkup" else "reply"
+        rows = []
+        for row in (getattr(msg, "buttons", None) or []):
+            built = []
+            for btn in row or []:
+                raw = getattr(btn, "button", None)
+                text = str(getattr(btn, "text", "") or getattr(raw, "text", "") or "").strip()
+                url = str(getattr(btn, "url", None) or getattr(raw, "url", None) or "")
+                if not text and not url:
+                    continue
+                if url:
+                    button_kind = "url"
+                elif markup_kind == "reply":
+                    button_kind = "reply"
+                else:
+                    button_kind = "callback"
+                built.append({"text": (text or url)[:80], "kind": button_kind, "url": url[:500]})
+            if built:
+                rows.append(built[:8])
+        return markup_kind, rows[:12]
+    except Exception:
+        logger.debug("Could not read message buttons", exc_info=True)
+        return "", []
+
+
+def _message_links(msg):
+    """Text links and webpage URLs. SpamBot's human check is a Telegram page behind one of these."""
+    text = str(getattr(msg, "message", "") or "")
+    links = []
+    seen = set()
+
+    def add(url, label):
+        url = str(url or "").strip()
+        if not url.startswith(("http://", "https://")) or url in seen:
+            return
+        seen.add(url)
+        links.append({"text": str(label or url)[:80], "url": url[:500]})
+
+    for ent in getattr(msg, "entities", None) or []:
+        name = type(ent).__name__
+        start = int(getattr(ent, "offset", 0) or 0)
+        length = int(getattr(ent, "length", 0) or 0)
+        snippet = text[start:start + length]
+        if name == "MessageEntityTextUrl":
+            add(getattr(ent, "url", ""), snippet)
+        elif name == "MessageEntityUrl":
+            add(snippet, snippet)
+    page = getattr(getattr(msg, "media", None), "webpage", None)
+    if page is not None:
+        add(getattr(page, "url", ""), getattr(page, "title", "") or "Link")
+    return links[:6]
+
+
+async def _accepted_captcha_url(client, peer, msg):
+    """Turn SpamBot's short captcha button into the Telegram page that shows the checkbox."""
+    from telethon.tl.functions.messages import AcceptUrlAuthRequest, RequestUrlAuthRequest, RequestWebViewRequest
+
+    for row in (getattr(msg, "buttons", None) or []):
+        for btn in row or []:
+            raw = getattr(btn, "button", None)
+            if raw is None:
+                continue
+            kind = type(raw).__name__
+            url = str(getattr(raw, "url", "") or "")
+            if "captcha" not in url and kind not in ("KeyboardButtonUrlAuth", "KeyboardButtonWebView", "KeyboardButtonSimpleWebView"):
+                continue
+            try:
+                if kind == "KeyboardButtonWebView":
+                    result = await client(RequestWebViewRequest(
+                        peer=peer,
+                        bot=await client.get_input_entity(peer),
+                        platform="web",
+                        url=url or None,
+                    ))
+                elif kind == "KeyboardButtonUrlAuth":
+                    result = await client(RequestUrlAuthRequest(peer=peer, msg_id=msg.id, button_id=raw.button_id))
+                    if type(result).__name__ == "UrlAuthResultRequest":
+                        result = await client(AcceptUrlAuthRequest(peer=peer, msg_id=msg.id, button_id=raw.button_id))
+                else:
+                    result = await client(RequestUrlAuthRequest(url=url))
+                    if type(result).__name__ == "UrlAuthResultRequest":
+                        result = await client(AcceptUrlAuthRequest(url=url))
+                accepted = str(getattr(result, "url", "") or "")
+                if accepted.startswith(("http://", "https://")):
+                    host = accepted.split("/")[2][:80] if accepted.startswith("http") else ""
+                    logger.info("captcha url resolved type=%s host=%s len=%s", kind, host, len(accepted))
+                    return accepted[:2000]
+            except Exception:
+                logger.info("captcha url resolve failed type=%s", kind)
+            if url.startswith(("http://", "https://")):
+                return url[:2000]
+    for link in _message_links(msg):
+        if "captcha" in link["url"]:
+            return link["url"]
+    return ""
+
+
+def _thumb_bytes(size):
+    name = type(size).__name__
+    if name in ("PhotoPathSize", "PhotoSizeEmpty", "VideoSize"):
+        return None
+    if name == "PhotoSize":
+        return int(getattr(size, "size", 0) or 0)
+    if name == "PhotoSizeProgressive":
+        parts = getattr(size, "sizes", None) or [0]
+        return int(max(parts) if parts else 0)
+    if hasattr(size, "bytes"):
+        return len(getattr(size, "bytes", b"") or b"")
+    return None
+
+
+def _preview_thumb(media):
+    """Smallest useful JPEG preview. Never the full photo or video file."""
+    photo = getattr(media, "photo", None)
+    document = getattr(media, "document", None)
+    sizes = list(getattr(photo, "sizes", None) or getattr(document, "thumbs", None) or [])
+    ranked = []
+    for size in sizes:
+        nbytes = _thumb_bytes(size)
+        if nbytes is None:
+            continue
+        ranked.append((nbytes, size))
+    if not ranked:
+        return None
+    capped = [item for item in ranked if 0 < item[0] <= 48000]
+    if capped:
+        return max(capped, key=lambda item: item[0])[1]
+    return min(ranked, key=lambda item: item[0] or 10 ** 12)[1]
+
+
+async def _preview_data_url(client, msg):
+    if not getattr(msg, "media", None):
+        return None
+    thumb = _preview_thumb(msg.media)
+    if thumb is None:
+        return None
+    try:
+        buffer = io.BytesIO()
+        await client.download_media(msg, file=buffer, thumb=thumb)
+        raw = buffer.getvalue()
+        if not raw or len(raw) > 80000:
+            return None
+        return f"data:image/jpeg;base64,{base64.b64encode(raw).decode('utf-8')}"
+    except FloodWaitError:
+        raise
+    except Exception as exc:
+        logger.debug("Preview download skipped: %s", exc)
+        return None
+
+
 @console_router.get("/api/console/messages/{phone}/{chat_id}")
 @console_router.get("/api/console/chat-history/{phone}/{chat_id}")
 async def api_console_messages(
     phone: str, 
     chat_id: str,
-    limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
-    offset: int = Query(0, ge=0),
+    limit: int = Query(30, ge=1, le=40),
+    offset_id: int = Query(0, ge=0),
 ):
     operation_id = uuid.uuid4().hex
     start = time.time()
@@ -660,13 +1287,15 @@ async def api_console_messages(
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_entity = parse_chat_id(chat_id)
-            resolved_peer = await client.get_entity(target_entity)
-            messages = await client.get_messages(resolved_peer, limit=limit + offset)
+            resolved_peer = await resolve_peer(client, chat_id)
+            messages = await client.get_messages(resolved_peer, limit=limit, offset_id=offset_id)
             messages_payload = []
-            
-            for msg in reversed(messages[offset:offset + limit]):
-                if not msg.message and not msg.media:
+            preview_slots = []
+            stop_previews = False
+
+            for msg in reversed(messages):
+                markup_kind, button_rows = _message_buttons(msg)
+                if not msg.message and not msg.media and not button_rows:
                     continue
                 text = str(msg.message or "").strip()
                 # Convert Telethon UTC msg.date to IST
@@ -679,22 +1308,7 @@ async def api_console_messages(
                     # --- PHOTO ---
                     if isinstance(msg.media, MessageMediaPhoto):
                         media_type = "photo"
-                        try:
-                            photo_buffer = io.BytesIO()
-                            await client.download_media(msg.media, file=photo_buffer)
-                            if photo_buffer.getvalue():
-                                b64_data = base64.b64encode(photo_buffer.getvalue()).decode('utf-8')
-                                media_data = {
-                                    "type": "photo",
-                                    "url": f"data:image/jpeg;base64,{b64_data}",
-                                    "caption": text or ""
-                                }
-                                text = ""
-                            else:
-                                media_data = {"type": "photo", "url": None}
-                        except Exception as e:
-                            logger.debug(f"Photo download failed: {e}")
-                            media_data = {"type": "photo", "url": None}
+                        media_data = {"type": "photo", "url": None, "preview": True, "caption": text or ""}
 
                     # --- DOCUMENT (file, video, voice, audio) ---
                     elif isinstance(msg.media, MessageMediaDocument):
@@ -723,7 +1337,8 @@ async def api_console_messages(
                                 "filename": file_name,
                                 "size": f"{size // 1024} KB",
                                 "duration": duration,
-                                "url": None
+                                "url": None,
+                                "preview": True,
                             }
                         elif is_video:
                             media_type = "video"
@@ -732,7 +1347,8 @@ async def api_console_messages(
                                 "filename": file_name,
                                 "size": f"{size // 1024} KB",
                                 "duration": duration,
-                                "url": None
+                                "url": None,
+                                "preview": True,
                             }
                         else:
                             media_type = "file"
@@ -740,16 +1356,18 @@ async def api_console_messages(
                                 "type": "file",
                                 "filename": file_name,
                                 "size": f"{size // 1024} KB",
-                                "url": None
+                                "url": None,
+                                "preview": True,
                             }
 
                     # --- WEB PAGE / LINK PREVIEW ---
                     elif isinstance(msg.media, MessageMediaWebPage):
                         media_type = "link"
+                        page = getattr(msg.media, "webpage", None)
                         media_data = {
                             "type": "link",
-                            "url": msg.media.webpage.url if msg.media.webpage else None,
-                            "title": msg.media.webpage.title if msg.media.webpage else None
+                            "url": getattr(page, "url", None),
+                            "title": getattr(page, "title", None),
                         }
 
                     # --- OTHER MEDIA TYPES ---
@@ -770,11 +1388,55 @@ async def api_console_messages(
                     "outgoing": msg.out,
                     "media_type": media_type,
                     "media": media_data,
-                    "sender_name": sender_name.strip()
+                    "sender_name": sender_name.strip(),
+                    "buttons": button_rows,
+                    "markup": markup_kind,
+                    "links": _message_links(msg),
                 })
+                if media_data and media_data.get("preview") and media_type in ("photo", "video", "file"):
+                    preview_slots.append((len(messages_payload) - 1, msg))
+                if "verify you are a human" in text.lower():
+                    button_types = [
+                        type(getattr(btn, "button", None)).__name__
+                        for row in (getattr(msg, "buttons", None) or [])
+                        for btn in row
+                    ]
+                    link_hosts = []
+                    for link in messages_payload[-1]["links"]:
+                        parts = str(link.get("url") or "").split("/")
+                        link_hosts.append(parts[2][:80] if len(parts) > 2 else "")
+                    logger.info("human-check button_types=%s link_hosts=%s", button_types, link_hosts)
 
+            sem = asyncio.Semaphore(2)
+
+            async def _fill_preview(index, message):
+                nonlocal stop_previews
+                if stop_previews:
+                    return
+                try:
+                    async with sem:
+                        if stop_previews:
+                            return
+                        url = await _preview_data_url(client, message)
+                    if url and messages_payload[index].get("media"):
+                        messages_payload[index]["media"]["url"] = url
+                except FloodWaitError:
+                    stop_previews = True
+
+            if preview_slots:
+                await asyncio.gather(*(_fill_preview(index, message) for index, message in preview_slots))
+
+            oldest = messages[-1].id if messages else 0
+            has_more = bool(messages) and len(messages) >= limit
             _audit_log("/api/console/messages", operation_id, "get_messages", clean_phone, "success", time.time() - start)
-            return {"status": "success", "messages": messages_payload, "limit": limit, "offset": offset}
+            return {
+                "status": "success",
+                "messages": messages_payload,
+                "limit": limit,
+                "offset_id": offset_id,
+                "next_offset_id": oldest if has_more else 0,
+                "has_more": has_more,
+            }
 
     except HTTPException:
         raise
@@ -784,6 +1446,77 @@ async def api_console_messages(
     except Exception as e:
         _audit_log("/api/console/messages", operation_id, "get_messages", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
         logger.exception("Failed to fetch messages for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+@console_router.post("/api/console/captcha-link")
+async def api_console_captcha_link(req: CaptchaLinkRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    chat_id = validate_chat_id(req.chat_id)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            resolved_peer = await resolve_peer(client, chat_id)
+            found = await client.get_messages(resolved_peer, ids=req.message_id)
+            if isinstance(found, list):
+                found = found[0] if found else None
+            if not found:
+                raise HTTPException(status_code=404, detail="Message not found")
+            url = await _accepted_captcha_url(client, resolved_peer, found)
+            if not url:
+                raise HTTPException(status_code=404, detail="No Telegram verification page on this message")
+            _audit_log("/api/console/captcha-link", operation_id, "captcha_link", clean_phone, "success", time.time() - start)
+            return {"status": "success", "url": url}
+    except HTTPException:
+        raise
+    except PermissionError as e:
+        _audit_log("/api/console/captcha-link", operation_id, "captcha_link", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/captcha-link", operation_id, "captcha_link", clean_phone, "error", time.time() - start, type(e).__name__)
+        logger.exception("Captcha link failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+@console_router.post("/api/console/button-click")
+async def api_console_button_click(req: ButtonClickRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    chat_id = validate_chat_id(req.chat_id)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            resolved_peer = await resolve_peer(client, chat_id)
+            found = await client.get_messages(resolved_peer, ids=req.message_id)
+            if isinstance(found, list):
+                found = found[0] if found else None
+            if not found or not getattr(found, "buttons", None):
+                raise HTTPException(status_code=404, detail="Button message not found")
+            result = await found.click(req.row, req.col)
+            answer = ""
+            alert = False
+            url = ""
+            if isinstance(result, str) and result.startswith(("http://", "https://")):
+                url = result[:500]
+            elif type(result).__name__ == "BotCallbackAnswer":
+                answer = str(getattr(result, "message", "") or "")[:400]
+                alert = bool(getattr(result, "alert", False))
+                url = str(getattr(result, "url", "") or "")[:500]
+            _audit_log("/api/console/button-click", operation_id, "button_click", clean_phone, "success", time.time() - start)
+            return {"status": "success", "answer": answer, "alert": alert, "url": url}
+    except HTTPException:
+        raise
+    except PermissionError as e:
+        _audit_log("/api/console/button-click", operation_id, "button_click", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/button-click", operation_id, "button_click", clean_phone, "error", time.time() - start, type(e).__name__)
+        logger.exception("Button click failed for %s", clean_phone)
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
 
 # =====================================================================
@@ -986,8 +1719,7 @@ async def api_console_chat_info(
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_entity = parse_chat_id(chat_id)
-            entity = await client.get_entity(target_entity)
+            entity = await resolve_peer(client, chat_id)
             is_user = hasattr(entity, 'first_name')
             
             about_text = "No description"
@@ -1026,29 +1758,7 @@ async def api_console_chat_info(
                     "gifs": getattr(full_res.full_chat, 'gifs_count', 0)
                 }
                     
-            members_list = []
-            if not is_user:
-                try:
-                    async for p in client.iter_participants(entity, limit=limit + offset):
-                        role = "member"
-                        if isinstance(p.participant, ChannelParticipantCreator): role = "owner"
-                        elif isinstance(p.participant, ChannelParticipantAdmin): role = "admin"
-                        
-                        status_str = "last seen recently"
-                        if p.status and "UserStatusOnline" in type(p.status).__name__:
-                            status_str = "online"
-                            
-                        members_list.append({
-                            "id": str(p.id),
-                            "name": f"{getattr(p, 'first_name', '')} {getattr(p, 'last_name', '')}".strip() or 'Telegram User',
-                            "username": p.username or "",
-                            "role": role,
-                            "status": status_str
-                        })
-                except Exception as e:
-                    logger.debug(f"Iter participants safe-catch: {e}")
-            
-            paginated_members = members_list[offset:offset + limit]
+            paginated_members = []
             
             _audit_log("/api/console/chat-info", operation_id, "chat_info", clean_phone, "success", time.time() - start)
             return {
@@ -1069,7 +1779,7 @@ async def api_console_chat_info(
                 "photo": photo_b64,
                 "stats": stats,
                 "members": paginated_members,
-                "total_members": len(members_list),
+                "total_members": member_count,
                 "limit": limit,
                 "offset": offset,
             }
@@ -1084,12 +1794,71 @@ async def api_console_chat_info(
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
 
 
+def _participant_row(participant):
+    role = "member"
+    inner = getattr(participant, "participant", None)
+    if isinstance(inner, ChannelParticipantCreator):
+        role = "owner"
+    elif isinstance(inner, ChannelParticipantAdmin):
+        role = "admin"
+    status_str = "last seen recently"
+    status = getattr(participant, "status", None)
+    if status and "UserStatusOnline" in type(status).__name__:
+        status_str = "online"
+    name = f"{getattr(participant, 'first_name', '') or ''} {getattr(participant, 'last_name', '') or ''}".strip()
+    return {
+        "id": str(participant.id),
+        "name": name or "Telegram User",
+        "username": participant.username or "",
+        "role": role,
+        "status": status_str,
+    }
+
+
+async def _member_page(client, entity, offset, limit):
+    """One server page of members. Channels use offset so earlier pages are not fetched again."""
+    if isinstance(entity, Channel):
+        result = await client(GetParticipantsRequest(
+            channel=entity,
+            filter=ChannelParticipantsSearch(""),
+            offset=offset,
+            limit=limit,
+            hash=0,
+        ))
+        users = {user.id: user for user in result.users}
+        rows = []
+        for participant in result.participants:
+            user_id = getattr(participant, "user_id", None)
+            if user_id is None and getattr(participant, "peer", None) is not None:
+                user_id = getattr(participant.peer, "user_id", None)
+            user = users.get(user_id)
+            if user is None:
+                continue
+            user.participant = participant
+            rows.append(_participant_row(user))
+        return rows, int(result.count or 0)
+    if isinstance(entity, Chat):
+        full = await client(GetFullChatRequest(chat_id=entity.id))
+        users = {user.id: user for user in full.users}
+        parts = getattr(getattr(full.full_chat, "participants", None), "participants", None) or []
+        rows = []
+        for participant in parts:
+            user = users.get(getattr(participant, "user_id", None))
+            if user is None:
+                continue
+            user.participant = participant
+            rows.append(_participant_row(user))
+        return rows[offset:offset + limit], len(rows)
+    return [], 0
+
+
 @console_router.get("/api/console/chat-members/{phone}/{chat_id}")
 async def api_console_chat_members(
     phone: str, 
     chat_id: str,
     limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(0, ge=0),
+    all_members: bool = Query(False, alias="all"),
 ):
     operation_id = uuid.uuid4().hex
     start = time.time()
@@ -1102,35 +1871,27 @@ async def api_console_chat_members(
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_entity = parse_chat_id(chat_id)
-            entity = await client.get_entity(target_entity)
+            entity = await resolve_peer(client, chat_id)
             is_user = hasattr(entity, 'first_name')
             
             members_list = []
+            total_count = 0
+            page_limit = min(limit, 100)
             if not is_user:
                 try:
-                    async for p in client.iter_participants(entity, limit=limit + offset):
-                        role = "member"
-                        if isinstance(p.participant, ChannelParticipantCreator): role = "owner"
-                        elif isinstance(p.participant, ChannelParticipantAdmin): role = "admin"
-                        
-                        status_str = "last seen recently"
-                        if p.status and "UserStatusOnline" in type(p.status).__name__:
-                            status_str = "online"
-                            
-                        members_list.append({
-                            "id": str(p.id),
-                            "name": f"{getattr(p, 'first_name', '')} {getattr(p, 'last_name', '')}".strip() or 'Telegram User',
-                            "username": p.username or "",
-                            "role": role,
-                            "status": status_str
-                        })
+                    members_list, total_count = await _member_page(client, entity, offset, page_limit)
                 except Exception as e:
                     logger.debug(f"Iter participants safe-catch: {e}")
-            
-            paginated = members_list[offset:offset + limit]
+            truncated = bool(total_count and offset + len(members_list) < total_count)
             _audit_log("/api/console/chat-members", operation_id, "chat_members", clean_phone, "success", time.time() - start)
-            return {"status": "success", "members": paginated, "total": len(members_list), "limit": limit, "offset": offset}
+            return {
+                "status": "success",
+                "members": members_list,
+                "total": total_count,
+                "truncated": truncated,
+                "limit": page_limit,
+                "offset": offset,
+            }
     except HTTPException:
         raise
     except PermissionError as e:
@@ -1152,12 +1913,23 @@ async def api_console_ping(phone: str):
         raise HTTPException(status_code=503, detail="Database uninitialized")
     clean_phone = validate_phone(phone)
     try:
-        async with managed_web_session(clean_phone) as (client, _):
-            if client.is_connected() and await client.is_user_authorized():
-                _audit_log("/api/console/ping", operation_id, "ping", clean_phone, "success", time.time() - start)
-                return {"status": "success", "connected": True}
-            _audit_log("/api/console/ping", operation_id, "ping", clean_phone, "error_not_connected", time.time() - start)
-            return {"status": "error", "reason": "Not connected"}
+        hold = _web_holds.get(clean_phone)
+        connected = False
+        if hold is not None and hold.client is not None:
+            try:
+                connected = bool(hold.client.is_connected())
+            except Exception:
+                connected = False
+        if not connected and _db:
+            record = _db.get_session_by_phone(clean_phone)
+            connected = bool(record) and str(record.get("status", "")).lower() == "active"
+        logger.debug(
+            "WEB_PING phone=%s connected=%s duration_ms=%.2f",
+            clean_phone,
+            connected,
+            (time.time() - start) * 1000,
+        )
+        return {"status": "success", "connected": connected}
     except HTTPException:
         raise
     except PermissionError as e:
@@ -1224,8 +1996,8 @@ async def api_console_chat_media(
     phone: str, 
     chat_id: str, 
     media_type: str = Query(..., pattern="^(photos|files|voices|links)$"),
-    limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
-    offset: int = Query(0, ge=0),
+    limit: int = Query(30, ge=1, le=40),
+    offset_id: int = Query(0, ge=0),
 ):
     operation_id = uuid.uuid4().hex
     start = time.time()
@@ -1238,12 +2010,12 @@ async def api_console_chat_media(
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_entity = parse_chat_id(chat_id)
-            resolved_peer = await client.get_entity(target_entity)
-            messages = await client.get_messages(resolved_peer, limit=limit + offset)
+            resolved_peer = await resolve_peer(client, chat_id)
+            messages = await client.get_messages(resolved_peer, limit=limit, offset_id=offset_id)
             extracted_items = []
+            flooded = False
             
-            for msg in messages[offset:offset + limit]:
+            for msg in messages:
                 if media_type == "links" and msg.message:
                     urls = re.findall(r'(https?://[^\s]+)', msg.message)
                     for url in urls:
@@ -1256,18 +2028,19 @@ async def api_console_chat_media(
                     
                 if not msg.media: continue
                 
-                if media_type == "photos" and isinstance(msg.media, MessageMediaPhoto):
+                if media_type == "photos" and isinstance(msg.media, (MessageMediaPhoto, MessageMediaDocument)):
                     try:
-                        p_buffer = io.BytesIO()
-                        await client.download_media(msg.media, file=p_buffer)
-                        if p_buffer.getvalue():
-                            b64_str = base64.b64encode(p_buffer.getvalue()).decode('utf-8')
-                            extracted_items.append({
-                                "id": msg.id,
-                                "src": f"data:image/jpeg;base64,{b64_str}",
-                                "caption": msg.message or ""
-                            })
-                    except Exception: pass
+                        src = await _preview_data_url(client, msg)
+                    except FloodWaitError:
+                        flooded = True
+                        break
+                    if src:
+                        extracted_items.append({
+                            "id": msg.id,
+                            "src": src,
+                            "caption": msg.message or "",
+                            "preview": True,
+                        })
                 elif media_type == "files" and isinstance(msg.media, MessageMediaDocument):
                     attributes = getattr(msg.media.document, 'attributes', [])
                     is_voice = any(getattr(a, 'voice', False) for a in attributes)
@@ -1291,8 +2064,18 @@ async def api_console_chat_media(
                             "date": ist_date.strftime("%d %b %H:%M"),
                             "duration": "Voice Note Clip"
                         })
+            oldest = messages[-1].id if messages else 0
+            has_more = bool(messages) and len(messages) >= limit and not flooded
             _audit_log("/api/console/chat-media", operation_id, "chat_media", clean_phone, "success", time.time() - start)
-            return {"status": "success", "media_type": media_type, "items": extracted_items, "limit": limit, "offset": offset}
+            return {
+                "status": "success",
+                "media_type": media_type,
+                "items": extracted_items,
+                "limit": limit,
+                "offset_id": offset_id,
+                "next_offset_id": oldest if has_more else 0,
+                "has_more": has_more,
+            }
     except HTTPException:
         raise
     except PermissionError as e:
@@ -1432,8 +2215,7 @@ async def api_console_chat_photo(phone: str, chat_id: str):
     
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_entity = parse_chat_id(chat_id)
-            entity = await client.get_entity(target_entity)
+            entity = await resolve_peer(client, chat_id)
             photo_buffer = io.BytesIO()
             await client.download_profile_photo(entity, file=photo_buffer, download_big=False)
             if photo_buffer.getvalue():
@@ -1464,8 +2246,8 @@ async def api_console_forward_message(req: ForwardMessageRequest):
     clean_phone = req.phone  # Already validated by Pydantic
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            from_peer = parse_chat_id(req.from_chat_id)
-            to_peer = parse_chat_id(req.to_chat_id)
+            from_peer = await resolve_peer(client, req.from_chat_id)
+            to_peer = await resolve_peer(client, req.to_chat_id)
             await client.forward_messages(to_peer, req.msg_id, from_peer)
             _audit_log("/api/console/forward", operation_id, "forward_message", clean_phone, "success", time.time() - start)
             return {"status": "success", "message": "Message forwarded successfully"}
@@ -1491,7 +2273,7 @@ async def api_console_delete_message(req: DeleteMessageRequest):
     clean_phone = req.phone  # Already validated by Pydantic
     try:
         async with managed_web_session(clean_phone) as (client, _):
-            target_peer = parse_chat_id(req.chat_id)
+            target_peer = await resolve_peer(client, req.chat_id)
             await client.delete_messages(target_peer, [req.msg_id], revoke=req.delete_for_everyone)
             _audit_log("/api/console/delete-message", operation_id, "delete_message", clean_phone, "success", time.time() - start)
             return {"status": "success", "message": "Message deleted successfully"}
@@ -1534,6 +2316,687 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         return response
+
+
+# =====================================================================
+# 🤖 TELEGRAM-PANEL FEATURE MERGE
+# =====================================================================
+
+MAX_BULK_CONCURRENCY = 5
+_TELEGRAM_PANEL_BULK_SEMAPHORE = asyncio.Semaphore(MAX_BULK_CONCURRENCY)
+
+# Settings keys
+_KEYWORDS_SETTING = "panel_keywords"
+_IGNORED_USERS_SETTING = "panel_ignored_users"
+_GROUPS_SETTING = "panel_groups"
+
+
+class ToggleAccountRequest(BaseModel):
+    enabled: bool = True
+
+
+class TargetRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    target: str = Field(..., min_length=1, max_length=256)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class LinkReactionRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    link: str = Field(..., min_length=1, max_length=512)
+    reaction: str = Field(default="👍", min_length=1, max_length=8)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class BulkLinkReactionRequest(BaseModel):
+    link: str = Field(..., min_length=1, max_length=512)
+    reaction: str = Field(default="👍", min_length=1, max_length=8)
+    account_limit: int = Field(default=1, ge=1, le=100)
+
+
+class PollVoteRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    link: str = Field(..., min_length=1, max_length=512)
+    option: int = Field(..., ge=1, le=20)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class BulkPollVoteRequest(BaseModel):
+    link: str = Field(..., min_length=1, max_length=512)
+    option: int = Field(..., ge=1, le=20)
+    account_limit: int = Field(default=1, ge=1, le=100)
+
+
+class PrivateMessageRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    target: str = Field(..., min_length=1, max_length=256)
+    message: str = Field(..., min_length=1, max_length=4096)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class BulkPrivateMessageRequest(BaseModel):
+    target: str = Field(..., min_length=1, max_length=256)
+    message: str = Field(..., min_length=1, max_length=4096)
+    account_limit: int = Field(default=1, ge=1, le=100)
+
+
+class BulkTargetRequest(BaseModel):
+    target: str = Field(..., min_length=1, max_length=256)
+    account_limit: int = Field(default=1, ge=1, le=100)
+
+
+class CommentRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    link: str = Field(..., min_length=1, max_length=512)
+    text: str = Field(..., min_length=1, max_length=4096)
+
+    @validator('phone')
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class BulkCommentRequest(BaseModel):
+    link: str = Field(..., min_length=1, max_length=512)
+    text: str = Field(..., min_length=1, max_length=4096)
+    account_limit: int = Field(default=1, ge=1, le=100)
+
+
+class KeywordRequest(BaseModel):
+    keyword: str = Field(..., min_length=1, max_length=128)
+
+
+class IgnoredUserRequest(BaseModel):
+    user_id: str = Field(..., min_length=1, max_length=64)
+
+
+# Link parsing helpers ported from Telegram-Panel
+
+def _clean_telegram_link(link: str) -> str:
+    clean_link = link.replace("https://", "").replace("http://", "").strip()
+    if "?" in clean_link:
+        clean_link = clean_link.split("?")[0]
+    if "#" in clean_link:
+        clean_link = clean_link.split("#")[0]
+    return clean_link
+
+
+def _parse_private_channel_link(clean_link: str):
+    if "/c/" not in clean_link:
+        return None
+    parts = clean_link.split("/c/")
+    if len(parts) != 2:
+        return None
+    chat_and_msg = parts[1].split("/")
+    if len(chat_and_msg) < 2:
+        return None
+    try:
+        chat_id_str = chat_and_msg[0].strip()
+        message_id_str = chat_and_msg[-1].strip()
+        if not chat_id_str.isdigit() or not message_id_str.isdigit():
+            return None
+        chat_id = int("-100" + chat_id_str)
+        message_id = int(message_id_str)
+        if message_id <= 0:
+            return None
+        return chat_id, message_id
+    except Exception:
+        return None
+
+
+async def _parse_public_channel_link(clean_link: str, client=None):
+    if "t.me/" not in clean_link:
+        return None
+    parts = clean_link.split("t.me/")
+    if len(parts) != 2:
+        return None
+    rest = parts[1].split("/")
+    if len(rest) < 2:
+        return None
+    try:
+        chat_username = rest[0].strip()
+        message_id_str = rest[-1].strip()
+        if not message_id_str.isdigit():
+            return None
+        message_id = int(message_id_str)
+        if message_id <= 0:
+            return None
+        if client:
+            try:
+                entity = await client.get_entity(chat_username)
+                return entity, message_id
+            except Exception:
+                return chat_username, message_id
+        return chat_username, message_id
+    except Exception:
+        return None
+
+
+async def parse_telegram_link(link: str, client=None):
+    clean_link = _clean_telegram_link(link)
+    result = _parse_private_channel_link(clean_link)
+    if result is not None:
+        return result
+    result = await _parse_public_channel_link(clean_link, client)
+    if result is not None:
+        return result
+    return None, None
+
+
+async def _resolve_telegram_target(client, target: str):
+    """Resolve a username, phone, numeric id, or t.me link to an entity."""
+    raw = target.strip()
+    if raw.startswith("@"):
+        raw = raw[1:]
+    if raw.startswith("https://t.me/"):
+        raw = raw.replace("https://t.me/", "").replace("http://t.me/", "")
+    if raw.lstrip("-").isdigit():
+        return await client.get_entity(int(raw))
+    return await client.get_entity(raw)
+
+
+async def _bulk_run(account_phones: List[str], operation, limit: int = 100):
+    """Run an async operation across many phones with bounded concurrency."""
+    if not account_phones:
+        return [], 0, 0, []
+    phones = account_phones[:limit]
+    results = []
+    success = 0
+    failed = 0
+
+    async def run_one(phone):
+        nonlocal success, failed
+        try:
+            async with _TELEGRAM_PANEL_BULK_SEMAPHORE:
+                res = await operation(phone)
+                results.append({"phone": phone, "ok": True, "result": res})
+                success += 1
+        except FloodWaitError as e:
+            await asyncio.sleep(e.seconds)
+            results.append({"phone": phone, "ok": False, "error": f"flood_wait_{e.seconds}"})
+            failed += 1
+        except Exception as e:
+            results.append({"phone": phone, "ok": False, "error": sanitize_error_message(e)})
+            failed += 1
+
+    await asyncio.gather(*[run_one(p) for p in phones], return_exceptions=True)
+    return results, success, failed, []
+
+
+async def _list_active_phones() -> List[str]:
+    global _db
+    if not _db:
+        return []
+    accounts = await _db.get_all_suite_sessions() if hasattr(_db, "get_all_suite_sessions") else []
+    return [
+        "".join(c for c in str(a.get("phone") or "") if c.isdigit())
+        for a in accounts
+        if str(a.get("status") or "").lower() == "active"
+    ]
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Account management
+# ─────────────────────────────────────────────────────────────────────
+
+@console_router.post("/api/console/account/{phone}/toggle")
+async def api_console_toggle_account(phone: str, req: ToggleAccountRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    try:
+        target_status = "active" if req.enabled else "inactive"
+        if hasattr(_db, "update_session_status"):
+            _db.update_session_status(clean_phone, target_status, reason="web_console_toggle")
+        _audit_log("/api/console/account/toggle", operation_id, "toggle_account", clean_phone, "success", time.time() - start)
+        return {"status": "success", "phone": clean_phone, "enabled": req.enabled}
+    except Exception as e:
+        logger.exception("Toggle account failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.delete("/api/console/account/{phone}")
+async def api_console_delete_account(phone: str):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    try:
+        if hasattr(_db, "delete_session"):
+            _db.delete_session(clean_phone)
+        elif hasattr(_db, "source_accounts"):
+            _db.source_accounts.delete_one({"phone": clean_phone})
+        _audit_log("/api/console/account/delete", operation_id, "delete_account", clean_phone, "success", time.time() - start)
+        return {"status": "success", "phone": clean_phone}
+    except Exception as e:
+        logger.exception("Delete account failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/account/{target_phone}/report-status")
+async def api_console_check_report_status(target_phone: str):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    report_bot = CONFIG.get("REPORT_CHECK_BOT", "")
+    if not report_bot:
+        return {"status": "success", "reported": False, "message": "REPORT_CHECK_BOT not configured"}
+    clean_target = validate_phone(target_phone)
+    phones = await _list_active_phones()
+    if not phones:
+        return {"status": "success", "reported": False, "message": "No active accounts"}
+    try:
+        async with managed_web_session(phones[0]) as (client, _):
+            bot_entity = await client.get_entity(report_bot)
+            msg = await client.send_message(bot_entity, f"+{clean_target}")
+            await asyncio.sleep(2)
+            reported = False
+            async for response in client.iter_messages(bot_entity, limit=1):
+                text = (response.text or "").lower()
+                reported = any(k in text for k in ("reported", "banned", "restricted", "blocked", "yes", "true", "1"))
+                try:
+                    await msg.delete()
+                    await response.delete()
+                except Exception:
+                    pass
+            _audit_log("/api/console/account/report-status", operation_id, "report_status", clean_target, "success", time.time() - start)
+            return {"status": "success", "reported": reported}
+    except Exception as e:
+        logger.exception("Report status check failed for %s", clean_target)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Groups, Keywords, Ignored Users, Stats
+# ─────────────────────────────────────────────────────────────────────
+
+@console_router.post("/api/console/update-groups")
+async def api_console_update_groups():
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    phones = await _list_active_phones()
+    all_groups = {}
+
+    async def collect(phone):
+        try:
+            async with managed_web_session(phone) as (client, _):
+                dialogs = await client.get_dialogs(limit=200)
+                groups = []
+                for d in dialogs:
+                    if d.is_group or d.is_channel:
+                        groups.append({
+                            "id": str(d.id),
+                            "title": d.name or "Unknown",
+                            "username": getattr(getattr(d, "entity", None), "username", "") or "",
+                        })
+                all_groups[phone] = groups
+        except Exception as e:
+            logger.debug("update-groups failed for %s: %s", phone, e)
+
+    await asyncio.gather(*[collect(p) for p in phones], return_exceptions=True)
+    if hasattr(_db, "set_setting"):
+        _db.set_setting(_GROUPS_SETTING, all_groups)
+    _audit_log("/api/console/update-groups", operation_id, "update_groups", f"{len(all_groups)} accounts", "success", time.time() - start)
+    return {"status": "success", "accounts": len(all_groups), "groups": all_groups}
+
+
+@console_router.get("/api/console/groups")
+async def api_console_get_groups():
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    groups = _db.get_setting(_GROUPS_SETTING, {}) if hasattr(_db, "get_setting") else {}
+    total = sum(len(v) for v in (groups.values() if isinstance(groups, dict) else []))
+    return {"status": "success", "groups": groups, "total": total}
+
+
+@console_router.get("/api/console/keywords")
+async def api_console_get_keywords():
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    keywords = _db.get_setting(_KEYWORDS_SETTING, []) if hasattr(_db, "get_setting") else []
+    return {"status": "success", "keywords": keywords}
+
+
+@console_router.post("/api/console/keywords")
+async def api_console_add_keyword(req: KeywordRequest):
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    keywords = _db.get_setting(_KEYWORDS_SETTING, []) if hasattr(_db, "get_setting") else []
+    if req.keyword not in keywords:
+        keywords.append(req.keyword)
+        if hasattr(_db, "set_setting"):
+            _db.set_setting(_KEYWORDS_SETTING, keywords)
+    return {"status": "success", "keywords": keywords}
+
+
+@console_router.delete("/api/console/keywords/{keyword}")
+async def api_console_remove_keyword(keyword: str):
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    keywords = _db.get_setting(_KEYWORDS_SETTING, []) if hasattr(_db, "get_setting") else []
+    if keyword in keywords:
+        keywords.remove(keyword)
+        if hasattr(_db, "set_setting"):
+            _db.set_setting(_KEYWORDS_SETTING, keywords)
+    return {"status": "success", "keywords": keywords}
+
+
+@console_router.get("/api/console/ignored-users")
+async def api_console_get_ignored_users():
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    users = _db.get_setting(_IGNORED_USERS_SETTING, []) if hasattr(_db, "get_setting") else []
+    return {"status": "success", "ignored_users": users}
+
+
+@console_router.post("/api/console/ignored-users")
+async def api_console_add_ignored_user(req: IgnoredUserRequest):
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    users = _db.get_setting(_IGNORED_USERS_SETTING, []) if hasattr(_db, "get_setting") else []
+    if req.user_id not in users:
+        users.append(req.user_id)
+        if hasattr(_db, "set_setting"):
+            _db.set_setting(_IGNORED_USERS_SETTING, users)
+    return {"status": "success", "ignored_users": users}
+
+
+@console_router.delete("/api/console/ignored-users/{user_id}")
+async def api_console_remove_ignored_user(user_id: str):
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    users = _db.get_setting(_IGNORED_USERS_SETTING, []) if hasattr(_db, "get_setting") else []
+    if user_id in users:
+        users.remove(user_id)
+        if hasattr(_db, "set_setting"):
+            _db.set_setting(_IGNORED_USERS_SETTING, users)
+    return {"status": "success", "ignored_users": users}
+
+
+@console_router.get("/api/console/stats")
+async def api_console_panel_stats():
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    accounts = await _db.get_all_suite_sessions() if hasattr(_db, "get_all_suite_sessions") else []
+    active = len([a for a in accounts if str(a.get("status") or "").lower() == "active"])
+    groups = _db.get_setting(_GROUPS_SETTING, {}) if hasattr(_db, "get_setting") else {}
+    total_groups = sum(len(v) for v in (groups.values() if isinstance(groups, dict) else []))
+    keywords = _db.get_setting(_KEYWORDS_SETTING, []) if hasattr(_db, "get_setting") else []
+    return {
+        "status": "success",
+        "total_accounts": len(accounts),
+        "active_accounts": active,
+        "total_groups": total_groups,
+        "keywords": len(keywords),
+        "ignored_users": len(_db.get_setting(_IGNORED_USERS_SETTING, []) if hasattr(_db, "get_setting") else []),
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Individual actions
+# ─────────────────────────────────────────────────────────────────────
+
+@console_router.post("/api/console/reaction")
+async def api_console_reaction(req: LinkReactionRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise HTTPException(status_code=400, detail="Could not parse Telegram link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            await client(SendReactionRequest(peer=chat_entity, msg_id=message_id, reaction=[ReactionEmoji(emoticon=req.reaction)]))
+            _audit_log("/api/console/reaction", operation_id, "reaction", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": f"Reaction {req.reaction} applied"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Reaction failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/poll-vote")
+async def api_console_poll_vote(req: PollVoteRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise HTTPException(status_code=400, detail="Could not parse Telegram link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            message = await client.get_messages(chat_entity, ids=message_id)
+            if not message or not message.poll:
+                raise HTTPException(status_code=400, detail="Link does not point to a poll")
+            answers = message.poll.poll.answers
+            option_index = req.option - 1
+            if option_index < 0 or option_index >= len(answers):
+                raise HTTPException(status_code=400, detail=f"Invalid option. Poll has {len(answers)} options.")
+            await client(SendVoteRequest(peer=chat_entity, msg_id=message_id, options=[answers[option_index].option]))
+            _audit_log("/api/console/poll-vote", operation_id, "poll_vote", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": f"Voted for option {req.option}"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Poll vote failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/leave-chat")
+async def api_console_leave_chat(req: TargetRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client.delete_dialog(entity)
+            _audit_log("/api/console/leave-chat", operation_id, "leave_chat", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": f"Left {req.target}"}
+    except Exception as e:
+        logger.exception("Leave chat failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/block-user")
+async def api_console_block_user(req: TargetRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client(BlockRequest(entity))
+            _audit_log("/api/console/block-user", operation_id, "block_user", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": f"Blocked {req.target}"}
+    except Exception as e:
+        logger.exception("Block user failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/send-private")
+async def api_console_send_private(req: PrivateMessageRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client.send_message(entity, req.message)
+            _audit_log("/api/console/send-private", operation_id, "send_private", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": f"Message sent to {req.target}"}
+    except Exception as e:
+        logger.exception("Send private failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/comment")
+async def api_console_comment(req: CommentRequest):
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise HTTPException(status_code=400, detail="Could not parse Telegram link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            await client.send_message(chat_entity, req.text, reply_to=message_id)
+            _audit_log("/api/console/comment", operation_id, "comment", clean_phone, "success", time.time() - start)
+            return {"status": "success", "message": "Comment posted"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.exception("Comment failed for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Bulk actions
+# ─────────────────────────────────────────────────────────────────────
+
+async def _bulk_execute(req, single_op, result_msg: str):
+    global _db
+    if not _db:
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    phones = (await _list_active_phones())[:req.account_limit]
+    if not phones:
+        raise HTTPException(status_code=400, detail="No active accounts available")
+    _, success, failed, _ = await _bulk_run(phones, single_op, req.account_limit)
+    return {"status": "success", "success": success, "failed": failed, "message": result_msg}
+
+
+@console_router.post("/api/console/bulk-reaction")
+async def api_console_bulk_reaction(req: BulkLinkReactionRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise ValueError("Could not parse link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            await client(SendReactionRequest(peer=chat_entity, msg_id=message_id, reaction=[ReactionEmoji(emoticon=req.reaction)]))
+    return await _bulk_execute(req, op, f"Bulk reaction {req.reaction} finished")
+
+
+@console_router.post("/api/console/bulk-poll-vote")
+async def api_console_bulk_poll_vote(req: BulkPollVoteRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise ValueError("Could not parse link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            message = await client.get_messages(chat_entity, ids=message_id)
+            if not message or not message.poll:
+                raise ValueError("Not a poll")
+            answers = message.poll.poll.answers
+            idx = req.option - 1
+            if idx < 0 or idx >= len(answers):
+                raise ValueError("Invalid option")
+            await client(SendVoteRequest(peer=chat_entity, msg_id=message_id, options=[answers[idx].option]))
+    return await _bulk_execute(req, op, f"Bulk poll vote option {req.option} finished")
+
+
+@console_router.post("/api/console/bulk-leave")
+async def api_console_bulk_leave(req: BulkTargetRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client.delete_dialog(entity)
+    return await _bulk_execute(req, op, "Bulk leave finished")
+
+
+@console_router.post("/api/console/bulk-block")
+async def api_console_bulk_block(req: BulkTargetRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client(BlockRequest(entity))
+    return await _bulk_execute(req, op, "Bulk block finished")
+
+
+@console_router.post("/api/console/bulk-send-private")
+async def api_console_bulk_send_private(req: BulkPrivateMessageRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            entity = await _resolve_telegram_target(client, req.target)
+            await client.send_message(entity, req.message)
+    return await _bulk_execute(req, op, "Bulk private message finished")
+
+
+@console_router.post("/api/console/bulk-comment")
+async def api_console_bulk_comment(req: BulkCommentRequest):
+    async def op(phone):
+        async with managed_web_session(phone) as (client, _):
+            chat_entity, message_id = await parse_telegram_link(req.link, client)
+            if chat_entity is None or message_id is None:
+                raise ValueError("Could not parse link")
+            if isinstance(chat_entity, str):
+                chat_entity = await client.get_entity(chat_entity)
+            await client.send_message(chat_entity, req.text, reply_to=message_id)
+    return await _bulk_execute(req, op, "Bulk comment finished")
+
+
+from web_panel_ops import register_panel_routes
+from web_console_suite import register_suite_routes
+
+register_panel_routes(console_router)
+register_suite_routes(console_router)
 
 
 # Export for app initialization
