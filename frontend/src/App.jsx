@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Message from "./Message.jsx";
+import Skeleton from "./ui/Skeleton.jsx";
+import ContextMenu from "./ui/ContextMenu.jsx";
 import {
   AccountsPage,
   CampaignsPage,
@@ -12,6 +14,7 @@ import {
 } from "./PanelPages.jsx";
 import {
   EMOJIS,
+  abortChatRequests,
   api,
   dialogType,
   failReason,
@@ -29,11 +32,68 @@ import {
   saveTemplates,
   waitForOperation,
 } from "./api";
+import { useEventStream } from "./hooks/useEventStream.js";
+import { getAccountCache, setAccountCache, patchChatMessages, hydrateAccountCache } from "./hooks/accountCache.js";
+import { clearMediaCache } from "./hooks/useMedia.js";
 
-function MenuLines() {
+function MenuLayout() {
   return (
-    <svg className="menu-lines" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2 4h12M2 8h12M2 12h12" />
+    <svg className="menu-glyph" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+      <rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.6" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M6.1 2.2v11.6" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+function SearchGlyph() {
+  return (
+    <svg className="search-glyph" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+      <circle cx="7" cy="7" r="4.4" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10.4 10.4L13.7 13.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function PlayGlyph() {
+  return (
+    <svg className="play-glyph" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="currentColor" d="M5.2 3.35c0-.62.68-1 1.22-.68l7.05 4.65c.5.33.5 1.03 0 1.36L6.42 13.33c-.54.36-1.22-.02-1.22-.68V3.35z" />
+    </svg>
+  );
+}
+
+function ClipGlyph() {
+  return (
+    <svg className="composer-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none">
+      <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function GlobeGlyph() {
+  return (
+    <svg className="composer-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M3 12h18" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9s1.3-6.4 3.8-9z" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+function ChevronGlyph() {
+  return (
+    <svg className="orb-glyph" viewBox="0 0 16 16" aria-hidden="true" fill="none">
+      <path d="M9.8 3.4L5 8l4.8 4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function DotsGlyph() {
+  return (
+    <svg className="orb-glyph" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="3.2" cy="8" r="1.15" fill="currentColor" />
+      <circle cx="8" cy="8" r="1.15" fill="currentColor" />
+      <circle cx="12.8" cy="8" r="1.15" fill="currentColor" />
     </svg>
   );
 }
@@ -204,6 +264,18 @@ export default function App() {
   const [forwardId, setForwardId] = useState(null);
   const [fwdQ, setFwdQ] = useState("");
   const [viewer, setViewer] = useState(null);
+  const [busyBanner, setBusyBanner] = useState("");
+  const [connState, setConnState] = useState("");
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [ctxMenu, setCtxMenu] = useState(null);
+  const [serverHits, setServerHits] = useState([]);
+  const [hitIndex, setHitIndex] = useState(0);
+  const [dropOn, setDropOn] = useState(false);
+  const [unreadMarker, setUnreadMarker] = useState(null);
+  const [notifyOn, setNotifyOn] = useState(() => localStorage.getItem("tg_notify") === "1");
+  const [sendEnter, setSendEnter] = useState(() => localStorage.getItem("tg_send_enter") !== "0");
+  const [time12h, setTime12h] = useState(() => localStorage.getItem("tg_time_12h") === "1");
+  const [sessions, setSessions] = useState([]);
 
   const gen = useRef(0);
   const inboxPhone = useRef("");
@@ -216,6 +288,9 @@ export default function App() {
   const mediaLoad = useRef(0);
   const historyCursor = useRef({ offsetId: 0, more: false, busy: false, loaded: 0 });
   const stickBottom = useRef(true);
+  const typingAt = useRef(0);
+  const readTimer = useRef(null);
+  const lastPhone = useRef("");
 
   const toast = useCallback((message, type = "info") => {
     const id = Date.now() + Math.random();
@@ -299,6 +374,7 @@ export default function App() {
   }, [trackJob]);
 
   const loadPanel = useCallback(async () => {
+    setGroupsLoading(true);
     const [statsRes, groupRes, keywordRes, ignoredRes, suiteRes] = await Promise.all([
       api.getStats(),
       api.getGroups(),
@@ -306,6 +382,7 @@ export default function App() {
       api.getIgnoredUsers(),
       api.getSuite(),
     ]);
+    setGroupsLoading(false);
     if (isOk(statsRes)) setPanelStats(statsRes);
     if (isOk(groupRes)) setGroups(flattenGroups(groupRes.groups));
     if (isOk(keywordRes)) setKeywords(Array.isArray(keywordRes.keywords) ? keywordRes.keywords : []);
@@ -357,9 +434,11 @@ export default function App() {
     cursor.busy = true;
     setHistoryBar({ active: true, loaded: cursor.loaded });
     const el = threadRef.current;
+    const anchor = el?.firstElementChild;
+    const anchorTop = anchor?.getBoundingClientRect().top || 0;
     const prevHeight = el?.scrollHeight || 0;
     const prevTop = el?.scrollTop || 0;
-    const res = await api.getChatHistory(forPhone, chatId, { limit: 30, offsetId: cursor.offsetId });
+    const res = await api.getChatHistory(forPhone, chatId, { limit: 40, offsetId: cursor.offsetId });
     cursor.busy = false;
     if (token !== chatLoad.current) return;
     if (res.status !== "success") {
@@ -377,15 +456,18 @@ export default function App() {
     requestAnimationFrame(() => {
       const node = threadRef.current;
       if (!node || stickBottom.current) return;
-      node.scrollTop = node.scrollHeight - prevHeight + prevTop;
+      const nextAnchor = node.firstElementChild;
+      if (nextAnchor && anchorTop) node.scrollTop += nextAnchor.getBoundingClientRect().top - anchorTop;
+      else node.scrollTop = node.scrollHeight - prevHeight + prevTop;
     });
   }, []);
 
-  const openChat = useCallback(async (item, forPhone = phone) => {
+  const openChat = useCallback(async (item, forPhone = phone, aroundId = 0) => {
     if (!forPhone || !item?.id) return;
+    if (chat?.id) abortChatRequests(`${forPhone}:${chat.id}`);
     const token = ++chatLoad.current;
     mediaLoad.current += 1;
-    stickBottom.current = true;
+    stickBottom.current = !aroundId;
     historyCursor.current = { offsetId: 0, more: false, busy: false, loaded: 0 };
     writeParams({ chat: item.id, tab: "inbox" });
     setNav("inbox");
@@ -402,14 +484,24 @@ export default function App() {
     setReply(null);
     setEditId(null);
     setChatQuery("");
-    setMessages([]);
-    setLoadingMessages(true);
-    setHistoryBar({ active: true, loaded: 0 });
-    const hist = await api.getChatHistory(forPhone, item.id, { limit: 30, offsetId: 0 });
+    setSelectedIds([]);
+    setServerHits([]);
+    const cached = getAccountCache(forPhone)?.messagesByChat?.[String(item.id)];
+    if (cached?.length) {
+      setMessages(cached);
+      setLoadingMessages(false);
+    } else {
+      setMessages([]);
+      setLoadingMessages(true);
+    }
+    setUnreadMarker(item.unread_count > 0 ? item.unread_count : null);
+    setHistoryBar({ active: true, loaded: cached?.length || 0 });
+    const hist = await api.getChatHistory(forPhone, item.id, { limit: 40, offsetId: 0, around: aroundId || 0 });
     if (token !== chatLoad.current) return;
     const list = hist.status === "success" ? hist.messages || [] : [];
     setMessages(list);
     setLoadingMessages(false);
+    patchChatMessages(forPhone, item.id, list);
     historyCursor.current = {
       offsetId: hist.next_offset_id || 0,
       more: Boolean(hist.has_more),
@@ -417,19 +509,20 @@ export default function App() {
       loaded: list.length,
     };
     setHistoryBar({ active: false, loaded: list.length });
-    if (hist.status !== "success") toast(failReason(hist, "Could not load messages"), "error");
+    if (hist.status !== "success") {
+      if (hist.http_status === 409) setBusyBanner(failReason(hist, "Account busy with another module"));
+      toast(failReason(hist, "Could not load messages"), "error");
+    }
     const infoRes = await api.getChatInfo(forPhone, item.id);
     if (token !== chatLoad.current) return;
     if (infoRes.status === "success") {
       const payload = infoRes.info || {};
       setInfo({ ...item, ...payload, ...infoRes, title: payload.title || infoRes.title || item.title });
     }
-    let guard = 0;
-    while (token === chatLoad.current && historyCursor.current.more && guard < 7) {
-      guard += 1;
+    if (token === chatLoad.current && historyCursor.current.more) {
       await pullOlder(forPhone, item.id, token);
     }
-  }, [phone, toast, pullOlder]);
+  }, [phone, toast, pullOlder, chat?.id]);
   openChatRef.current = openChat;
 
   const loadInbox = useCallback(async (nextPhone, force = false) => {
@@ -439,20 +532,41 @@ export default function App() {
     const my = ++gen.current;
     setStatus("connecting");
     setSessionError("");
-    setLoadingDialogs(true);
-    setDialogs([]);
-    const dialogRes = await api.getDialogs(nextPhone);
+    setBusyBanner("");
+    await hydrateAccountCache(nextPhone);
+    const cached = getAccountCache(nextPhone);
+    if (cached?.dialogs?.length) {
+      setDialogs(cached.dialogs);
+      setLoadingDialogs(false);
+    } else {
+      setLoadingDialogs(true);
+      setDialogs([]);
+    }
+    const dialogRes = await api.getDialogs(nextPhone, { limit: 100, offset: 0 });
     if (my !== gen.current) return;
     setLoadingDialogs(false);
     if (dialogRes.status === "success") {
-      const list = dialogRes.dialogs || [];
+      let list = dialogRes.dialogs || [];
       setDialogs(list);
       setStatus("connected");
+      setAccountCache(nextPhone, { dialogs: list, unread: list.reduce((n, d) => n + (d.unread_count || 0), 0) });
       const urlChat = readParam("chat");
       const found = urlChat ? list.find((item) => String(item.id) === String(urlChat)) : null;
       if (found) openChatRef.current(found, nextPhone);
+      if (dialogRes.has_more || list.length >= 100) {
+        const more = await api.getDialogs(nextPhone, { limit: 400, offset: 100 });
+        if (my !== gen.current) return;
+        if (more.status === "success") {
+          const seen = new Set(list.map((d) => String(d.id)));
+          const extra = (more.dialogs || []).filter((d) => !seen.has(String(d.id)));
+          list = [...list, ...extra];
+          setDialogs(list);
+          setAccountCache(nextPhone, { dialogs: list, unread: list.reduce((n, d) => n + (d.unread_count || 0), 0) });
+        }
+      }
       return;
     }
+    if (dialogRes.http_status === 409) setBusyBanner(failReason(dialogRes, "Account busy with another module"));
     setStatus("offline");
     const reason = failReason(dialogRes, "");
     setSessionError(
@@ -603,6 +717,9 @@ export default function App() {
         setEmojiOpen(false);
         setViewer(null);
         setRailOpen(false);
+        setCtxMenu(null);
+        setSelectedIds([]);
+        setInfoOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -630,6 +747,77 @@ export default function App() {
     bots: dialogs.filter((item) => matchesFilter(item, "bots")).length,
     archive: dialogs.filter((item) => matchesFilter(item, "archive")).length,
   }), [dialogs]);
+
+  const lastMsgId = messages.length ? messages[messages.length - 1].id : 0;
+  useEventStream(phone, {
+    chatId: chat?.id || "",
+    minId: lastMsgId,
+    enabled: nav === "inbox" && Boolean(phone) && status === "connected",
+    onEvent: (ev) => {
+      if (ev.type === "busy") setBusyBanner(ev.reason || "Account busy with another module");
+      if (ev.type === "flood") setBusyBanner(ev.reason || "Flood wait");
+      if (ev.type === "broken") setConnState("broken");
+      if (ev.type === "message.new" && ev.messages?.length) {
+        setConnState("updating");
+        setMessages((prev) => mergeMessages(prev, ev.messages));
+        setTimeout(() => setConnState(""), 400);
+      }
+      if (ev.type === "dialogs.partial" && ev.dialogs?.length) {
+        setDialogs((prev) => {
+          const byId = new Map(prev.map((d) => [String(d.id), d]));
+          ev.dialogs.forEach((row) => {
+            const cur = byId.get(String(row.id));
+            byId.set(String(row.id), cur ? { ...cur, ...row } : row);
+          });
+          return [...byId.values()].sort((a, b) => (b.last_date || 0) - (a.last_date || 0));
+        });
+      }
+    },
+  });
+
+  useEffect(() => {
+    const n = dialogs.reduce((sum, item) => sum + (item.unread_count || 0), 0);
+    const next = n ? `(${n}) TG Gateway` : "TG Gateway — Multi-account Control Center";
+    if (document.title !== next) document.title = next;
+  }, [dialogs]);
+
+  useEffect(() => {
+    if (!phone || !chat?.id || !messages.length || nav !== "inbox") return undefined;
+    if (readTimer.current) clearTimeout(readTimer.current);
+    readTimer.current = setTimeout(() => {
+      const maxId = messages[messages.length - 1]?.id;
+      if (!maxId || String(maxId).startsWith("tmp_")) return;
+      api.markRead(phone, chat.id, maxId);
+      setDialogs((prev) => prev.map((item) => String(item.id) === String(chat.id) ? { ...item, unread_count: 0 } : item));
+    }, 500);
+    return () => { if (readTimer.current) clearTimeout(readTimer.current); };
+  }, [phone, chat?.id, lastMsgId, nav, messages]);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && nav === "inbox" && chat) {
+        event.preventDefault();
+        document.querySelector(".chat-find")?.focus();
+      }
+      if (event.altKey && (event.key === "ArrowDown" || event.key === "ArrowUp") && visibleDialogs.length) {
+        event.preventDefault();
+        const idx = Math.max(0, visibleDialogs.findIndex((item) => String(item.id) === String(chat?.id)));
+        const next = event.key === "ArrowDown"
+          ? visibleDialogs[Math.min(idx + 1, visibleDialogs.length - 1)]
+          : visibleDialogs[Math.max(idx - 1, 0)];
+        if (next) openChatRef.current(next, phone);
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key >= "1" && event.key <= "8") {
+        const pick = accounts[Number(event.key) - 1];
+        if (pick?.phone) {
+          event.preventDefault();
+          selectAccount(pick.phone);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [nav, chat, visibleDialogs, accounts, phone]);
 
   const humanCheck = useMemo(() => {
     let verifyAt = -1;
@@ -680,23 +868,35 @@ export default function App() {
     return list.filter((item) => (item.text || "").toLowerCase().includes(q));
   }, [messages, chatQuery]);
 
-  const selectAccount = (nextPhone) => {
+  const selectAccount = async (nextPhone) => {
     if (!nextPhone || nextPhone === phone) {
       if (nextPhone) go("inbox");
       return;
     }
+    const prev = phone;
+    if (prev) {
+      abortChatRequests(`${prev}:${chat?.id || ""}`);
+      setAccountCache(prev, {
+        dialogs,
+        unread: dialogs.reduce((n, d) => n + (d.unread_count || 0), 0),
+        messagesByChat: chat ? { [String(chat.id)]: messages } : {},
+      });
+    }
+    lastPhone.current = prev;
     inboxPhone.current = "";
     contactsPhone.current = "";
     const account = accounts.find((item) => item.phone === nextPhone);
     setPhone(nextPhone);
     sessionStorage.setItem("tg_selected_phone", nextPhone);
     writeParams({ phone: nextPhone, chat: "" });
+    const cached = (await hydrateAccountCache(nextPhone)) || getAccountCache(nextPhone);
     setChat(null);
     setMessages([]);
-    setDialogs([]);
+    setDialogs(cached?.dialogs || []);
     setContacts([]);
     setSessionError("");
-    setStatus("ready");
+    setBusyBanner("");
+    setStatus(cached?.dialogs?.length ? "connected" : "ready");
     setProfile(account ? {
       full_name: account.first_name,
       username: account.username,
@@ -704,6 +904,7 @@ export default function App() {
       dc_id: account.dc_id,
     } : null);
     go("inbox");
+    if (prev) api.warmPhone(prev);
   };
 
   const reloadHistory = async (chatId) => {
@@ -929,7 +1130,66 @@ export default function App() {
     return `${contact.first_name || ""} ${contact.last_name || ""} ${contact.username || ""} ${contact.phone || ""}`.toLowerCase().includes(q);
   });
 
-  const statusLabel = status === "connected" ? "Live" : status === "connecting" ? "Connecting" : status === "offline" ? "Offline" : "Ready";
+  const statusLabel = connState === "broken" ? "Broken" : connState === "updating" ? "Updating" : status === "connected" ? "Live" : status === "connecting" ? "Connecting" : status === "offline" ? "Offline" : "Ready";
+  const statusClass = connState === "broken" ? "offline" : connState === "updating" ? "connecting" : status;
+
+  const searchInChat = async (dir = 1) => {
+    const q = chatQuery.trim();
+    if (!q || !phone || !chat) return;
+    let hits = serverHits;
+    if (!hits.length) {
+      const res = await api.getChatHistory(phone, chat.id, { limit: 40, search: q });
+      hits = res.status === "success" ? (res.messages || []) : [];
+      setServerHits(hits);
+      setHitIndex(0);
+    }
+    if (!hits.length) return toast("No matches in this chat", "info");
+    const next = (hitIndex + dir + hits.length) % hits.length;
+    setHitIndex(next);
+    const target = hits[next];
+    if (target?.id) openChat(chat, phone, target.id);
+  };
+
+  const onPinMessage = async (item) => {
+    if (!phone || !chat) return;
+    const res = await api.pinMessage(phone, chat.id, item.id, true);
+    toast(isOk(res) ? "Message pinned" : failReason(res), isOk(res) ? "success" : "error");
+  };
+
+  const onReact = async (item, emoji) => {
+    if (!phone || !chat) return;
+    const res = await api.reactMessage(phone, chat.id, item.id, emoji);
+    if (!isOk(res)) toast(failReason(res), "error");
+  };
+
+  const onVote = async (item, option) => {
+    if (!phone || !chat) return;
+    const res = await api.pollVoteMessage(phone, chat.id, item.id, option);
+    toast(isOk(res) ? "Vote sent" : failReason(res), isOk(res) ? "success" : "error");
+    if (isOk(res)) reloadHistory(chat.id);
+  };
+
+  const toggleSelect = (item) => {
+    const id = String(item.id);
+    setSelectedIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
+  };
+
+  const bulkDelete = async () => {
+    if (!phone || !chat || !selectedIds.length) return;
+    for (const id of selectedIds) await api.deleteMessage(phone, chat.id, id, false);
+    setMessages((items) => items.filter((item) => !selectedIds.includes(String(item.id))));
+    setSelectedIds([]);
+  };
+
+  const attachFiles = async (files) => {
+    if (!phone || !chat || !files?.length) return;
+    for (const file of files) {
+      const res = await api.uploadFile(phone, chat.id, file, draft);
+      if (!isOk(res)) toast(failReason(res, "Upload failed"), "error");
+    }
+    setDraft("");
+    reloadHistory(chat.id);
+  };
 
   return (
     <div className={`app ${chat && nav === "inbox" ? "chat-open" : ""} ${railOpen ? "nav-open" : ""} ${sidebarOn ? "" : "sidebar-hidden"}`}>
@@ -940,9 +1200,6 @@ export default function App() {
             <strong>Gateway</strong>
             <span>Control center</span>
           </div>
-          <button className="icon-btn brand-toggle" type="button" onClick={toggleSidebar} aria-label="Hide menu">
-            <MenuLines />
-          </button>
         </div>
         <nav className="side-nav">
           {NAV.map(([id, label]) => (
@@ -967,9 +1224,10 @@ export default function App() {
             aria-label={sidebarOn ? "Hide menu" : "Show menu"}
             aria-pressed={sidebarOn}
           >
-            <MenuLines />
+            <MenuLayout />
           </button>
           <div className="search">
+            <SearchGlyph />
             <input
               id="globalSearch"
               value={query}
@@ -980,19 +1238,23 @@ export default function App() {
             <kbd>Ctrl K</kbd>
           </div>
           <div className="top-meta">
-            <div className={`status-pill ${status}`}><i /><span>{statusLabel}</span></div>
+            <div className={`status-pill ${statusClass}`}><i /><span>{statusLabel}</span></div>
             <select className="account-select" value={phone} onChange={(e) => selectAccount(e.target.value)} aria-label="Account">
               <option value="">Select account</option>
-              {accounts.map((account, i) => (
-                <option key={account.phone} value={account.phone}>
-                  {i + 1}. {(account.first_name || "Account")} · +{account.phone} · {account.status || "pending"}
-                </option>
-              ))}
+              {accounts.map((account, i) => {
+                const unread = account.phone === phone ? counts.unread : (getAccountCache(account.phone)?.unread || 0);
+                return (
+                  <option key={account.phone} value={account.phone}>
+                    {i + 1}. {(account.first_name || "Account")} · +{account.phone} · {account.status || "pending"}{unread ? ` · ${unread} unread` : ""}
+                  </option>
+                );
+              })}
             </select>
             <button className="icon-btn" type="button" title="Refresh accounts" onClick={() => { loadAccounts(); loadPanel(); loadSuite(); }}>↻</button>
           </div>
         </header>
         {backendError ? <div className="banner">{backendError}</div> : null}
+        {busyBanner ? <div className="banner warn">{busyBanner}</div> : null}
 
         <div className={`stage ${nav === "inbox" ? "locked" : ""}`}>
           {nav === "overview" ? (
@@ -1083,8 +1345,10 @@ export default function App() {
               busy={busy}
               onScan={async () => {
                 setBusy(true);
+                setGroupsLoading(true);
                 const res = await api.updateGroups();
                 setBusy(false);
+                setGroupsLoading(false);
                 toast(resultText(res, "Group scan finished"), isOk(res) ? "success" : "error");
                 if (isOk(res)) setGroups(flattenGroups(res.groups));
               }}
@@ -1249,6 +1513,24 @@ export default function App() {
               setDraft={setTemplateDraft}
               accounts={accounts.length}
               phone={phone}
+              sendEnter={sendEnter}
+              time12h={time12h}
+              notifyOn={notifyOn}
+              sessions={sessions}
+              onSendEnter={(on) => { setSendEnter(on); localStorage.setItem("tg_send_enter", on ? "1" : "0"); }}
+              onTime12h={(on) => { setTime12h(on); localStorage.setItem("tg_time_12h", on ? "1" : "0"); }}
+              onNotify={async (on) => {
+                setNotifyOn(on);
+                localStorage.setItem("tg_notify", on ? "1" : "0");
+                if (on && window.Notification && Notification.permission === "default") await Notification.requestPermission();
+              }}
+              onClearCache={() => { clearMediaCache(); toast("Media cache cleared", "success"); }}
+              onLoadSessions={async () => {
+                if (!phone) return toast("Select an account first", "warning");
+                const res = await api.getSessions(phone);
+                if (isOk(res)) setSessions(res.sessions || []);
+                else toast(failReason(res), "error");
+              }}
               onSave={() => {
                 const text = templateDraft.trim();
                 if (!text) return;
@@ -1274,6 +1556,7 @@ export default function App() {
                   <button className="btn small primary" type="button" onClick={() => { setContactQ(""); setModal("new"); if (phone) fetchContacts(phone); }}>New</button>
                 </div>
                 <div className="search-mini">
+                  <SearchGlyph />
                   <input placeholder="Filter this list" value={listQuery} onChange={(e) => setListQuery(e.target.value)} />
                 </div>
                 <div className="chips">
@@ -1285,7 +1568,8 @@ export default function App() {
                 </div>
                 <div className="chats">
                   {!phone ? <div className="empty">Select an account to load chats.</div> : null}
-                  {phone && loadingDialogs ? <div className="empty">Connecting to Telegram…</div> : null}
+                  {phone && loadingDialogs && !dialogs.length ? <Skeleton rows={8} /> : null}
+                  {phone && loadingDialogs && !dialogs.length ? <div className="empty">Connecting to Telegram…</div> : null}
                   {sessionError ? (
                     <div className="empty">
                       {sessionError}
@@ -1327,13 +1611,41 @@ export default function App() {
                         </div>
                       </div>
                       <div className="conv-actions">
-                        <input className="chat-find" placeholder="Find" value={chatQuery} onChange={(e) => setChatQuery(e.target.value)} />
-                        <button className="btn small ghost" type="button" onClick={() => setInfoOpen(true)}>Details</button>
+                        <input
+                          className="chat-find"
+                          placeholder="Find"
+                          value={chatQuery}
+                          onChange={(e) => { setChatQuery(e.target.value); setServerHits([]); }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") { e.preventDefault(); searchInChat(e.shiftKey ? -1 : 1); }
+                          }}
+                        />
+                        {serverHits.length ? <span className="hit-count">{hitIndex + 1}/{serverHits.length}</span> : null}
+                        <button className="glass-orb" type="button" aria-label="Details" title="Details" onClick={() => setInfoOpen(true)}>
+                          <DotsGlyph />
+                        </button>
                       </div>
                     </div>
-                    <div className="thread" ref={threadRef} onScroll={onThreadScroll}>
+                    {selectedIds.length ? (
+                      <div className="select-bar">
+                        <span>{selectedIds.length} selected</span>
+                        <button className="btn small ghost" type="button" onClick={() => { setForwardId(selectedIds[0]); setModal("forward"); }}>Forward</button>
+                        <button className="btn small danger" type="button" onClick={bulkDelete}>Delete</button>
+                        <button className="btn small ghost" type="button" onClick={() => setSelectedIds([])}>Clear</button>
+                      </div>
+                    ) : null}
+                    <div
+                      className="thread"
+                      ref={threadRef}
+                      onScroll={onThreadScroll}
+                      onDragOver={(e) => { e.preventDefault(); setDropOn(true); }}
+                      onDragLeave={() => setDropOn(false)}
+                      onDrop={(e) => { e.preventDefault(); setDropOn(false); attachFiles(e.dataTransfer.files); }}
+                    >
                       {historyBar.active ? <LoadBar label="Loading messages" loaded={historyBar.loaded} /> : null}
-                      {loadingMessages ? <div className="empty">Loading messages…</div> : null}
+                      {loadingMessages && !messages.length ? <Skeleton variant="bubble" rows={6} /> : null}
+                      {loadingMessages && !messages.length ? <div className="empty">Loading messages…</div> : null}
+                      {unreadMarker ? <div className="unread-split">{unreadMarker} unread messages</div> : null}
                       {visibleMessages.map((msg, index) => {
                         const prev = visibleMessages[index - 1];
                         const day = formatDateFull(msg.date);
@@ -1343,18 +1655,27 @@ export default function App() {
                             {showDay ? <div className="date-chip">{day}</div> : null}
                             <Message
                               msg={msg}
+                              phone={phone}
+                              chatId={chat.id}
+                              selected={selectedIds.includes(String(msg.id))}
                               onReply={(item) => setReply({ id: item.id, text: item.text })}
                               onForward={(item) => { setForwardId(item.id); setModal("forward"); }}
                               onEdit={(item) => { setEditId(item.id); setDraft(item.text || ""); composerRef.current?.focus(); }}
                               onDelete={(item) => { setDeleteTarget(item.id); setModal("delete"); }}
+                              onPin={onPinMessage}
                               onRoute={(target) => runSearchTarget(target)}
                               onPhoto={(src, caption) => setViewer({ src, caption })}
                               onButton={pressButton}
+                              onReact={onReact}
+                              onVote={onVote}
+                              onSelect={toggleSelect}
+                              onContext={(e, item) => setCtxMenu({ x: e.clientX, y: e.clientY, msg: item })}
                             />
                           </div>
                         );
                       })}
                     </div>
+                    {dropOn ? <div className="drop-hint">Drop files to send</div> : null}
                     {humanCheck && verifyLink ? (
                       <div className="verify-bar">
                         <b>Telegram verification</b>
@@ -1383,18 +1704,41 @@ export default function App() {
                       </div>
                     ) : null}
                     <div className="composer">
-                      <button className="icon-btn" type="button" title="Emoji" onClick={() => setEmojiOpen((open) => !open)}>☺</button>
-                      <input
-                        ref={composerRef}
-                        value={draft}
-                        placeholder={`Message ${chat.title}`}
-                        onChange={(e) => {
-                          setDraft(e.target.value);
-                          sessionStorage.setItem(`draft_${chat.id}`, e.target.value);
-                        }}
-                        onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-                      />
-                      <button className="send" type="button" onClick={() => send()}>Send</button>
+                      <div className="composer-pill">
+                        <label className="composer-tool" title="Attach">
+                          <ClipGlyph />
+                          <input type="file" hidden multiple onChange={(e) => { attachFiles(e.target.files); e.target.value = ""; }} />
+                        </label>
+                        <button className="composer-tool" type="button" title="Emoji" onClick={() => setEmojiOpen((open) => !open)}>
+                          <GlobeGlyph />
+                        </button>
+                        <span className="composer-rule" aria-hidden="true" />
+                        <textarea
+                          ref={composerRef}
+                          rows={1}
+                          value={draft}
+                          placeholder="Write your any request..."
+                          onChange={(e) => {
+                            setDraft(e.target.value);
+                            sessionStorage.setItem(`draft_${chat.id}`, e.target.value);
+                            const node = e.target;
+                            node.style.height = "auto";
+                            node.style.height = `${Math.min(160, node.scrollHeight)}px`;
+                            const now = Date.now();
+                            if (now - typingAt.current > 3000) {
+                              typingAt.current = now;
+                              api.setTyping(phone, chat.id);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            const enterSend = sendEnter ? !e.shiftKey : (e.ctrlKey || e.metaKey);
+                            if (e.key === "Enter" && enterSend) { e.preventDefault(); send(); }
+                          }}
+                        />
+                      </div>
+                      <button className="send" type="button" aria-label="Send" onClick={() => send()}>
+                        <PlayGlyph />
+                      </button>
                     </div>
                   </>
                 )}
@@ -1403,7 +1747,9 @@ export default function App() {
               <aside className={`info-pane ${infoOpen ? "open" : ""}`}>
                 <div className="info-body">
                   <div className="profile-block">
-                    <button className="pane-back" type="button" onClick={() => setInfoOpen(false)}>← Back</button>
+                    <button className="pane-back glass-orb" type="button" aria-label="Back" title="Back" onClick={() => setInfoOpen(false)}>
+                      <ChevronGlyph />
+                    </button>
                     <Avatar name={info?.title || chat?.title || "Chat"} src={info?.photo} />
                     <h3>{info?.title || chat?.title || "No chat"}</h3>
                     <p>{info?.link || info?.username || info?.type || "Select a chat"}</p>
@@ -1606,6 +1952,24 @@ export default function App() {
         <div className="lightbox" onClick={() => setViewer(null)}>
           <img src={viewer.src} alt="" />
         </div>
+      ) : null}
+
+      {ctxMenu ? (
+        <ContextMenu
+          x={ctxMenu.x}
+          y={ctxMenu.y}
+          onClose={() => setCtxMenu(null)}
+          items={[
+            { label: "Reply", onClick: () => setReply({ id: ctxMenu.msg.id, text: ctxMenu.msg.text }) },
+            { label: "Copy", onClick: () => navigator.clipboard?.writeText(ctxMenu.msg.text || "") },
+            { label: "Forward", onClick: () => { setForwardId(ctxMenu.msg.id); setModal("forward"); } },
+            { label: "Pin", onClick: () => onPinMessage(ctxMenu.msg) },
+            { label: "Select", onClick: () => toggleSelect(ctxMenu.msg) },
+            { label: "React 👍", onClick: () => onReact(ctxMenu.msg, "👍") },
+            "—",
+            { label: "Delete", danger: true, onClick: () => { setDeleteTarget(ctxMenu.msg.id); setModal("delete"); } },
+          ]}
+        />
       ) : null}
     </div>
   );

@@ -585,7 +585,10 @@ export function LogsPage({ events, jobs, loading }) {
   );
 }
 
-export function SettingsPage({ templates, draft, setDraft, onSave, onUse, onRemove, accounts, phone }) {
+export function SettingsPage({
+  templates, draft, setDraft, onSave, onUse, onRemove, accounts, phone,
+  sendEnter, time12h, notifyOn, sessions, onSendEnter, onTime12h, onNotify, onClearCache, onLoadSessions,
+}) {
   const tokenReady = Boolean(window.__WEB_API_TOKEN__ || localStorage.getItem("tg_api_token"));
   return (
     <div className="page">
@@ -617,6 +620,29 @@ export function SettingsPage({ templates, draft, setDraft, onSave, onUse, onRemo
           <p>Logout in the sidebar only clears the selected account in this browser. It does not delete a session.</p>
         </section>
       </div>
+      <div className="split" style={{ marginTop: 16 }}>
+        <section className="card stack">
+          <h2>Chat</h2>
+          <Toggle on={Boolean(sendEnter)} onChange={(value) => onSendEnter?.(value)} label="Send with Enter (Shift+Enter for a new line)" />
+          <Toggle on={Boolean(time12h)} onChange={(value) => onTime12h?.(value)} label="12-hour time" />
+        </section>
+        <section className="card stack">
+          <h2>Notifications</h2>
+          <Toggle on={Boolean(notifyOn)} onChange={(value) => onNotify?.(value)} label="Browser notifications and unread title badge" />
+          <h2>Data</h2>
+          <button className="btn ghost" type="button" onClick={onClearCache}>Clear media cache</button>
+        </section>
+      </div>
+      <section className="card stack" style={{ marginTop: 16 }}>
+        <h2>Sessions</h2>
+        <p>Read-only list of active Telegram authorizations for the selected account.</p>
+        <button className="btn ghost" type="button" onClick={onLoadSessions}>Load sessions</button>
+        {(sessions || []).map((item) => (
+          <div className="toolbar" key={item.hash || `${item.device}-${item.ip}`}>
+            <span>{item.current ? "This device" : item.device || "Session"} · {item.platform} · {item.ip} · {item.country}</span>
+          </div>
+        ))}
+      </section>
     </div>
   );
 }

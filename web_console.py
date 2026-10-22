@@ -7,18 +7,21 @@ import io
 import base64
 import os
 import re
+import json
+import hashlib
 import logging
 import asyncio
 import uuid
 import hmac
+from pathlib import Path
 from typing import Optional, List, Dict, Any
 import datetime
 import time
 from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
-from fastapi import APIRouter, Depends, HTTPException, Header, Request, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Header, Request, Query, status, UploadFile, File, Form
 from fastapi.routing import APIRoute
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse, Response
 from pydantic import BaseModel, Field, validator
 from telethon import TelegramClient
 from telethon.errors import UserAlreadyParticipantError, AuthKeyDuplicatedError, FloodWaitError, RPCError
@@ -26,8 +29,9 @@ from telethon.tl.functions.channels import JoinChannelRequest, GetFullChannelReq
 from telethon.tl.functions.contacts import SearchRequest, GetContactsRequest, BlockRequest
 from telethon.tl.functions.messages import (
     GetFullChatRequest, ImportChatInviteRequest, CheckChatInviteRequest,
-    SendReactionRequest, SendVoteRequest,
+    SendReactionRequest, SendVoteRequest, SetTypingRequest, UpdatePinnedMessageRequest,
 )
+from telethon.tl.functions.account import GetAuthorizationsRequest, UpdateNotifySettingsRequest
 from telethon.tl.types import (
     Channel, Chat, ChannelParticipantCreator, ChannelParticipantAdmin,
     ChannelParticipantsSearch,
@@ -40,7 +44,13 @@ from telethon.tl.types import (
     DocumentAttributeFilename,
     DocumentAttributeAudio,
     DocumentAttributeVideo,
+    DocumentAttributeAnimated,
+    DocumentAttributeSticker,
     ReactionEmoji,
+    SendMessageTypingAction,
+    InputNotifyPeer,
+    InputPeerNotifySettings,
+    MessageService,
 )
 from telethon.utils import get_peer_id
 
@@ -110,6 +120,29 @@ def validate_offset(offset: int) -> int:
 def sanitize_error_message(e: Exception) -> str:
     """Return a safe error message without internal details."""
     return "Operation failed"
+
+
+def _flood_response(e: FloodWaitError) -> JSONResponse:
+    seconds = int(getattr(e, "seconds", 0) or 1)
+    return JSONResponse(
+        status_code=429,
+        content={
+            "status": "error",
+            "reason": f"Flood wait {seconds}s",
+            "detail": f"Flood wait {seconds}s",
+            "retry_after": seconds,
+        },
+        headers={"Retry-After": str(seconds)},
+    )
+
+
+_dialogs_page_cache: Dict[str, tuple] = {}
+_MEDIA_DIR = Path(__file__).resolve().parent / "cache" / "media"
+_MEDIA_TTL = 5 * 86400
+_MEDIA_MEM_MAX = 128
+_media_mem: "OrderedDict[str, tuple]" = OrderedDict()
+_media_sem = asyncio.Semaphore(3)
+_media_flood_until = 0.0
 
 # =====================================================================
 # 📦 PYDANTIC MODELS (with validation)
@@ -194,6 +227,68 @@ class ButtonClickRequest(BaseModel):
 class PaginationParams(BaseModel):
     limit: int = Field(default=DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT)
     offset: int = Field(default=0, ge=0)
+
+
+class ReadChatRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    max_id: int = Field(0, ge=0)
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class TypingRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class ReactMessageRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    msg_id: int = Field(..., gt=0)
+    reaction: str = Field("👍", min_length=1, max_length=16)
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class MuteChatRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    mute: bool = True
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class PinMessageRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    msg_id: int = Field(..., gt=0)
+    pin: bool = True
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
+
+
+class PollVoteMessageRequest(BaseModel):
+    phone: str = Field(..., min_length=10, max_length=15)
+    chat_id: str = Field(..., min_length=1)
+    msg_id: int = Field(..., gt=0)
+    option: int = Field(1, ge=1, le=20)
+
+    @validator("phone")
+    def validate_phone_format(cls, v):
+        return validate_phone(v)
         
 
 # =====================================================================
@@ -305,6 +400,8 @@ def ensure_api_token(
         provided = authorization[7:].strip()
     elif x_api_token:
         provided = x_api_token.strip()
+    else:
+        provided = str(request.query_params.get("token") or "").strip()
     if not verify_api_token(provided, token):
         raise HTTPException(status_code=401, detail="Invalid or missing API token")
 
@@ -404,6 +501,7 @@ def setup_console_routes(db_instance):
 # client per phone and serialize work on that client instead.
 
 WEB_HOLD_IDLE_SECONDS = 90.0
+WEB_HOLD_MAX = 3
 WEB_ACQUIRE_TIMEOUT = 25.0
 # A leased free proxy can pass its pool test and still be dead by the time an
 # account uses it. Bound each connect / first-RPC check and retry on a fresh
@@ -495,6 +593,21 @@ async def _evict_other_web_holds(keep_phone: str) -> None:
     for phone in list(_web_holds.keys()):
         if phone == keep_phone:
             continue
+        async with _lock_for_phone(phone):
+            hold = _web_holds.get(phone)
+            if hold is not None:
+                await _close_web_hold(phone, hold)
+
+
+async def _evict_excess_web_holds(keep_phone: str) -> None:
+    """Keep a warm pool of recently used phones; drop LRU beyond WEB_HOLD_MAX."""
+    extras = sorted(
+        ((hold.last_used, phone) for phone, hold in list(_web_holds.items()) if phone != keep_phone),
+        key=lambda item: item[0],
+    )
+    keep_slots = max(WEB_HOLD_MAX - 1, 0)
+    drop = extras if keep_slots <= 0 else extras[:-keep_slots] if len(extras) > keep_slots else []
+    for _, phone in drop:
         async with _lock_for_phone(phone):
             hold = _web_holds.get(phone)
             if hold is not None:
@@ -612,8 +725,7 @@ async def managed_web_session(phone: str):
         return
 
     _ensure_web_hold_reaper()
-    if any(p != clean_phone for p in list(_web_holds.keys())):
-        await _evict_other_web_holds(clean_phone)
+    await _evict_excess_web_holds(clean_phone)
     lock = _lock_for_phone(clean_phone)
     async with lock:
         hold = _web_holds.get(clean_phone)
@@ -1007,11 +1119,87 @@ async def trigger_mass_operation(req: MassActionRequest):
 # =====================================================================
 # 💬 DIALOGS & MESSAGES ENGINE
 # =====================================================================
+def _dialog_last_type(chat) -> str:
+    msg = getattr(chat, "message", None)
+    if not msg:
+        return "empty"
+    media = getattr(msg, "media", None)
+    if media is None:
+        return "text"
+    name = type(media).__name__.replace("MessageMedia", "").lower()
+    return name or "media"
+
+
+def _dialog_row(chat, my_id: int) -> Optional[dict]:
+    try:
+        title = chat.name or "Private Chat Space"
+        last_msg = str(chat.message.message or "").strip() if chat.message else ""
+        chat_type = "private"
+        entity = getattr(chat, "entity", None)
+        if chat.is_group:
+            chat_type = "group"
+        elif chat.is_channel:
+            chat_type = "channel"
+        elif getattr(entity, "bot", False):
+            chat_type = "bot"
+        is_saved_messages = False
+        is_telegram_service = False
+        if chat.id == my_id:
+            title = "Saved Messages"
+            chat_type = "saved"
+            is_saved_messages = True
+        elif chat.id == 777000:
+            title = "Telegram"
+            chat_type = "service"
+            is_telegram_service = True
+        if not last_msg and chat.message and chat.message.media:
+            last_msg = "[Attachment/Media File]"
+        archived = bool(getattr(chat, "archived", False) or getattr(chat, "folder_id", 0) == 1)
+        draft = ""
+        try:
+            draft = str(getattr(getattr(chat, "draft", None), "text", "") or "")[:80]
+        except Exception:
+            draft = ""
+        online = False
+        try:
+            online = type(getattr(entity, "status", None)).__name__ == "UserStatusOnline"
+        except Exception:
+            online = False
+        sender = getattr(getattr(chat, "message", None), "sender", None)
+        last_message_sender = ""
+        if sender is not None:
+            last_message_sender = str(getattr(sender, "first_name", "") or getattr(sender, "title", "") or "").strip()
+        return {
+            "id": str(chat.id),
+            "title": title,
+            "username": getattr(entity, "username", None) or "",
+            "type": chat_type,
+            "last_message": last_msg[:80] + "..." if len(last_msg) > 80 else (last_msg or "No messages"),
+            "last_date": int(chat.date.timestamp()) if chat.date else 0,
+            "unread_count": getattr(chat, "unread_count", 0) or 0,
+            "pinned": bool(getattr(chat, "pinned", False)),
+            "muted": bool(getattr(chat, "muted", False)),
+            "archived": archived,
+            "is_saved": is_saved_messages,
+            "is_service": is_telegram_service,
+            "draft": draft,
+            "online": online,
+            "last_message_type": _dialog_last_type(chat),
+            "last_message_sender": last_message_sender,
+        }
+    except Exception:
+        logger.debug("dialog serialize failed", exc_info=True)
+        return None
+
+
 @console_router.get("/api/console/dialogs/{phone}")
 async def api_console_dialogs(
     phone: str,
     limit: int = Query(DEFAULT_PAGE_LIMIT, ge=1, le=MAX_PAGE_LIMIT),
     offset: int = Query(0, ge=0),
+    offset_date: Optional[int] = Query(None),
+    offset_id: int = Query(0, ge=0),
+    offset_peer: Optional[str] = Query(None),
 ):
     operation_id = uuid.uuid4().hex
     start = time.time()
@@ -1020,24 +1208,48 @@ async def api_console_dialogs(
         _audit_log("/api/console/dialogs", operation_id, "get_dialogs", phone, "error_db_uninitialized", time.time() - start)
         raise HTTPException(status_code=503, detail="Database uninitialized")
     clean_phone = validate_phone(phone)
-    
+    if offset == 0 and not offset_date and not offset_peer:
+        cached = _dialogs_page_cache.get(clean_phone)
+        if cached and time.time() - cached[0] < 3:
+            return cached[1]
+
     try:
         async with managed_web_session(clean_phone) as (client, _):
             me = await client.get_me()
             my_id = me.id if me else 0
             collected = []
-            fetch_limit = min(max(limit + offset, 1), MAX_PAGE_LIMIT)
-            for folder in (0, 1):
+            cursor_mode = bool(offset_date or offset_peer)
+            if cursor_mode:
+                peer = None
+                if offset_peer:
+                    try:
+                        peer = await resolve_peer(client, offset_peer)
+                    except Exception:
+                        peer = None
+                dt = datetime.datetime.fromtimestamp(int(offset_date), tz=datetime.timezone.utc) if offset_date else None
                 try:
-                    collected.extend(await client.get_dialogs(limit=fetch_limit, folder=folder))
+                    collected = list(await client.get_dialogs(
+                        limit=limit,
+                        offset_date=dt,
+                        offset_id=offset_id or 0,
+                        offset_peer=peer,
+                    ))
                 except Exception:
-                    logger.debug("get_dialogs folder=%s failed phone=%s", folder, clean_phone, exc_info=True)
-            if not collected:
-                try:
-                    collected = list(await client.get_dialogs(limit=fetch_limit))
-                except Exception:
-                    logger.exception("get_dialogs failed phone=%s", clean_phone)
+                    logger.exception("get_dialogs cursor failed phone=%s", clean_phone)
                     collected = []
+            else:
+                fetch_limit = min(max(limit + offset, 1), MAX_PAGE_LIMIT)
+                for folder in (0, 1):
+                    try:
+                        collected.extend(await client.get_dialogs(limit=fetch_limit, folder=folder))
+                    except Exception:
+                        logger.debug("get_dialogs folder=%s failed phone=%s", folder, clean_phone, exc_info=True)
+                if not collected:
+                    try:
+                        collected = list(await client.get_dialogs(limit=fetch_limit))
+                    except Exception:
+                        logger.exception("get_dialogs failed phone=%s", clean_phone)
+                        collected = []
         seen = set()
         dialogs = []
         for chat in collected:
@@ -1046,59 +1258,32 @@ async def api_console_dialogs(
                 continue
             seen.add(cid)
             dialogs.append(chat)
+        slice_rows = dialogs if cursor_mode else dialogs[offset:offset + limit]
         dialogs_payload = []
-        
-        for chat in dialogs[offset:offset + limit]:
-            try:
-                title = chat.name or "Private Chat Space"
-                last_msg = str(chat.message.message or "").strip() if chat.message else ""
-                
-                chat_type = "private"
-                entity = getattr(chat, "entity", None)
-                if chat.is_group:
-                    chat_type = "group"
-                elif chat.is_channel:
-                    chat_type = "channel"
-                elif getattr(entity, "bot", False):
-                    chat_type = "bot"
-                
-                is_saved_messages = False
-                is_telegram_service = False
-                
-                if chat.id == my_id:
-                    title = "Saved Messages"
-                    chat_type = "saved"
-                    is_saved_messages = True
-                elif chat.id == 777000:
-                    title = "Telegram"
-                    chat_type = "service"
-                    is_telegram_service = True
-                    
-                if not last_msg and chat.message and chat.message.media:
-                    last_msg = "[Attachment/Media File]"
-
-                archived = bool(getattr(chat, "archived", False) or getattr(chat, "folder_id", 0) == 1)
-                    
-                dialogs_payload.append({
-                    "id": str(chat.id),
-                    "title": title,
-                    "username": getattr(entity, "username", None) or "",
-                    "type": chat_type,
-                    "last_message": last_msg[:80] + "..." if len(last_msg) > 80 else (last_msg or "No messages"),
-                    "last_date": int(chat.date.timestamp()) if chat.date else 0,
-                    "unread_count": getattr(chat, "unread_count", 0) or 0,
-                    "pinned": bool(getattr(chat, "pinned", False)),
-                    "muted": bool(getattr(chat, "muted", False)),
-                    "archived": archived,
-                    "is_saved": is_saved_messages,
-                    "is_service": is_telegram_service
-                })
-            except Exception:
-                logger.debug("dialog serialize failed phone=%s", clean_phone, exc_info=True)
+        for chat in slice_rows:
+            row = _dialog_row(chat, my_id)
+            if row:
+                dialogs_payload.append(row)
+        has_more = len(slice_rows) >= limit
+        payload = {
+            "status": "success",
+            "phone": clean_phone,
+            "dialogs": dialogs_payload,
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "next_offset_date": dialogs_payload[-1]["last_date"] if dialogs_payload else 0,
+            "next_offset_id": 0,
+            "next_offset_peer": dialogs_payload[-1]["id"] if dialogs_payload else "",
+        }
         _audit_log("/api/console/dialogs", operation_id, "get_dialogs", clean_phone, "success", time.time() - start)
-        return {"status": "success", "phone": clean_phone, "dialogs": dialogs_payload, "limit": limit, "offset": offset}
+        if offset == 0 and not offset_date and not offset_peer:
+            _dialogs_page_cache[clean_phone] = (time.time(), payload)
+        return payload
     except HTTPException:
         raise
+    except FloodWaitError as e:
+        return _flood_response(e)
     except PermissionError as e:
         _audit_log("/api/console/dialogs", operation_id, "get_dialogs", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
         raise HTTPException(status_code=409, detail=str(e))
@@ -1268,6 +1453,85 @@ async def _preview_data_url(client, msg):
         return None
 
 
+def _serialize_entities(msg) -> list:
+    out = []
+    text = str(getattr(msg, "message", "") or "")
+    for ent in getattr(msg, "entities", None) or []:
+        start = int(getattr(ent, "offset", 0) or 0)
+        length = int(getattr(ent, "length", 0) or 0)
+        out.append({
+            "type": type(ent).__name__,
+            "offset": start,
+            "length": length,
+            "url": getattr(ent, "url", None),
+            "user_id": getattr(ent, "user_id", None),
+            "text": text[start:start + length],
+        })
+    return out
+
+
+def _serialize_reactions(msg) -> list:
+    results = getattr(getattr(msg, "reactions", None), "results", None) or []
+    out = []
+    for item in results:
+        reaction = getattr(item, "reaction", None)
+        emoji = getattr(reaction, "emoticon", None) or str(reaction or "")
+        chosen = bool(getattr(item, "chosen", False) or getattr(item, "chosen_order", None) is not None)
+        out.append({"emoji": emoji, "count": int(getattr(item, "count", 0) or 0), "chosen": chosen})
+    return out
+
+
+def _serialize_poll(msg) -> Optional[dict]:
+    media = getattr(msg, "media", None)
+    poll = getattr(media, "poll", None) if media is not None else None
+    if poll is None:
+        poll = getattr(msg, "poll", None)
+        poll = getattr(poll, "poll", poll) if poll is not None else None
+    if poll is None:
+        return None
+    results = getattr(media, "results", None) or getattr(getattr(msg, "poll", None), "results", None)
+    votes = list(getattr(results, "results", None) or [])
+    options = []
+    answers = list(getattr(poll, "answers", None) or [])
+    for idx, answer in enumerate(answers):
+        vote = votes[idx] if idx < len(votes) else None
+        options.append({
+            "text": str(getattr(answer, "text", "") or ""),
+            "voters": int(getattr(vote, "voters", 0) or 0) if vote is not None else 0,
+            "chosen": bool(getattr(vote, "chosen", False)) if vote is not None else False,
+        })
+    return {
+        "question": str(getattr(poll, "question", "") or ""),
+        "closed": bool(getattr(poll, "closed", False)),
+        "total": int(getattr(results, "total_voters", 0) or 0) if results is not None else 0,
+        "options": options,
+    }
+
+
+def _serialize_webpage(msg) -> Optional[dict]:
+    page = getattr(getattr(msg, "media", None), "webpage", None)
+    if page is None:
+        return None
+    return {
+        "url": getattr(page, "url", None),
+        "title": getattr(page, "title", None),
+        "description": getattr(page, "description", None),
+        "site_name": getattr(page, "site_name", None),
+    }
+
+
+def _stripped_thumb_b64(media) -> Optional[str]:
+    sizes = list(getattr(getattr(media, "photo", None), "sizes", None) or getattr(getattr(media, "document", None), "thumbs", None) or [])
+    for size in sizes:
+        if type(size).__name__ != "PhotoStrippedSize":
+            continue
+        raw = getattr(size, "bytes", None) or b""
+        if not raw:
+            continue
+        return f"data:image/jpeg;base64,{base64.b64encode(bytes(raw)[:2048]).decode('utf-8')}"
+    return None
+
+
 @console_router.get("/api/console/messages/{phone}/{chat_id}")
 @console_router.get("/api/console/chat-history/{phone}/{chat_id}")
 async def api_console_messages(
@@ -1275,6 +1539,9 @@ async def api_console_messages(
     chat_id: str,
     limit: int = Query(30, ge=1, le=40),
     offset_id: int = Query(0, ge=0),
+    min_id: int = Query(0, ge=0),
+    around: int = Query(0, ge=0),
+    search: Optional[str] = Query(None),
 ):
     operation_id = uuid.uuid4().hex
     start = time.time()
@@ -1288,14 +1555,25 @@ async def api_console_messages(
     try:
         async with managed_web_session(clean_phone) as (client, _):
             resolved_peer = await resolve_peer(client, chat_id)
-            messages = await client.get_messages(resolved_peer, limit=limit, offset_id=offset_id)
+            fetch_kwargs = {"limit": limit}
+            if around:
+                fetch_kwargs["offset_id"] = around
+                fetch_kwargs["add_offset"] = -max(limit // 2, 1)
+            elif offset_id:
+                fetch_kwargs["offset_id"] = offset_id
+            if min_id:
+                fetch_kwargs["min_id"] = min_id
+            if search:
+                fetch_kwargs["search"] = search
+            messages = await client.get_messages(resolved_peer, **fetch_kwargs)
             messages_payload = []
             preview_slots = []
             stop_previews = False
 
             for msg in reversed(messages):
                 markup_kind, button_rows = _message_buttons(msg)
-                if not msg.message and not msg.media and not button_rows:
+                service = isinstance(msg, MessageService) or type(msg).__name__ == "MessageService"
+                if not msg.message and not msg.media and not button_rows and not service:
                     continue
                 text = str(msg.message or "").strip()
                 # Convert Telethon UTC msg.date to IST
@@ -1303,6 +1581,9 @@ async def api_console_messages(
                 time_node = ist_date.strftime("%H:%M")
                 media_type = "text"
                 media_data = None
+                is_round = False
+                is_gif = False
+                is_sticker = False
 
                 if msg.media:
                     # --- PHOTO ---
@@ -1329,8 +1610,31 @@ async def api_console_messages(
                             elif isinstance(attr, DocumentAttributeVideo):
                                 is_video = True
                                 duration = attr.duration
+                                is_round = bool(getattr(attr, "round_message", False))
+                            elif isinstance(attr, DocumentAttributeAnimated):
+                                is_gif = True
+                            elif isinstance(attr, DocumentAttributeSticker):
+                                is_sticker = True
 
-                        if is_voice:
+                        if is_sticker:
+                            media_type = "sticker"
+                            media_data = {
+                                "type": "sticker",
+                                "filename": file_name,
+                                "size": f"{size // 1024} KB",
+                                "url": None,
+                                "preview": True,
+                            }
+                        elif is_gif:
+                            media_type = "gif"
+                            media_data = {
+                                "type": "gif",
+                                "filename": file_name,
+                                "size": f"{size // 1024} KB",
+                                "url": None,
+                                "preview": True,
+                            }
+                        elif is_voice:
                             media_type = "audio"
                             media_data = {
                                 "type": "audio",
@@ -1339,6 +1643,7 @@ async def api_console_messages(
                                 "duration": duration,
                                 "url": None,
                                 "preview": True,
+                                "voice": True,
                             }
                         elif is_video:
                             media_type = "video"
@@ -1349,6 +1654,7 @@ async def api_console_messages(
                                 "duration": duration,
                                 "url": None,
                                 "preview": True,
+                                "round": is_round,
                             }
                         else:
                             media_type = "file"
@@ -1375,9 +1681,20 @@ async def api_console_messages(
                         media_type = "document"
                         media_data = {"type": "document", "url": None}
 
+                if media_data is not None:
+                    media_data["stream_url"] = f"/api/console/media/{clean_phone}/{chat_id}/{msg.id}"
+                    media_data["stripped_thumb"] = _stripped_thumb_b64(msg.media)
+
                 sender_name = "User"
                 if msg.sender:
                     sender_name = getattr(msg.sender, 'first_name', '') or getattr(msg.sender, 'title', 'User')
+
+                fwd = getattr(msg, "fwd_from", None)
+                forward_from = None
+                if fwd is not None:
+                    forward_from = getattr(fwd, "from_name", None) or str(getattr(fwd, "from_id", "") or "") or "Forwarded"
+                reply_header = getattr(msg, "reply_to", None)
+                reply_to_id = getattr(msg, "reply_to_msg_id", None) or getattr(reply_header, "reply_to_msg_id", None)
 
                 messages_payload.append({
                     "id": msg.id,
@@ -1392,8 +1709,20 @@ async def api_console_messages(
                     "buttons": button_rows,
                     "markup": markup_kind,
                     "links": _message_links(msg),
+                    "entities": _serialize_entities(msg),
+                    "reactions": _serialize_reactions(msg),
+                    "poll": _serialize_poll(msg),
+                    "webpage": _serialize_webpage(msg),
+                    "edit_date": int(msg.edit_date.timestamp()) if getattr(msg, "edit_date", None) else 0,
+                    "edited": bool(getattr(msg, "edit_date", None)),
+                    "views": int(getattr(msg, "views", 0) or 0),
+                    "forward_from": forward_from,
+                    "reply_to_msg_id": reply_to_id,
+                    "reply_to_sender": sender_name.strip() if reply_to_id else "",
+                    "reply_to_text": "",
+                    "service": service,
                 })
-                if media_data and media_data.get("preview") and media_type in ("photo", "video", "file"):
+                if media_data and media_data.get("preview") and media_type in ("photo", "video", "file", "gif", "sticker"):
                     preview_slots.append((len(messages_payload) - 1, msg))
                 if "verify you are a human" in text.lower():
                     button_types = [
@@ -1440,6 +1769,8 @@ async def api_console_messages(
 
     except HTTPException:
         raise
+    except FloodWaitError as e:
+        return _flood_response(e)
     except PermissionError as e:
         _audit_log("/api/console/messages", operation_id, "get_messages", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
         raise HTTPException(status_code=409, detail=str(e))
@@ -2990,6 +3321,443 @@ async def api_console_bulk_comment(req: BulkCommentRequest):
                 chat_entity = await client.get_entity(chat_entity)
             await client.send_message(chat_entity, req.text, reply_to=message_id)
     return await _bulk_execute(req, op, "Bulk comment finished")
+
+
+def _media_cache_path(key: str) -> Path:
+    safe = re.sub(r"[^a-zA-Z0-9._-]+", "_", key)[:180]
+    return _MEDIA_DIR / safe
+
+
+def _media_mem_get(key: str):
+    item = _media_mem.get(key)
+    if not item:
+        return None
+    _media_mem.move_to_end(key)
+    return item
+
+
+def _media_mem_put(key: str, payload: tuple):
+    _media_mem[key] = payload
+    _media_mem.move_to_end(key)
+    while len(_media_mem) > _MEDIA_MEM_MAX:
+        _media_mem.popitem(last=False)
+
+
+def _purge_media_disk():
+    try:
+        if not _MEDIA_DIR.exists():
+            return
+        now = time.time()
+        for path in _MEDIA_DIR.iterdir():
+            try:
+                if now - path.stat().st_mtime > _MEDIA_TTL:
+                    path.unlink(missing_ok=True)
+            except Exception:
+                continue
+    except Exception:
+        logger.debug("media disk purge skipped", exc_info=True)
+
+
+def _parse_byte_range(header: Optional[str], size: int):
+    if not header or not header.startswith("bytes=") or size <= 0:
+        return None
+    spec = header[6:].split(",")[0].strip()
+    start_s, _, end_s = spec.partition("-")
+    try:
+        if start_s == "":
+            length = int(end_s or 0)
+            start = max(size - length, 0)
+            end = size - 1
+        else:
+            start = int(start_s)
+            end = int(end_s) if end_s else min(start + 512 * 1024 - 1, size - 1)
+    except ValueError:
+        return None
+    if start < 0 or start >= size or end < start:
+        return None
+    return start, min(end, size - 1)
+
+
+@console_router.get("/api/console/config")
+async def api_console_config():
+    return {
+        "status": "success",
+        "history_slice": 40,
+        "dialog_limit": 100,
+        "sse_chat_seconds": 2,
+        "sse_dialog_seconds": 15,
+        "web_hold_max": WEB_HOLD_MAX,
+        "web_hold_idle": WEB_HOLD_IDLE_SECONDS,
+    }
+
+
+@console_router.post("/api/console/warm/{phone}")
+async def api_console_warm(phone: str):
+    clean_phone = validate_phone(phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            await client.get_me()
+        return {"status": "success", "phone": clean_phone}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+
+@console_router.get("/api/console/media/{phone}/{chat_id}/{msg_id}")
+async def api_console_media(
+    request: Request,
+    phone: str,
+    chat_id: str,
+    msg_id: int,
+    size: str = Query("thumb"),
+):
+    global _media_flood_until
+    clean_phone = validate_phone(phone)
+    chat_id = validate_chat_id(chat_id)
+    kind = "full" if str(size).lower() == "full" else "thumb"
+    cache_key = f"{clean_phone}_{chat_id}_{int(msg_id)}_{kind}"
+    etag = hashlib.md5(cache_key.encode("utf-8")).hexdigest()
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "public, max-age=604800, immutable"})
+    cached = _media_mem_get(cache_key)
+    disk = _media_cache_path(cache_key)
+    body = None
+    mime = "image/jpeg"
+    if cached:
+        body, mime = cached
+    elif disk.exists() and time.time() - disk.stat().st_mtime < _MEDIA_TTL:
+        body = disk.read_bytes()
+        mime = "video/mp4" if kind == "full" else "image/jpeg"
+        _media_mem_put(cache_key, (body, mime))
+    if body is None:
+        if time.time() < _media_flood_until:
+            retry = int(_media_flood_until - time.time()) + 1
+            return JSONResponse(
+                status_code=429,
+                content={"status": "error", "reason": f"Flood wait {retry}s", "retry_after": retry},
+                headers={"Retry-After": str(retry)},
+            )
+        try:
+            async with _media_sem:
+                async with managed_web_session(clean_phone) as (client, _):
+                    peer = await resolve_peer(client, chat_id)
+                    msg = await client.get_messages(peer, ids=int(msg_id))
+                    if not msg or not getattr(msg, "media", None):
+                        raise HTTPException(status_code=404, detail="Media not found")
+                    buf = io.BytesIO()
+                    if kind == "thumb":
+                        thumb = _preview_thumb(msg.media)
+                        await client.download_media(msg, file=buf, thumb=thumb)
+                    else:
+                        await client.download_media(msg, file=buf)
+                    body = buf.getvalue()
+                    doc = getattr(getattr(msg, "media", None), "document", None)
+                    mime = str(getattr(doc, "mime_type", "") or "") or ("image/jpeg" if kind == "thumb" else "application/octet-stream")
+                    if isinstance(getattr(msg, "media", None), MessageMediaPhoto):
+                        mime = "image/jpeg"
+        except HTTPException:
+            raise
+        except FloodWaitError as e:
+            _media_flood_until = time.time() + int(getattr(e, "seconds", 1) or 1)
+            return _flood_response(e)
+        except PermissionError as e:
+            raise HTTPException(status_code=409, detail=str(e))
+        except Exception:
+            logger.debug("media download failed phone=%s msg=%s", clean_phone, msg_id, exc_info=True)
+            raise HTTPException(status_code=404, detail="Media not found")
+        if not body:
+            raise HTTPException(status_code=404, detail="Media not found")
+        _MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+        try:
+            disk.write_bytes(body)
+        except Exception:
+            logger.debug("media disk write skipped", exc_info=True)
+        _media_mem_put(cache_key, (body, mime))
+        _purge_media_disk()
+    headers = {
+        "ETag": etag,
+        "Cache-Control": "public, max-age=604800, immutable",
+        "Accept-Ranges": "bytes",
+        "Content-Type": mime,
+    }
+    rng = _parse_byte_range(request.headers.get("range"), len(body))
+    if rng:
+        start, end = rng
+        chunk = body[start:end + 1]
+        headers["Content-Range"] = f"bytes {start}-{end}/{len(body)}"
+        headers["Content-Length"] = str(len(chunk))
+        return Response(content=chunk, status_code=206, headers=headers, media_type=mime)
+    headers["Content-Length"] = str(len(body))
+    return Response(content=body, status_code=200, headers=headers, media_type=mime)
+
+
+@console_router.post("/api/console/read")
+async def api_console_read(req: ReadChatRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            await client.send_read_acknowledge(peer, max_id=req.max_id or None)
+        return {"status": "success"}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/typing")
+async def api_console_typing(req: TypingRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            await client(SetTypingRequest(peer=peer, action=SendMessageTypingAction()))
+        return {"status": "success"}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/react")
+async def api_console_react_message(req: ReactMessageRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            await client(SendReactionRequest(peer=peer, msg_id=req.msg_id, reaction=[ReactionEmoji(emoticon=req.reaction)]))
+        return {"status": "success", "message": f"Reaction {req.reaction} applied"}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/mute")
+async def api_console_mute(req: MuteChatRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            until = 2 ** 31 - 1 if req.mute else 0
+            await client(UpdateNotifySettingsRequest(
+                peer=InputNotifyPeer(peer=peer),
+                settings=InputPeerNotifySettings(mute_until=until),
+            ))
+        return {"status": "success", "muted": req.mute}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/pin-message")
+async def api_console_pin_message(req: PinMessageRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            await client(UpdatePinnedMessageRequest(peer=peer, id=req.msg_id, unpin=not req.pin))
+        return {"status": "success", "pinned": req.pin}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/poll-vote-message")
+async def api_console_poll_vote_message(req: PollVoteMessageRequest):
+    clean_phone = validate_phone(req.phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, req.chat_id)
+            message = await client.get_messages(peer, ids=req.msg_id)
+            poll = getattr(message, "poll", None) if message else None
+            inner = getattr(poll, "poll", None) if poll is not None else None
+            answers = list(getattr(inner, "answers", None) or [])
+            option_index = req.option - 1
+            if not answers or option_index < 0 or option_index >= len(answers):
+                raise HTTPException(status_code=400, detail="Invalid poll option")
+            await client(SendVoteRequest(peer=peer, msg_id=req.msg_id, options=[answers[option_index].option]))
+        return {"status": "success", "message": f"Voted for option {req.option}"}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/upload")
+async def api_console_upload(
+    phone: str = Form(...),
+    chat_id: str = Form(...),
+    caption: str = Form(""),
+    file: UploadFile = File(...),
+):
+    clean_phone = validate_phone(phone)
+    chat_id = validate_chat_id(chat_id)
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Empty file")
+    if len(data) > 32 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File too large")
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            peer = await resolve_peer(client, chat_id)
+            uploaded = await client.upload_file(data, file_name=file.filename or "upload.bin")
+            sent = await client.send_file(peer, uploaded, caption=(caption or "")[:1024])
+        return {"status": "success", "id": getattr(sent, "id", None)}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.get("/api/console/sessions/{phone}")
+async def api_console_sessions(phone: str):
+    clean_phone = validate_phone(phone)
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            result = await client(GetAuthorizationsRequest())
+        rows = []
+        for item in getattr(result, "authorizations", None) or []:
+            rows.append({
+                "hash": str(getattr(item, "hash", "")),
+                "device": getattr(item, "device_model", "") or "",
+                "platform": getattr(item, "platform", "") or "",
+                "app": getattr(item, "app_name", "") or "",
+                "ip": getattr(item, "ip", "") or "",
+                "country": getattr(item, "country", "") or "",
+                "current": bool(getattr(item, "current", False)),
+                "date_active": int(getattr(item, "date_active", 0) or 0),
+            })
+        return {"status": "success", "sessions": rows}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.get("/api/console/events/{phone}")
+async def api_console_events(
+    phone: str,
+    chat_id: Optional[str] = Query(None),
+    min_id: int = Query(0, ge=0),
+):
+    clean_phone = validate_phone(phone)
+    watch = validate_chat_id(chat_id) if chat_id else ""
+
+    async def _stream():
+        last_min = int(min_id or 0)
+        last_dialogs = 0.0
+        try:
+            while True:
+                now = time.time()
+                payload = {"status": "ok", "phone": clean_phone, "messages": [], "dialogs": []}
+                try:
+                    async with managed_web_session(clean_phone) as (client, _):
+                        if watch:
+                            kwargs = {"limit": 20}
+                            if last_min:
+                                kwargs["min_id"] = last_min
+                            fresh = await client.get_messages(await resolve_peer(client, watch), **kwargs)
+                            batch = []
+                            for msg in reversed(list(fresh or [])):
+                                mid = int(getattr(msg, "id", 0) or 0)
+                                if last_min and mid <= last_min:
+                                    continue
+                                batch.append({
+                                    "id": mid,
+                                    "text": str(getattr(msg, "message", "") or ""),
+                                    "date": int(msg.date.timestamp()) if getattr(msg, "date", None) else 0,
+                                    "outgoing": bool(getattr(msg, "out", False)),
+                                    "sender_name": str(getattr(getattr(msg, "sender", None), "first_name", "") or getattr(getattr(msg, "sender", None), "title", "") or "User"),
+                                })
+                                if mid > last_min:
+                                    last_min = mid
+                            payload["messages"] = batch
+                            if batch:
+                                yield f"event: message.new\ndata: {json.dumps(payload)}\n\n"
+                        if now - last_dialogs >= 14:
+                            last_dialogs = now
+                            dialogs = []
+                            try:
+                                for chat in await client.get_dialogs(limit=40):
+                                    dialogs.append({
+                                        "id": str(getattr(chat, "id", "")),
+                                        "unread_count": getattr(chat, "unread_count", 0) or 0,
+                                        "last_message": str(getattr(getattr(chat, "message", None), "message", "") or "")[:80],
+                                        "last_date": int(chat.date.timestamp()) if getattr(chat, "date", None) else 0,
+                                        "title": chat.name or "",
+                                    })
+                            except Exception:
+                                dialogs = []
+                            payload["dialogs"] = dialogs
+                            yield f"event: dialogs.partial\ndata: {json.dumps(payload)}\n\n"
+                        if not payload["messages"] and now - last_dialogs < 14:
+                            yield "event: ping\ndata: {}\n\n"
+                except HTTPException as exc:
+                    if exc.status_code == 409:
+                        yield f"event: busy\ndata: {json.dumps({'reason': str(exc.detail)})}\n\n"
+                    elif exc.status_code == 429:
+                        yield f"event: flood\ndata: {json.dumps({'reason': str(exc.detail)})}\n\n"
+                    else:
+                        yield f"event: broken\ndata: {json.dumps({'reason': str(exc.detail)})}\n\n"
+                except FloodWaitError as e:
+                    yield f"event: flood\ndata: {json.dumps({'retry_after': int(getattr(e, 'seconds', 1) or 1)})}\n\n"
+                    await asyncio.sleep(int(getattr(e, "seconds", 1) or 1))
+                    continue
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    yield f"event: broken\ndata: {json.dumps({'reason': type(exc).__name__})}\n\n"
+                await asyncio.sleep(2)
+        except asyncio.CancelledError:
+            return
+
+    return StreamingResponse(
+        _stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 from web_panel_ops import register_panel_routes

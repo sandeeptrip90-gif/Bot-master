@@ -95,10 +95,20 @@ from scraper import MemberScraper
 from videochat import CloudVoiceChatEngine
 from adder import EnterpriseMemberAdder, AdderState, status_updater_loop, generate_status_ui
 from dmsender import setup_dmsender_handlers
+from starlette.middleware.gzip import GZipMiddleware
 from web_console import (
     console_router, init_console_db, setup_console_routes,
     init_console_session_manager, shutdown_background_tasks, verify_api_token,
+    SecurityHeadersMiddleware,
 )
+
+
+class SkipSseGZipMiddleware(GZipMiddleware):
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and "/events/" in str(scope.get("path") or ""):
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger("MasterSuiteBot")
@@ -4198,6 +4208,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Enterprise Telegram Suite API", lifespan=lifespan)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(SkipSseGZipMiddleware, minimum_size=860)
 app.include_router(console_router, prefix="/console")
 # The dashboard frontend calls /api/console/...; keep /console/api/console/... for existing tests.
 app.include_router(console_router, include_in_schema=False)

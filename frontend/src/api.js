@@ -1,6 +1,6 @@
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function readToken() {
+export function readToken() {
   const params = new URLSearchParams(window.location.search);
   const fromQuery = params.get("token");
   if (fromQuery) {
@@ -36,14 +36,48 @@ function reasonFrom(data, res) {
   return res.statusText || "Request failed";
 }
 
-async function request(endpoint, options = {}, retries = 1) {
+const chatControllers = new Map();
+
+export function abortChatRequests(chatKey) {
+  const key = String(chatKey || "");
+  const ctl = chatControllers.get(key);
+  if (ctl) {
+    ctl.abort();
+    chatControllers.delete(key);
+  }
+}
+
+function controllerFor(chatKey) {
+  const key = String(chatKey || "");
+  let ctl = chatControllers.get(key);
+  if (!ctl || ctl.signal.aborted) {
+    ctl = new AbortController();
+    chatControllers.set(key, ctl);
+  }
+  return ctl;
+}
+
+function retryAfterSeconds(res, data) {
+  const header = Number(res.headers.get("Retry-After") || 0);
+  if (Number.isFinite(header) && header > 0) return header;
+  if (Number.isFinite(Number(data?.retry_after))) return Number(data.retry_after);
+  const detail = data?.detail;
+  if (detail && typeof detail === "object" && Number.isFinite(Number(detail.retry_after))) return Number(detail.retry_after);
+  return 0;
+}
+
+async function request(endpoint, options = {}, retries = 2) {
   const token = readToken();
-  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
+  const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const { chatKey, ...rest } = options;
+  const headers = { ...((rest.body && !isForm) ? { "Content-Type": "application/json" } : {}), ...(rest.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
+  const signal = rest.signal || (chatKey ? controllerFor(chatKey).signal : undefined);
   let res;
   try {
-    res = await fetch(endpoint, { ...options, headers });
-  } catch {
+    res = await fetch(endpoint, { ...rest, headers, signal });
+  } catch (err) {
+    if (err?.name === "AbortError") return { status: "error", reason: "cancelled", http_status: 0 };
     return { status: "error", reason: "Cannot reach the server. Start the bot, then open /dashboard/." };
   }
   let data = {};
@@ -57,8 +91,22 @@ async function request(endpoint, options = {}, retries = 1) {
     return request(endpoint, options, retries - 1);
   }
   if (res.status === 409 && retries > 0) {
-    await sleep(700);
-    return request(endpoint, options, 0);
+    await sleep(Math.min(700 * (3 - retries), 4000) || 700);
+    return request(endpoint, options, retries - 1);
+  }
+  if (res.status === 429) {
+    const wait = retryAfterSeconds(res, data);
+    if (retries > 0 && wait > 0 && wait <= 8) {
+      await sleep(wait * 1000);
+      return request(endpoint, options, retries - 1);
+    }
+    return {
+      ...data,
+      status: "error",
+      http_status: 429,
+      retry_after: wait,
+      reason: reasonFrom(data, res) || `Flood wait ${wait}s`,
+    };
   }
   if (!res.ok) {
     return {
@@ -115,9 +163,22 @@ export const api = {
   getAccounts: () => request("/api/console/accounts?limit=500"),
   getProfile: (phone) => serialize(phone, () => request(`/api/console/profile/${phone}`)),
   getContacts: (phone) => serialize(phone, () => request(`/api/console/contacts/${phone}?limit=200`)),
-  getDialogs: (phone) => serialize(phone, () => request(`/api/console/dialogs/${phone}?limit=120`)),
-  getChatHistory: (phone, chatId, { limit = 30, offsetId = 0 } = {}) =>
-    serialize(phone, () => request(`/api/console/chat-history/${phone}/${chatId}?limit=${limit}&offset_id=${offsetId}`)),
+  getDialogs: (phone, extra = {}) => {
+    const params = new URLSearchParams();
+    params.set("limit", String(extra.limit ?? 100));
+    if (extra.offset) params.set("offset", String(extra.offset));
+    if (extra.offsetDate) params.set("offset_date", String(extra.offsetDate));
+    if (extra.offsetId) params.set("offset_id", String(extra.offsetId));
+    if (extra.offsetPeer) params.set("offset_peer", String(extra.offsetPeer));
+    return serialize(phone, () => request(`/api/console/dialogs/${phone}?${params}`));
+  },
+  getChatHistory: (phone, chatId, { limit = 30, offsetId = 0, minId = 0, around = 0, search = "" } = {}) => {
+    const params = new URLSearchParams({ limit: String(limit), offset_id: String(offsetId || 0) });
+    if (minId) params.set("min_id", String(minId));
+    if (around) params.set("around", String(around));
+    if (search) params.set("search", search);
+    return serialize(phone, () => request(`/api/console/chat-history/${phone}/${chatId}?${params}`, { chatKey: `${phone}:${chatId}` }));
+  },
   getChatInfo: (phone, chatId) => serialize(phone, () => request(`/api/console/chat-info/${phone}/${chatId}`)),
   getChatMembers: (phone, chatId, { limit = 100, offset = 0 } = {}) =>
     serialize(phone, () => request(`/api/console/chat-members/${phone}/${chatId}?limit=${limit}&offset=${offset}`)),
@@ -193,6 +254,44 @@ export const api = {
   getAnalytics: (phone) => request(`/api/console/analytics/${phone}`),
   getSessionHealth: (phone) => request(`/api/console/health/${phone}`),
   ping: (phone) => request(`/api/console/ping/${phone}`, {}, 0),
+  getConfig: () => request("/api/console/config"),
+  warmPhone: (phone) => serialize(phone, () => request(`/api/console/warm/${phone}`, { method: "POST" })),
+  markRead: (phone, chatId, maxId = 0) =>
+    serialize(phone, () => request("/api/console/read", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), max_id: parseInt(maxId, 10) || 0 }) })),
+  setTyping: (phone, chatId) =>
+    serialize(phone, () => request("/api/console/typing", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId) }) })),
+  reactMessage: (phone, chatId, msgId, reaction = "👍") =>
+    serialize(phone, () => request("/api/console/react", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), reaction }) })),
+  muteChat: (phone, chatId, mute = true) =>
+    serialize(phone, () => request("/api/console/mute", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), mute: Boolean(mute) }) })),
+  pinMessage: (phone, chatId, msgId, pin = true) =>
+    serialize(phone, () => request("/api/console/pin-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), pin: Boolean(pin) }) })),
+  pollVoteMessage: (phone, chatId, msgId, option = 1) =>
+    serialize(phone, () => request("/api/console/poll-vote-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), option: parseInt(option, 10) || 1 }) })),
+  getSessions: (phone) => serialize(phone, () => request(`/api/console/sessions/${phone}`)),
+  uploadFile: (phone, chatId, file, caption = "") =>
+    serialize(phone, () => {
+      const body = new FormData();
+      body.append("phone", phone);
+      body.append("chat_id", String(chatId));
+      body.append("caption", caption || "");
+      body.append("file", file);
+      return request("/api/console/upload", { method: "POST", body });
+    }),
+  eventsUrl: (phone, { chatId = "", minId = 0 } = {}) => {
+    const token = readToken();
+    const params = new URLSearchParams();
+    if (chatId) params.set("chat_id", String(chatId));
+    if (minId) params.set("min_id", String(minId));
+    if (token) params.set("token", token);
+    return `/api/console/events/${phone}?${params}`;
+  },
+  mediaUrl: (phone, chatId, msgId, size = "thumb") => {
+    const token = readToken();
+    const params = new URLSearchParams({ size: size === "full" ? "full" : "thumb" });
+    if (token) params.set("token", token);
+    return `/api/console/media/${phone}/${chatId}/${msgId}?${params}`;
+  },
 
   // Telegram-Panel feature endpoints
   toggleAccount: (phone, enabled) =>
@@ -314,7 +413,8 @@ export function formatTime(timestamp) {
   const d = new Date(timestamp * 1000);
   const now = new Date();
   const days = Math.floor((now - d) / 86400000);
-  if (days === 0) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const hour12 = localStorage.getItem("tg_time_12h") === "1";
+  if (days === 0) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12 });
   if (days === 1) return "Yesterday";
   if (days < 7) return d.toLocaleDateString([], { weekday: "short" });
   return d.toLocaleDateString([], { day: "numeric", month: "short" });
@@ -372,12 +472,18 @@ export function normalizeMessage(msg) {
     reply_to_text: msg.reply_to_text || "",
     forward_from: msg.forward_from || null,
     media: msg.media || null,
-    edited: msg.edited || false,
+    edited: msg.edited || Boolean(msg.edit_date) || false,
     reactions: msg.reactions || [],
     poll: msg.poll || null,
     buttons: Array.isArray(msg.buttons) ? msg.buttons : [],
     markup: msg.markup || "",
     links: Array.isArray(msg.links) ? msg.links : [],
+    entities: Array.isArray(msg.entities) ? msg.entities : [],
+    webpage: msg.webpage || null,
+    views: msg.views || 0,
+    edit_date: msg.edit_date || 0,
+    service: Boolean(msg.service),
+    sender_name: msg.sender_name || "",
   };
 }
 
