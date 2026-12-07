@@ -1,0 +1,961 @@
+{
+  "started": "2026-12-01T04:55:55+00:00",
+  "finished": "2026-12-04T07:01:02+00:00",
+  "mode": "final",
+  "retry_after": "2026-12-01T20:18:24+00:00",
+  "total": 58,
+  "done": 14,
+  "ok": 1,
+  "failed": 57,
+  "skipped": 0,
+  "groups": [
+    {
+      "chat_id": -590595757,
+      "title": "New.Cus group 1",
+      "link": "https://t.me/+b7E3V5jXynk3MGU1",
+      "owner_phone": "918830353523",
+      "owner_name": "Vilas",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 489450 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:49:42+00:00",
+      "me_id": 1289753335
+    },
+    {
+      "chat_id": -5093565201,
+      "title": "K",
+      "link": "https://t.me/+F9p92PdbkUgxNzI1",
+      "owner_phone": "918830353523",
+      "owner_name": "Vilas",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 489442 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:49:50+00:00",
+      "me_id": 1289753335
+    },
+    {
+      "chat_id": -5179302841,
+      "title": "Kkikkm",
+      "link": "https://t.me/+nccuGpP11FczZDJl",
+      "owner_phone": "918830353523",
+      "owner_name": "Vilas",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "already_member",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 489433 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:49:59+00:00",
+      "me_id": 1289753335
+    },
+    {
+      "chat_id": -1003336198453,
+      "title": "𝐂𝐑𝐘𝐏𝐓𝐎 🌎 𝐂𝐔𝐑𝐑𝐄𝐍𝐂𝐘 📑 𝐄𝐗𝐂𝐇𝐀𝐍𝐆𝐄 🥇🥇 𝐂𝐎𝐌𝐏𝐀𝐍𝐘 🌏",
+      "link": "https://t.me/+AksftdOJzR1jODNl",
+      "owner_phone": "917500118993",
+      "owner_name": "MH 14 SAHDEV",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:50:04+00:00",
+      "me_id": 6587509157
+    },
+    {
+      "chat_id": -5224530267,
+      "title": "PI GCV GLOBAL MAHARASHTRA",
+      "link": "https://t.me/+T0BTxC3-toczMDVl",
+      "owner_phone": "917500118993",
+      "owner_name": "MH 14 SAHDEV",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 458081 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:50:14+00:00",
+      "me_id": 6587509157
+    },
+    {
+      "chat_id": -4113814701,
+      "title": "BAREILLY UP GIVENTAKE.WORLD",
+      "link": "https://t.me/+LOG2rAM8kSYzMDVl",
+      "owner_phone": "917500118993",
+      "owner_name": "MH 14 SAHDEV",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 307246 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:09+00:00",
+      "me_id": 6587509157
+    },
+    {
+      "chat_id": -1004399130893,
+      "title": "777AlphaRealmMOBA",
+      "link": "https://t.me/+A4f5B42fb_E1Yzll",
+      "owner_phone": "918052693523",
+      "owner_name": "Gyan vardhan",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:54:47+00:00",
+      "me_id": 5624424992
+    },
+    {
+      "chat_id": -1002582977060,
+      "title": "𝖢𝖱𝖸𝖯𝖳𝖮 𝖶𝖤𝖠𝖫𝖳𝖧 𝖫𝖳𝖣",
+      "link": "https://t.me/+9TJKtsG5jrAyNDUy",
+      "owner_phone": "918329399978",
+      "owner_name": "Nitesh",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:54:53+00:00",
+      "me_id": 5670918363
+    },
+    {
+      "chat_id": -1002182546990,
+      "title": "Crazyy earner",
+      "link": "https://t.me/+5xvEx0ogbu9iODll",
+      "owner_phone": "918329399978",
+      "owner_name": "Nitesh",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:54:58+00:00",
+      "me_id": 5670918363
+    },
+    {
+      "chat_id": -1001194910858,
+      "title": "Alc coin Dubai besh",
+      "link": "https://t.me/tronstromindia",
+      "owner_phone": "918329490849",
+      "owner_name": "Bhagyashali 25 Cr. 2025",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_username",
+        "admin": "full_rights",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 457723 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:55:09+00:00",
+      "me_id": 1364566338
+    },
+    {
+      "chat_id": -1002403501764,
+      "title": "Sushma021 Online Earning 💥💥💥",
+      "link": "https://t.me/onlineworkforparttime",
+      "owner_phone": "917906325431",
+      "owner_name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_username"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:55:16+00:00",
+      "me_id": 6562748713
+    },
+    {
+      "chat_id": -4705862541,
+      "title": "Futuredigiassets.FDA 💥💥💥",
+      "link": null,
+      "owner_phone": "917906325431",
+      "owner_name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "join_failed_skipped:PeerIdInvalidError"
+      },
+      "result": "ChatIdInvalidError: Invalid object ID for a chat. Make sure to pass the right types, for instance making sure that the request is designed for chats (not channels/megagroups) or otherwise look for a different one more su",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:14+00:00",
+      "me_id": 6562748713
+    },
+    {
+      "chat_id": -1004459106974,
+      "title": "Turbo777RaidersLair",
+      "link": "https://t.me/+3wE-8_TryqxlYzc1",
+      "owner_phone": "916268415591",
+      "owner_name": "Pojja Ram Kunjam",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:55:26+00:00",
+      "me_id": 8717244929
+    },
+    {
+      "chat_id": -5197003347,
+      "title": "RINZO PAY EARNING PLATFORM",
+      "link": "https://t.me/+FZ1H5SYPNPU3OTc1",
+      "owner_phone": "917751081299",
+      "owner_name": "Dharanidhar",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 457707 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T12:55:36+00:00",
+      "me_id": 8722067446
+    },
+    {
+      "chat_id": -4528681640,
+      "title": "...",
+      "link": "https://t.me/+4QlLiEpaxYExMzhl",
+      "owner_phone": "917028753987",
+      "owner_name": "Parlour football zindabad",
+      "status": "ok",
+      "step": "done (verified live)",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db",
+        "transfer": "accepted"
+      },
+      "result": "ownership transferred; verified owner creator=False, target creator=True",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T07:01:02+00:00",
+      "me_id": 7109629324
+    },
+    {
+      "chat_id": -1002083172621,
+      "title": "19. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/nggbfbgh",
+      "owner_phone": "918294648706",
+      "owner_name": "Lila",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_username"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:19:47+00:00",
+      "me_id": 6198515445
+    },
+    {
+      "chat_id": -4125932692,
+      "title": "Inspirational Life",
+      "link": null,
+      "owner_phone": "918294648706",
+      "owner_name": "Lila",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "join_failed_skipped:PeerIdInvalidError"
+      },
+      "result": "ChatIdInvalidError: Invalid object ID for a chat. Make sure to pass the right types, for instance making sure that the request is designed for chats (not channels/megagroups) or otherwise look for a different one more su",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:31+00:00",
+      "me_id": 6198515445
+    },
+    {
+      "chat_id": -5041401946,
+      "title": "Free loots",
+      "link": "https://t.me/+097ZcbcHy8FlODdl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 456256 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:19:59+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5087706287,
+      "title": "ANSH payment group 9",
+      "link": "https://t.me/+Q7syhkgjU9A3ZmJl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 456248 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:20:07+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5226416949,
+      "title": "ANSH payment group 12 1141056488",
+      "link": "https://t.me/+KyPpBXlHxYtmMWJl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 456240 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:20:15+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5216632661,
+      "title": "ANSH payment group 10",
+      "link": "https://t.me/+6VenSlqSR0k0NTNl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 456231 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:20:24+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5185534449,
+      "title": "ALL MEMBERS. King pay",
+      "link": "https://t.me/+wG1QpyiRupI4N2Nl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 456224 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:20:31+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5241172115,
+      "title": "ANSH payment group 11",
+      "link": "https://t.me/+kqYp3LT5c6Y3NTFl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 307176 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:39+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5235412362,
+      "title": "ANSH payment group 14",
+      "link": "https://t.me/+VcdFGT35l7k0ZmU1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 455949 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:25:06+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5084782892,
+      "title": "ANSH payment group 2 156589540",
+      "link": "https://t.me/+h2xxPQ1dxr9mNTY1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 455940 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:25:14+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5094956119,
+      "title": "ANSH payment group 3 197353461",
+      "link": "https://t.me/+B9hXXPTTcJ4yODM9",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 455932 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:25:23+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5096274152,
+      "title": "ANSH payment group 4 120172255",
+      "link": "https://t.me/+Im844LD3FxthYjFl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 455923 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:25:32+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5007088403,
+      "title": "ANSH payment group 5",
+      "link": "https://t.me/+zoQzbK4Py1czY2U1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 455916 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:25:38+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -4987690470,
+      "title": "ANSH payment group 6",
+      "link": "https://t.me/+YPqy0T6QAfswMjdl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin"
+      },
+      "result": "PermissionError: [WinError 5] Access is denied: 'D:\\\\Xtra\\\\Bot-master-main\\\\transfer_progress.json.tmp' -> 'D:\\\\Xtra\\\\Bot-master-main\\\\transfer_progress.json'",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:45+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5298032119,
+      "title": "ANSH payment group 7 154299056",
+      "link": "https://t.me/+m7CAR65t7zw3NWQ9",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 307162 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:44:53+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5079673561,
+      "title": "ANSH payment group 8",
+      "link": "https://t.me/+FntURMb_ySo4OWI1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 306648 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:53:26+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -1003929428403,
+      "title": "Donepay 🤑",
+      "link": "https://t.me/indpay70",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok"
+      },
+      "result": "InviteRequestSentError: You have successfully requested to join this chat or channel (caused by JoinChannelRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:53:32+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5035383355,
+      "title": "Noor payment 25 134073273",
+      "link": "https://t.me/+qyd-NAYtCewwNTBl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 306635 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:53:39+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5008676035,
+      "title": "Noor payment group 35 159241387",
+      "link": "https://t.me/+zQVXi4LpPzs3Y2Fl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 306626 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:53:49+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5272356419,
+      "title": "ANSH payment group 13",
+      "link": "https://t.me/+bDFsu2IVC1E5OWFl",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite",
+        "admin": "basic_group_admin",
+        "password": "srp_from_db"
+      },
+      "result": "PasswordTooFreshError: The password was added too recently and 306617 seconds must pass before using the method (caused by EditChatCreatorRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:53:57+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -1003225386860,
+      "title": "Kamai Kendra",
+      "link": "https://t.me/+VKF1PR0QpBJjMTk1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {
+        "contacts": "ok",
+        "join": "joined_via_invite"
+      },
+      "result": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:54:04+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -5055055469,
+      "title": "Kamai Kendra task complete group",
+      "link": "https://t.me/+z_2nbUOjwD42MzE9",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "rate limited",
+      "steps": {},
+      "result": "FloodWait 1197s",
+      "has_2fa_password": true,
+      "updated": "2026-12-04T06:54:10+00:00",
+      "me_id": 6457325134
+    },
+    {
+      "chat_id": -1003765511533,
+      "title": "King pay boOm2",
+      "link": "https://t.me/+KTshtVLOFpBmMGU1",
+      "owner_phone": "918827501419",
+      "owner_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:51:19+00:00"
+    },
+    {
+      "chat_id": -1001577448306,
+      "title": "❤️MATRIMALL OFFICIAL BONUS LINKS ❤️",
+      "link": "https://t.me/+8GC_ASchyMszMjdl",
+      "owner_phone": "919305422838",
+      "owner_name": "Anoop",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:51:28+00:00"
+    },
+    {
+      "chat_id": -4194086678,
+      "title": "SOCIALpe digital carency",
+      "link": "https://t.me/+3zcBOSNJSXI0OTg1",
+      "owner_phone": "919305422838",
+      "owner_name": "Anoop",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:51:38+00:00"
+    },
+    {
+      "chat_id": -545526609,
+      "title": "Forsage busd 🏅🏅",
+      "link": "https://t.me/+HqFTiSWBMeczMDBl",
+      "owner_phone": "919565150782",
+      "owner_name": "Raj",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:51:47+00:00"
+    },
+    {
+      "chat_id": -871249563,
+      "title": "G",
+      "link": "https://t.me/+GNjMDMxNTYw3Njk1",
+      "owner_phone": "919565150782",
+      "owner_name": "Raj",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:51:55+00:00"
+    },
+    {
+      "chat_id": -970457581,
+      "title": "Antofy india",
+      "link": "https://t.me/+fxyEMZI-X8E5ZDU1",
+      "owner_phone": "919587276977",
+      "owner_name": "Aakash",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:04+00:00"
+    },
+    {
+      "chat_id": -4512227481,
+      "title": "Omg omg omg India",
+      "link": "https://t.me/+8z2jNSzYBm9mOTk1",
+      "owner_phone": "919587276977",
+      "owner_name": "Aakash",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:14+00:00"
+    },
+    {
+      "chat_id": -1001408506075,
+      "title": "SMPL",
+      "link": "https://t.me/+QavzXDNW7hM0NTI1",
+      "owner_phone": "919587276977",
+      "owner_name": "Aakash",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:22+00:00"
+    },
+    {
+      "chat_id": -659821693,
+      "title": "AK08031981 New football earning app",
+      "link": null,
+      "owner_phone": "919720900480",
+      "owner_name": "ASHOK",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:32+00:00"
+    },
+    {
+      "chat_id": -662215856,
+      "title": "Bee rich",
+      "link": null,
+      "owner_phone": "919720900480",
+      "owner_name": "ASHOK",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:41+00:00"
+    },
+    {
+      "chat_id": -707703007,
+      "title": "Dream club money earning app",
+      "link": null,
+      "owner_phone": "919720900480",
+      "owner_name": "ASHOK",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:50+00:00"
+    },
+    {
+      "chat_id": -785672001,
+      "title": "Lovebet",
+      "link": null,
+      "owner_phone": "919720900480",
+      "owner_name": "ASHOK",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:52:59+00:00"
+    },
+    {
+      "chat_id": -706567085,
+      "title": "🎱AK08031981 V8 SOCCER⚽️",
+      "link": null,
+      "owner_phone": "919720900480",
+      "owner_name": "ASHOK",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:08+00:00"
+    },
+    {
+      "chat_id": -4541183523,
+      "title": "VIP-3000",
+      "link": "https://t.me/+0iyorExIFvsxYzdl",
+      "owner_phone": "919777903643",
+      "owner_name": "Raja",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:16+00:00"
+    },
+    {
+      "chat_id": -663651681,
+      "title": "Eonnet Dabank",
+      "link": "https://t.me/+cIyzdijWFyIyZDNl",
+      "owner_phone": "919838586586",
+      "owner_name": "Himanshu Kumar",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:25+00:00"
+    },
+    {
+      "chat_id": -557236608,
+      "title": "Kumar Electronices",
+      "link": "https://t.me/+7GoW2aYaFnk3MzY1",
+      "owner_phone": "919838586586",
+      "owner_name": "Himanshu Kumar",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:35+00:00"
+    },
+    {
+      "chat_id": -523474799,
+      "title": "Prince",
+      "link": "https://t.me/+Asct5a8dJow3MThl",
+      "owner_phone": "919838586586",
+      "owner_name": "Himanshu Kumar",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:45+00:00"
+    },
+    {
+      "chat_id": -547010791,
+      "title": "Family of Prince",
+      "link": "https://t.me/+1tx3QPUryUhlZWQ1",
+      "owner_phone": "919838586586",
+      "owner_name": "Himanshu Kumar",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:53:54+00:00"
+    },
+    {
+      "chat_id": -497793363,
+      "title": "Safeshop",
+      "link": "https://t.me/+49o3n79F2ys4ZDM1",
+      "owner_phone": "919838586586",
+      "owner_name": "Himanshu Kumar",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:54:03+00:00"
+    },
+    {
+      "chat_id": -1002287212145,
+      "title": "Colling members private group",
+      "link": "https://t.me/+DJGrvBGJ4Q9kNjU1",
+      "owner_phone": "919897517528",
+      "owner_name": "Earn easy online",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:54:12+00:00"
+    },
+    {
+      "chat_id": -1002554617105,
+      "title": "Earn easy online",
+      "link": "https://t.me/easyearningonline123",
+      "owner_phone": "919897517528",
+      "owner_name": "Earn easy online",
+      "status": "failed",
+      "step": "error",
+      "steps": {},
+      "result": "ConnectionError: Connection to Telegram failed 5 time(s)",
+      "has_2fa_password": true,
+      "updated": "2026-12-02T13:54:20+00:00"
+    }
+  ]
+}

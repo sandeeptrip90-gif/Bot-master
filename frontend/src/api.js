@@ -268,7 +268,8 @@ export const api = {
     serialize(phone, () => request("/api/console/pin-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), pin: Boolean(pin) }) })),
   pollVoteMessage: (phone, chatId, msgId, option = 1) =>
     serialize(phone, () => request("/api/console/poll-vote-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), option: parseInt(option, 10) || 1 }) })),
-  getSessions: (phone) => serialize(phone, () => request(`/api/console/sessions/${phone}`)),
+  getSessions: (phone) =>
+    serialize(phone, () => request(`/api/console/profile/${phone}/sessions`)),
   uploadFile: (phone, chatId, file, caption = "") =>
     serialize(phone, () => {
       const body = new FormData();
@@ -286,9 +287,11 @@ export const api = {
     if (token) params.set("token", token);
     return `/api/console/events/${phone}?${params}`;
   },
-  mediaUrl: (phone, chatId, msgId, size = "thumb") => {
+  mediaUrl: (phone, chatId, msgId, size = "thumb", { download = false, filename = "" } = {}) => {
     const token = readToken();
     const params = new URLSearchParams({ size: size === "full" ? "full" : "thumb" });
+    if (download) params.set("download", "1");
+    if (download && filename) params.set("filename", filename);
     if (token) params.set("token", token);
     return `/api/console/media/${phone}/${chatId}/${msgId}?${params}`;
   },
@@ -383,6 +386,48 @@ export const api = {
   proxyModule: (module, action) =>
     request("/api/console/proxy-module", { method: "POST", body: JSON.stringify({ module, action }) }),
   setLive: (enabled) => request("/api/console/live", { method: "POST", body: JSON.stringify({ enabled: Boolean(enabled) }) }),
+
+  // ── Profile Management ──
+  editProfile: (phone, payload) =>
+    request(`/api/console/profile/${phone}/edit`, { method: "POST", body: JSON.stringify(payload) }),
+  updateProfilePhoto: (phone, file) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request(`/api/console/profile/${phone}/photo`, { method: "POST", body });
+  },
+  toggle2FA: (phone, payload) =>
+    request(`/api/console/profile/${phone}/2fa`, { method: "POST", body: JSON.stringify(payload) }),
+  manageEmail: (phone, payload) =>
+    request(`/api/console/profile/${phone}/email`, { method: "POST", body: JSON.stringify(payload) }),
+  terminateSession: (phone, payload) =>
+    request(`/api/console/profile/${phone}/sessions/terminate`, { method: "POST", body: JSON.stringify(payload) }),
+
+  // ── Read-only account audit ──
+  auditSummary: () => request("/api/audit/summary"),
+  auditAccounts: ({
+    bucket = "", buckets = [], q = "", minScore = "", status = "", statuses = [],
+    spambots = [], access = "", limit = 50, offset = 0,
+  } = {}) => {
+    const params = new URLSearchParams();
+    const joined = (list, single) => (Array.isArray(list) && list.length ? list.join(",") : (single || ""));
+    const bucketValue = joined(buckets, bucket);
+    const statusValue = joined(statuses, status);
+    const spambotValue = joined(spambots, "");
+    if (bucketValue) params.set("bucket", bucketValue);
+    if (q) params.set("q", q);
+    if (minScore !== "" && minScore != null) params.set("min_score", String(minScore));
+    if (statusValue) params.set("status", statusValue);
+    if (spambotValue) params.set("spambot", spambotValue);
+    if (access && access !== "any") params.set("access", access);
+    params.set("limit", String(limit));
+    params.set("offset", String(offset));
+    return request(`/api/audit/accounts?${params.toString()}`);
+  },
+  auditAccount: (accountId) => request(`/api/audit/accounts/${encodeURIComponent(accountId)}`),
+  auditRun: (payload = {}) => request("/api/audit/run", { method: "POST", body: JSON.stringify(payload) }),
+  auditStatus: () => request("/api/audit/status"),
+  auditExportUrl: (bucket) =>
+    `/api/audit/export/${encodeURIComponent(bucket)}?token=${encodeURIComponent(readToken())}`,
 };
 
 export async function waitForOperation(id, { interval = 1500, attempts = 40 } = {}) {
@@ -483,6 +528,7 @@ export function normalizeMessage(msg) {
     views: msg.views || 0,
     edit_date: msg.edit_date || 0,
     service: Boolean(msg.service),
+    call: msg.call || null,
     sender_name: msg.sender_name || "",
   };
 }

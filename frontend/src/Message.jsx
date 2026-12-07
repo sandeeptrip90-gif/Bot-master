@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatTime, normalizeMessage, api } from "./api";
 import { authedUrl } from "./hooks/useMedia.js";
 
@@ -93,6 +94,7 @@ function ButtonGrid({ rows, onPress }) {
 }
 
 function MediaBlock({ media, phone, chatId, msgId, onPhoto }) {
+  const [revealed, setRevealed] = useState(false);
   if (!media) return null;
   const type = media.type || "";
   const inline = (media.url && String(media.url).startsWith("data:")) ? media.url : "";
@@ -101,31 +103,52 @@ function MediaBlock({ media, phone, chatId, msgId, onPhoto }) {
   const thumbUrl = phone && chatId && msgId ? api.mediaUrl(phone, chatId, msgId, "thumb") : authedUrl(media.stream_url);
   const fullUrl = phone && chatId && msgId ? api.mediaUrl(phone, chatId, msgId, "full") : authedUrl(media.stream_url ? `${media.stream_url}${media.stream_url.includes("?") ? "&" : "?"}size=full` : "");
   const shown = preview || thumbUrl || media.url || "";
+  const downloadUrl = phone && chatId && msgId ? api.mediaUrl(phone, chatId, msgId, "full", { download: true, filename: media.filename || "" }) : "";
+  const stop = (e) => e.stopPropagation();
 
   if (type === "audio") {
     return (
       <div className="msg-audio">
-        <audio controls src={fullUrl || authedUrl(media.url)} preload="none" onClick={(e) => e.stopPropagation()} />
-        <small>{media.filename || "Audio"} {media.duration ? `· ${media.duration}s` : ""}</small>
+        <audio controls src={fullUrl || authedUrl(media.url)} preload="none" onClick={stop} />
+        <div className="msg-media-foot">
+          <small>{media.filename || "Audio"} {media.duration ? `· ${media.duration}s` : ""}</small>
+          {downloadUrl ? <a className="media-dl" href={downloadUrl} download onClick={stop}>Download</a> : null}
+        </div>
       </div>
     );
   }
   if ((type === "photo" || type === "video" || type === "gif" || type === "sticker") && (shown || fullUrl)) {
+    const playing = revealed && type === "video" && fullUrl;
     return (
-      <button
-        type="button"
-        className={`msg-preview${type === "sticker" ? " msg-sticker" : ""}`}
-        onClick={() => onPhoto?.(fullUrl || shown, media.caption || media.filename)}
-      >
-        {shown ? <img src={shown} alt="" className={!inline && stripped ? "is-thumb" : ""} /> : null}
-        {type !== "photo" ? <span>{type}</span> : null}
-      </button>
+      <div className="msg-media">
+        {playing ? (
+          <video className="msg-video" controls preload="metadata" src={fullUrl} onClick={stop} />
+        ) : (
+          <button
+            type="button"
+            className={`msg-preview${type === "sticker" ? " msg-sticker" : ""}${revealed ? "" : " is-blurred"}`}
+            onClick={() => {
+              if (!revealed) { setRevealed(true); return; }
+              onPhoto?.(fullUrl || shown, media.caption || media.filename);
+            }}
+            title={revealed ? "Open media" : "Click to reveal"}
+          >
+            {shown ? <img src={shown} alt="" className={!inline && stripped ? "is-thumb" : ""} /> : null}
+            {!revealed ? <span className="media-reveal">Click to reveal</span> : type !== "photo" ? <span>{type}</span> : null}
+          </button>
+        )}
+        {downloadUrl ? (
+          <div className="msg-media-foot">
+            <a className="media-dl" href={downloadUrl} download onClick={stop}>Download</a>
+          </div>
+        ) : null}
+      </div>
     );
   }
   if ((type === "link" || media.webpage) && (media.url || media.webpage?.url)) {
     const page = media.webpage || media;
     return (
-      <a className="msg-file" href={page.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+      <a className="msg-file" href={page.url} target="_blank" rel="noreferrer" onClick={stop}>
         <b>{page.title || page.url}</b>
         <small>{page.description || page.url}</small>
       </a>
@@ -135,6 +158,23 @@ function MediaBlock({ media, phone, chatId, msgId, onPhoto }) {
     <div className="msg-file">
       <b>{media.filename || type || "Media"}</b>
       <small>{media.size || "Attachment"}</small>
+      {downloadUrl ? <a className="media-dl" href={downloadUrl} download onClick={stop}>Download</a> : null}
+    </div>
+  );
+}
+
+function CallPill({ call }) {
+  if (!call) return null;
+  const duration = Number(call.duration) || 0;
+  const time = duration ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "";
+  const label = `${call.outgoing ? "Outgoing" : "Incoming"} ${call.video ? "video call" : "call"}`;
+  return (
+    <div className={`call-pill ${call.outgoing ? "out" : "in"}`}>
+      <span className="call-icon">{call.video ? "📹" : "📞"}</span>
+      <span className="call-copy">
+        <b>{label}</b>
+        <small>{[call.status, time].filter(Boolean).join(" · ")}</small>
+      </span>
     </div>
   );
 }
@@ -159,6 +199,7 @@ export default function Message({
 }) {
   const m = normalizeMessage(msg);
   if (m.service) {
+    if (m.call) return <CallPill call={m.call} />;
     return <div className="service-pill">{m.text || "Service message"}</div>;
   }
   const ticks = m.outgoing ? (m.status === "pending" ? "…" : m.status === "failed" ? "!" : m.status === "read" ? " ✓✓" : " ✓") : "";

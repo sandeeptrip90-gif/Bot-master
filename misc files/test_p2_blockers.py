@@ -230,7 +230,6 @@ class TestBuildLoginClient:
         client = await sm.build_login_client(
             phone, owner,
             session_str="login_session",
-            api_id=12345, api_hash="abc",
             device={"device_model": "PC"}, proxy=None,
         )
         assert client is not None
@@ -245,10 +244,8 @@ class TestBuildLoginClient:
         owner = f"login:{phone}"
         await sm.reserve_login(phone, owner)
         client = await sm.build_login_client(phone, owner, session_str="s",
-                                             api_id=1, api_hash="a",
                                              device={}, proxy=None)
         client2 = await sm.build_login_client(phone, owner, session_str="s",
-                                              api_id=1, api_hash="a",
                                               device={}, proxy=None)
         assert client2 is client  # same live client reused
         assert counter["n"] == 1
@@ -260,7 +257,7 @@ class TestBuildLoginClient:
         db.sessions["15550000007"] = _doc(phone)
         # not reserved -> cannot build a login client
         client = await sm.build_login_client(phone, "login:x", session_str="s",
-                                             api_id=1, api_hash="a", device={}, proxy=None)
+                                             device={}, proxy=None)
         assert client is None
 
     @pytest.mark.asyncio
@@ -273,7 +270,7 @@ class TestBuildLoginClient:
             assert lease is not None
             # login cannot build a client for a worker-owned phone
             client = await sm.build_login_client(phone, "login:other", session_str="s",
-                                                 api_id=1, api_hash="a", device={}, proxy=None)
+                                                 device={}, proxy=None)
             assert client is None
 
     @pytest.mark.asyncio
@@ -289,8 +286,7 @@ class TestBuildLoginClient:
         assert inv["ok"], inv["violations"]
 
         client = await sm.build_login_client(
-            phone, owner, session_str="s", api_id=1, api_hash="a",
-            device={}, proxy=None,
+            phone, owner, session_str="s", device={}, proxy=None,
         )
         assert client is not None
         assert sm._active_count == 1

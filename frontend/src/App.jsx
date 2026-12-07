@@ -186,6 +186,447 @@ function LoadBar({ label, loaded = 0, total = 0 }) {
   );
 }
 
+function MediaPanelItem({ item, phone, chatId, tab, onView }) {
+  const [revealed, setRevealed] = useState(false);
+  const stop = (e) => e.stopPropagation();
+  const downloadUrl = phone && chatId && item.id
+    ? api.mediaUrl(phone, chatId, item.id, "full", { download: true, filename: item.title || "" })
+    : "";
+
+  if (tab === "calls") {
+    const duration = Number(item.duration) || 0;
+    const time = duration ? `${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, "0")}` : "";
+    return (
+      <div className={`call-row ${item.outgoing ? "out" : "in"}`}>
+        <span className="call-icon">{item.video ? "📹" : "📞"}</span>
+        <span className="call-copy">
+          <b>{item.outgoing ? "Outgoing" : "Incoming"} {item.video ? "video call" : "call"}</b>
+          <small>{[item.status, time].filter(Boolean).join(" · ") || "Call"}</small>
+        </span>
+        <span className="call-date">{item.date || ""}</span>
+      </div>
+    );
+  }
+
+  if (tab === "media") {
+    return (
+      <div className="media-cell">
+        <button
+          type="button"
+          className={`media-hit media-thumb${revealed ? "" : " blurred"}`}
+          onClick={() => (revealed ? onView?.({ src: item.src, caption: item.caption }) : setRevealed(true))}
+          title={revealed ? "Open preview" : "Click to reveal"}
+        >
+          {item.src ? <img src={item.src} alt="" loading="lazy" /> : <span>Media</span>}
+          {!revealed ? <span className="media-reveal">Click to reveal</span> : null}
+        </button>
+        {downloadUrl ? <a className="media-dl" href={downloadUrl} download onClick={stop}>Download</a> : null}
+      </div>
+    );
+  }
+
+  if (tab === "links") {
+    return (
+      <a className="media-file" href={item.url} target="_blank" rel="noreferrer">
+        <b>{item.url}</b>
+        <small>{item.context || ""}</small>
+      </a>
+    );
+  }
+
+  return (
+    <div className="media-file">
+      <b>{item.title || "File"}</b>
+      <small>{[item.size, item.date].filter(Boolean).join(" · ")}</small>
+      {downloadUrl ? <a className="media-dl" href={downloadUrl} download onClick={stop}>Download</a> : null}
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────────
+// Profile Overlay Component
+// ────────────────────────────────────────────────────────────────
+function ProfileOverlay({ account, onClose, api }) {
+  const [activeTab, setActiveTab] = useState("profile");
+  const [loading, setLoading] = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [toast, setToast] = useState(null);
+
+  // Form states
+  const [editData, setEditData] = useState({ first_name: "", last_name: "", about: "" });
+  const [photoFile, setPhotoFile] = useState(null);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [twofaAction, setTwofaAction] = useState("enable");
+  const [twofaCurrentPassword, setTwofaCurrentPassword] = useState("");
+  const [twofaNewPassword, setTwofaNewPassword] = useState("");
+  const [twofaLoading, setTwofaLoading] = useState(false);
+  const [emailAction, setEmailAction] = useState("add");
+  const [emailValue, setEmailValue] = useState("");
+  const [emailPassword, setEmailPassword] = useState("");
+  const [emailCode, setEmailCode] = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+
+  useEffect(() => {
+    if (account?.phone) {
+      loadProfile();
+      loadSessions();
+    }
+  }, [account?.phone]);
+
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const loadProfile = async () => {
+    if (!account?.phone) return;
+    setLoading(true);
+    try {
+      const res = await api.getProfile(account.phone);
+      if (isOk(res)) setProfile(res);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadSessions = async () => {
+    if (!account?.phone) return;
+    setSessionsLoading(true);
+    try {
+      const res = await api.getSessions(account.phone);
+      if (isOk(res)) setSessions(res.sessions || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  const handleEditProfile = async () => {
+    if (!account?.phone) return;
+    setLoading(true);
+    try {
+      const res = await api.editProfile(account.phone, editData);
+      if (isOk(res)) {
+        showToast("Profile updated");
+        setProfile(prev => prev ? { ...prev, full_name: res.full_name, username: res.username, about: res.about } : null);
+        loadProfile();
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to update profile", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return showToast("Please select an image", "error");
+    if (file.size > 5 * 1024 * 1024) return showToast("Image too large (max 5MB)", "error");
+    
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleSavePhoto = async () => {
+    if (!account?.phone || !photoFile) return;
+    setLoading(true);
+    try {
+      const res = await api.updateProfilePhoto(account.phone, photoFile);
+      if (isOk(res)) {
+        showToast("Profile photo updated");
+        setProfile(prev => prev ? { ...prev, profile_pic: res.profile_pic } : null);
+        setPhotoFile(null);
+        setPhotoPreview(null);
+        loadProfile();
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to update photo", "error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handle2FA = async () => {
+    if (!account?.phone) return;
+    setTwofaLoading(true);
+    try {
+      const payload = {
+        action: twofaAction,
+        current_password: twofaCurrentPassword,
+        new_password: twofaNewPassword,
+      };
+      const res = await api.toggle2FA(account.phone, payload);
+      if (isOk(res)) {
+        showToast(`2FA ${twofaAction}d`);
+        if (twofaAction === "enable" || twofaAction === "change") {
+          setTwofaCurrentPassword("");
+          setTwofaNewPassword("");
+        }
+        loadProfile();
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to update 2FA", "error");
+    } finally {
+      setTwofaLoading(false);
+    }
+  };
+
+  const handleEmail = async () => {
+    if (!account?.phone) return;
+    setEmailLoading(true);
+    try {
+      const payload = {
+        action: emailAction,
+        email: emailValue,
+        password: emailPassword,
+        code: emailCode,
+      };
+      const res = await api.manageEmail(account.phone, payload);
+      if (isOk(res)) {
+        showToast(`Email ${emailAction}d`);
+        if (emailAction === "add" || emailAction === "remove") {
+          setEmailValue("");
+          setEmailPassword("");
+          setEmailCode("");
+        }
+        loadProfile();
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to manage email", "error");
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleTerminateSession = async (sessionHash, terminateAll = false) => {
+    if (!account?.phone) return;
+    if (!confirm(terminateAll ? "Terminate ALL other sessions?" : "Terminate this session?")) return;
+    setSessionsLoading(true);
+    try {
+      const payload = terminateAll ? { terminate_all_others: true } : { hash: sessionHash };
+      const res = await api.terminateSession(account.phone, payload);
+      if (isOk(res)) {
+        showToast(terminateAll ? "All other sessions terminated" : "Session terminated");
+        setSessions(res.sessions || []);
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to terminate session", "error");
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  if (!account?.phone) return null;
+
+  const tabs = [
+    { id: "profile", label: "Profile", icon: "👤" },
+    { id: "verification", label: "Verification", icon: "🔐" },
+    { id: "sessions", label: "Sessions", icon: "📱" },
+  ];
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-card profile-overlay" onClick={(e) => e.stopPropagation()}>
+        <div className="overlay-header">
+          <div className="profile-header">
+            <div className="avatar-large" style={{ backgroundImage: profile?.profile_pic ? `url(${profile.profile_pic})` : "none" }}>
+              {profile?.profile_pic ? null : (profile?.full_name || account?.first_name || "?")[0].toUpperCase()}
+            </div>
+            <div className="profile-info">
+              <h2>{profile?.full_name || account?.first_name || "Loading..."}</h2>
+              <p>@{profile?.username || account?.username || "No Username Set"}</p>
+              <p className="phone">+{profile?.phone || account?.phone}</p>
+            </div>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">×</button>
+        </div>
+
+        {toast && <div className={`toast-inline ${toast.type}`}>{toast.message}</div>}
+
+        <div className="overlay-tabs">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              className={`tab-btn ${activeTab === tab.id ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              <span>{tab.icon}</span> {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="overlay-content">
+          {/* Profile Tab */}
+          {activeTab === "profile" && (
+            <div className="tab-panel">
+              <div className="form-group">
+                <label>Profile Photo</label>
+                <div className="photo-upload">
+                  <div className="photo-preview" style={{ backgroundImage: photoPreview ? `url(${photoPreview})` : (profile?.profile_pic ? `url(${profile.profile_pic})` : "none") }}>
+                    {photoPreview || profile?.profile_pic ? null : (profile?.full_name || account?.first_name || "?")[0].toUpperCase()}
+                  </div>
+                  <div className="photo-actions">
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} hidden id="photoInput" ref={(r) => window.photoInputRef = r} />
+                    <button className="btn secondary" type="button" onClick={() => window.photoInputRef?.click()}>
+                      {photoFile ? "Change Photo" : "Upload Photo"}
+                    </button>
+                    {photoFile && <button className="btn primary" type="button" onClick={handleSavePhoto} disabled={loading}>Save</button>}
+                  </div>
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group half">
+                  <label>First Name</label>
+                  <input type="text" value={editData.first_name} onChange={(e) => setEditData({...editData, first_name: e.target.value})} placeholder="First name" />
+                </div>
+                <div className="form-group half">
+                  <label>Last Name</label>
+                  <input type="text" value={editData.last_name} onChange={(e) => setEditData({...editData, last_name: e.target.value})} placeholder="Last name" />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Bio (About)</label>
+                <textarea value={editData.about} onChange={(e) => setEditData({...editData, about: e.target.value})} placeholder="Tell something about yourself" rows={3} />
+              </div>
+
+              <div className="form-actions">
+                <button className="btn primary" onClick={handleEditProfile} disabled={loading}>Save Changes</button>
+              </div>
+            </div>
+          )}
+
+          {/* Verification Tab */}
+          {activeTab === "verification" && (
+            <div className="tab-panel">
+              <div className="section-card">
+                <h3>Two-Factor Authentication</h3>
+                <p className="section-desc">Secure your account with an additional password.</p>
+                
+                <div className="form-group">
+                  <label>
+                    <select value={twofaAction} onChange={(e) => setTwofaAction(e.target.value)}>
+                      <option value="enable">Enable 2FA</option>
+                      <option value="disable">Disable 2FA</option>
+                      <option value="change">Change 2FA Password</option>
+                    </select>
+                  </label>
+                </div>
+
+                {(twofaAction === "disable" || twofaAction === "change") && (
+                  <div className="form-group">
+                    <label>Current 2FA Password</label>
+                    <input type="password" value={twofaCurrentPassword} onChange={(e) => setTwofaCurrentPassword(e.target.value)} placeholder="Enter current 2FA password" required />
+                  </div>
+                )}
+
+                {(twofaAction === "enable" || twofaAction === "change") && (
+                  <div className="form-group">
+                    <label>New 2FA Password</label>
+                    <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Enter new 2FA password" required />
+                  </div>
+                )}
+
+                <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
+                  {twofaLoading ? "Processing..." : ` ${twofaAction.charAt(0).toUpperCase() + twofaAction.slice(1)} 2FA`}
+                </button>
+              </div>
+
+              <div className="section-card">
+                <h3>Email for Recovery</h3>
+                <p className="section-desc">Add an email to recover your 2FA password if forgotten.</p>
+                
+                <div className="form-group">
+                  <label>
+                    <select value={emailAction} onChange={(e) => setEmailAction(e.target.value)}>
+                      <option value="add">Add Email</option>
+                      <option value="verify">Verify Email</option>
+                      <option value="remove">Remove Email</option>
+                    </select>
+                  </label>
+                </div>
+
+                {(emailAction === "add" || emailAction === "verify") && (
+                  <div className="form-group">
+                    <label>Email</label>
+                    <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} placeholder="your@email.com" required />
+                  </div>
+                )}
+
+                {(emailAction === "add" || emailAction === "remove") && (
+                  <div className="form-group">
+                    <label>2FA Password</label>
+                    <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
+                  </div>
+                )}
+
+                {emailAction === "verify" && (
+                  <div className="form-group">
+                    <label>Verification Code</label>
+                    <input type="text" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="Code sent to email" required />
+                  </div>
+                )}
+
+                <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
+                  {emailLoading ? "Processing..." : ` ${emailAction.charAt(0).toUpperCase() + emailAction.slice(1)} Email`}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Sessions Tab */}
+          {activeTab === "sessions" && (
+            <div className="tab-panel">
+              <div className="sessions-header">
+                <h3>Active Sessions</h3>
+                <button className="btn danger small" onClick={() => handleTerminateSession("", true)} disabled={sessionsLoading}>
+                  Terminate All Other Sessions
+                </button>
+              </div>
+              
+              {sessionsLoading ? (
+                <div className="loading">Loading sessions...</div>
+              ) : sessions.length === 0 ? (
+                <div className="empty">No active sessions found</div>
+              ) : (
+                <div className="sessions-list">
+                  {sessions.map((session, i) => (
+                    <div key={session.hash || i} className={`session-row ${session.current ? "current" : ""}`}>
+                      <div className="session-info">
+                        <span className="session-device">{session.device || "Unknown Device"}</span>
+                        <span className="session-platform">{session.platform} · {session.app}</span>
+                        <span className="session-meta">{session.ip} · {session.country}</span>
+                        <span className="session-date">Last active: {session.date_active ? new Date(session.date_active * 1000).toLocaleString() : "Unknown"}</span>
+                        {session.current && <span className="current-badge">Current</span>}
+                      </div>
+                      {!session.current && (
+                        <button 
+                          className="btn danger small" 
+                          onClick={() => handleTerminateSession(session.hash)}
+                          disabled={sessionsLoading}
+                        >
+                          Terminate
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const initialTab = TAB_MAP[readParam("tab")] || "overview";
   const [nav, setNav] = useState(initialTab);
@@ -216,12 +657,14 @@ export default function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [infoTab, setInfoTab] = useState("info");
   const [mediaItems, setMediaItems] = useState([]);
+  const [mediaMore, setMediaMore] = useState({ next: 0, hasMore: false });
   const [draft, setDraft] = useState("");
   const [reply, setReply] = useState(null);
   const [verifyUrl, setVerifyUrl] = useState("");
   const [editId, setEditId] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
+  const [profileOverlay, setProfileOverlay] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [contactsLoading, setContactsLoading] = useState(false);
   const [contactsError, setContactsError] = useState("");
@@ -286,6 +729,8 @@ export default function App() {
   const chatLoad = useRef(0);
   const memberLoad = useRef(0);
   const mediaLoad = useRef(0);
+  const mediaItemsRef = useRef([]);
+  const mediaMoreRef = useRef({ next: 0, hasMore: false });
   const historyCursor = useRef({ offsetId: 0, more: false, busy: false, loaded: 0 });
   const stickBottom = useRef(true);
   const typingAt = useRef(0);
@@ -469,7 +914,7 @@ export default function App() {
     mediaLoad.current += 1;
     stickBottom.current = !aroundId;
     historyCursor.current = { offsetId: 0, more: false, busy: false, loaded: 0 };
-    writeParams({ chat: item.id, tab: "inbox" });
+    writeParams({ chat: item.id, tab: "inbox", title: "" });
     setNav("inbox");
     setChat(item);
     setInfo({ title: item.title, type: item.type });
@@ -480,6 +925,9 @@ export default function App() {
     setMediaBar({ active: false, loaded: 0 });
     setInfoTab("info");
     setMediaItems([]);
+    mediaItemsRef.current = [];
+    mediaMoreRef.current = { next: 0, hasMore: false };
+    setMediaMore(mediaMoreRef.current);
     setDraft(sessionStorage.getItem(`draft_${item.id}`) || "");
     setReply(null);
     setEditId(null);
@@ -551,8 +999,13 @@ export default function App() {
       setStatus("connected");
       setAccountCache(nextPhone, { dialogs: list, unread: list.reduce((n, d) => n + (d.unread_count || 0), 0) });
       const urlChat = readParam("chat");
-      const found = urlChat ? list.find((item) => String(item.id) === String(urlChat)) : null;
-      if (found) openChatRef.current(found, nextPhone);
+      const findChat = (rows) => (urlChat ? rows.find((item) => String(item.id) === String(urlChat)) : null);
+      let openedChat = false;
+      const firstMatch = findChat(list);
+      if (firstMatch) {
+        openedChat = true;
+        openChatRef.current(firstMatch, nextPhone);
+      }
       if (dialogRes.has_more || list.length >= 100) {
         const more = await api.getDialogs(nextPhone, { limit: 400, offset: 100 });
         if (my !== gen.current) return;
@@ -562,7 +1015,29 @@ export default function App() {
           list = [...list, ...extra];
           setDialogs(list);
           setAccountCache(nextPhone, { dialogs: list, unread: list.reduce((n, d) => n + (d.unread_count || 0), 0) });
+          const laterMatch = !openedChat ? findChat(list) : null;
+          if (laterMatch) {
+            openedChat = true;
+            openChatRef.current(laterMatch, nextPhone);
+          }
         }
+      }
+      if (urlChat && !openedChat) {
+        // A deep link can point at a chat that is not in the first page of the
+        // dialog list (old or archived groups).  Open it directly by id; the
+        // chat-history/chat-info endpoints resolve the peer themselves.
+        const parsed = /^-?\d+$/.test(String(urlChat)) ? Number(urlChat) : String(urlChat);
+        const stub = {
+          id: parsed,
+          title: readParam("title") || "",
+          type: "group",
+          last_message: "",
+          last_date: 0,
+          unread_count: 0,
+          username: "",
+        };
+        setDialogs((prev) => [stub, ...prev.filter((d) => String(d.id) !== String(parsed))]);
+        openChatRef.current(stub, nextPhone);
       }
       return;
     }
@@ -1096,32 +1571,41 @@ export default function App() {
     toast("Selected account cleared", "info");
   };
 
-  const loadMedia = async (tab) => {
+  const loadMedia = async (tab, append = false) => {
     setInfoTab(tab);
     if (!phone || !chat) return;
-    const kind = { media: "photos", files: "files", links: "links" }[tab];
+    const kind = { media: "photos", files: "files", links: "links", calls: "calls" }[tab];
     if (!kind) return;
-    const token = ++mediaLoad.current;
-    setMediaItems([]);
-    setMediaBar({ active: true, loaded: 0 });
-    const acc = [];
-    let offsetId = 0;
-    let pages = 0;
-    while (token === mediaLoad.current && pages < 8) {
-      const res = await api.getChatMedia(phone, chat.id, kind, { limit: 30, offsetId });
-      if (token !== mediaLoad.current) return;
-      if (res.status !== "success") {
-        toast(failReason(res), "error");
-        break;
-      }
-      acc.push(...(res.items || []));
-      setMediaItems(acc.slice());
-      setMediaBar({ active: Boolean(res.has_more), loaded: acc.length });
-      pages += 1;
-      if (!res.has_more || !res.next_offset_id) break;
-      offsetId = res.next_offset_id;
+    if (!append) {
+      mediaLoad.current += 1;
+      mediaItemsRef.current = [];
+      setMediaItems([]);
+      mediaMoreRef.current = { next: 0, hasMore: false };
+      setMediaMore(mediaMoreRef.current);
     }
-    if (token === mediaLoad.current) setMediaBar((bar) => ({ ...bar, active: false }));
+    const token = mediaLoad.current;
+    const offsetId = append ? mediaMoreRef.current.next : 0;
+    setMediaBar({ active: true, loaded: append ? mediaItemsRef.current.length : 0 });
+    const res = await api.getChatMedia(phone, chat.id, kind, { limit: 30, offsetId });
+    if (token !== mediaLoad.current) return;
+    if (res.status !== "success") {
+      setMediaBar({ active: false, loaded: mediaItemsRef.current.length });
+      toast(failReason(res), "error");
+      return;
+    }
+    const seen = new Set();
+    const merged = [];
+    for (const item of [...(append ? mediaItemsRef.current : []), ...(res.items || [])]) {
+      const key = `${item.id}:${item.src || item.url || item.title || ""}`;
+      if (!item?.id || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+    mediaItemsRef.current = merged;
+    setMediaItems(merged);
+    mediaMoreRef.current = { next: res.next_offset_id || 0, hasMore: Boolean(res.has_more && res.next_offset_id) };
+    setMediaMore(mediaMoreRef.current);
+    setMediaBar({ active: false, loaded: merged.length });
   };
 
   const filteredContacts = contacts.filter((contact) => {
@@ -1325,15 +1809,7 @@ export default function App() {
                 await runSuite(() => api.logoutAccount(targetPhone), "Logged out");
               }}
               onProfile={async (account) => {
-                setBusyPhone(account.phone);
-                const res = await api.getProfile(account.phone);
-                setBusyPhone("");
-                if (res.status !== "success") {
-                  toast(failReason(res, "Could not load the live profile"), "error");
-                  return;
-                }
-                setLiveProfile(res);
-                toast(`${res.full_name || "Profile"} · ${res.restricted || "loaded"}`, "success");
+                setProfileOverlay(account);
               }}
             />
           ) : null}
@@ -1755,7 +2231,7 @@ export default function App() {
                     <p>{info?.link || info?.username || info?.type || "Select a chat"}</p>
                   </div>
                   <div className="tabs">
-                    {["info", "media", "files", "links"].map((tab) => (
+                    {["info", "media", "files", "links", "calls"].map((tab) => (
                       <button key={tab} type="button" className={infoTab === tab ? "active" : ""} onClick={() => loadMedia(tab)}>{tab}</button>
                     ))}
                   </div>
@@ -1819,14 +2295,22 @@ export default function App() {
                       ) : null}
                     </>
                   ) : (
-                    <div className="media-grid">
-                      {mediaBar.active ? <LoadBar label="Loading previews" loaded={mediaBar.loaded} /> : null}
+                    <div className={`media-grid ${infoTab}`}>
+                      {mediaBar.active ? <LoadBar label={mediaItems.length ? "Loading more" : "Loading"} loaded={mediaBar.loaded} /> : null}
                       {!mediaBar.active && !mediaItems.length ? <div className="empty">Nothing in {infoTab}.</div> : null}
                       {mediaItems.map((item) => (
-                        <button key={`${item.id}-${item.url || item.src || item.title}`} className="media-hit" type="button" onClick={() => item.src && setViewer({ src: item.src, caption: item.caption })}>
-                          {item.src ? <img src={item.src} alt="" /> : <span>{item.title || item.url || item.context || "File"}</span>}
-                        </button>
+                        <MediaPanelItem
+                          key={`${infoTab}-${item.id}-${item.url || item.src || item.title || ""}`}
+                          item={item}
+                          phone={phone}
+                          chatId={chat?.id}
+                          tab={infoTab}
+                          onView={(view) => setViewer(view)}
+                        />
                       ))}
+                      {mediaMore.hasMore && !mediaBar.active ? (
+                        <button className="btn ghost small media-more" type="button" onClick={() => loadMedia(infoTab, true)}>Load more</button>
+                      ) : null}
                     </div>
                   )}
                   <button className="btn ghost small" type="button" style={{ marginTop: 12 }} onClick={() => setInfoOpen(false)}>Close</button>
@@ -1849,6 +2333,10 @@ export default function App() {
             ))}
           </div>
         </div>
+      ) : null}
+
+      {profileOverlay ? (
+        <ProfileOverlay account={profileOverlay} onClose={() => setProfileOverlay(null)} api={api} />
       ) : null}
 
       {modal === "new" ? (

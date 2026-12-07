@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { maskPhone } from "./api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, failReason, isOk, maskPhone } from "./api";
 
 const PAGE_SIZE = 40;
 
@@ -136,7 +136,14 @@ export function AccountsPage({
     });
   }, [accounts, query, filter]);
   useEffect(() => { setPage(0); }, [query, filter]);
+  const selectFilter = (key) => {
+    setFilter(key);
+    // A leftover search query can hide every row for a status that has a count.
+    // Choosing a status must always show the accounts it reports.
+    setQuery("");
+  };
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  useEffect(() => { if (page >= pages) setPage(0); }, [page, pages]);
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const active = accounts.filter((a) => statusOf(a) === "active").length;
 
@@ -224,7 +231,7 @@ export function AccountsPage({
           ["pending", "Pending", accounts.filter((a) => ["pending", "twofa_required"].includes(statusOf(a))).length],
           ["today", "Today", accounts.filter((a) => a.today).length],
         ].map(([key, label, count]) => (
-          <button key={key} type="button" className={`chip ${filter === key ? "active" : ""}`} onClick={() => setFilter(key)}>
+          <button key={key} type="button" className={`chip ${filter === key ? "active" : ""}`} onClick={() => selectFilter(key)}>
             {label}<b>{count}</b>
           </button>
         ))}
@@ -300,6 +307,7 @@ export function AccountsPage({
 
 function AddressBook({ phone, contacts, loading, error, onRefresh, onOpen }) {
   const [query, setQuery] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
   const q = query.trim().toLowerCase();
   const rows = contacts.filter((contact) => {
     if (!q) return true;
@@ -316,10 +324,20 @@ function AddressBook({ phone, contacts, loading, error, onRefresh, onOpen }) {
         <div className="toolbar">
           <input className="bare" style={{ maxWidth: 240 }} value={query} placeholder="Filter contacts" onChange={(e) => setQuery(e.target.value)} />
           <button className="btn ghost" type="button" disabled={!phone || loading} onClick={onRefresh}>{loading ? "Loading…" : "Reload"}</button>
+          <button
+            className="btn ghost small"
+            type="button"
+            aria-expanded={!collapsed}
+            title={collapsed ? "Show contacts" : "Hide contacts"}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            {collapsed ? "▸ Show" : "▾ Hide"}
+          </button>
         </div>
       </header>
       {!phone ? <div className="card"><p>Choose an account in the header, then reload.</p></div> : null}
       {error ? <div className="banner" style={{ margin: "0 0 12px" }}>{error}</div> : null}
+      {collapsed ? null : (
       <div className="card list-block">
         {phone && loading ? <div className="empty">Loading contacts from Telegram…</div> : null}
         {phone && !loading && !rows.length ? <div className="empty">No contacts returned.</div> : null}
@@ -336,6 +354,7 @@ function AddressBook({ phone, contacts, loading, error, onRefresh, onOpen }) {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
@@ -698,7 +717,738 @@ export function ExtractionPage({ phone, suite, busy, job, form, setForm, onScrap
         </section>
       </div>
       <AddressBook phone={phone} contacts={contacts} loading={contactsLoading} error={contactsError} onRefresh={onRefreshContacts} onOpen={onOpenContact} />
+      <AuditSection />
     </div>
+  );
+}
+
+const AUDIT_BUCKETS = [
+  ["A", "A · ready"],
+  ["B", "B · good"],
+  ["C", "C · weak"],
+  ["D", "D · poor"],
+  ["unscored", "Unscored"],
+];
+
+const AUDIT_STATUS = [
+  ["scored", "Scored"],
+  ["needs_rescrape", "Needs rescrape"],
+];
+
+const AUDIT_SPAMBOT = [
+  ["free", "Free"],
+  ["limited", "Limited"],
+  ["unknown", "Unknown"],
+];
+
+const AUDIT_ACCESS = [
+  ["any", "All accounts"],
+  ["admin", "Admin of a group"],
+  ["owner", "Owner of a group"],
+  ["either", "Any group access"],
+  ["both", "Admin and owner"],
+  ["neither", "Neither"],
+];
+
+const AUDIT_FIELD_OPTIONS = [
+  ["phone", "Phone"],
+  ["first_name", "First name"],
+  ["last_name", "Last name"],
+  ["username", "Username"],
+  ["user_id", "User ID"],
+  ["phone_country", "Country"],
+  ["account_age_days", "Age (days)"],
+  ["account_age_source", "Age source"],
+  ["spambot_status", "SpamBot"],
+  ["restricted_until", "Restricted until"],
+  ["last_online", "Last online"],
+  ["last_online_days", "Last online (days)"],
+  ["status", "Status"],
+  ["session_valid", "Session valid"],
+  ["data_completeness", "Completeness"],
+  ["premium", "Premium"],
+  ["has_2fa", "2FA"],
+  ["has_profile_photo", "Photo"],
+  ["bio", "Bio"],
+  ["has_bio_link", "Bio link"],
+  ["is_owner_of_group", "Owner of group"],
+  ["is_admin_of_group", "Admin of group"],
+  ["owned_groups", "Owned groups"],
+  ["admin_in_groups", "Admin groups"],
+  ["is_owner_of_channel", "Owner of channel"],
+  ["is_admin_of_channel", "Admin of channel"],
+  ["owned_channels", "Owned channels"],
+  ["admin_in_channels", "Admin channels"],
+  ["admin_rights_flags", "Admin rights"],
+  ["contacts_total", "Contacts"],
+  ["contacts_with_username", "Contacts w/ username"],
+  ["mutual_contacts", "Mutual contacts"],
+  ["dialogs_total", "Dialogs"],
+  ["groups_total", "Groups"],
+  ["channels_total", "Channels"],
+  ["bots_total", "Bots"],
+  ["largest_group_size", "Largest group"],
+  ["total_reach", "Reach"],
+  ["messages_total", "Messages"],
+  ["messages_outgoing", "Outgoing"],
+  ["messages_sample_size", "Message sample"],
+  ["messages_total_partial", "Messages partial"],
+  ["media_total", "Media"],
+  ["media_photo", "Photos"],
+  ["media_video", "Videos"],
+  ["media_doc", "Docs"],
+  ["media_voice", "Voice"],
+  ["saved_messages_items", "Saved items"],
+  ["pii_hits", "PII hits"],
+  ["pii_docs", "PII docs"],
+  ["bot_tokens_present", "Bot tokens"],
+  ["number_owned_by_operator", "Operator owned"],
+  ["username_quality", "Username quality"],
+  ["niche_tags", "Niches"],
+  ["scraped_at", "Scraped at"],
+  ["account_id", "Account ID"],
+];
+
+const DEFAULT_AUDIT_FIELDS = [
+  "spambot_status", "data_completeness", "is_admin_of_group",
+  "is_owner_of_group", "last_online_days", "status",
+];
+
+const AUDIT_FIELD_LABELS = Object.fromEntries(AUDIT_FIELD_OPTIONS);
+
+// The raw account row carries the registry session status, not the score status.
+const AUDIT_DETAIL_LABELS = { status: "Session status" };
+
+const AUDIT_LINK_FIELDS = [
+  ["owned_group_links", "Owned groups"],
+  ["admin_group_links", "Groups where admin"],
+  ["owned_channel_links", "Owned channels"],
+  ["admin_channel_links", "Channels where admin"],
+];
+
+// Group links open the dashboard inbox in a new tab, using this account's
+// own Telegram session, and select the matching chat.
+function dashboardChatUrl(phone, item) {
+  if (!phone || !item || item.chat_id == null || item.chat_id === "") return "";
+  const params = new URLSearchParams({
+    tab: "inbox",
+    phone: String(phone),
+    chat: String(item.chat_id),
+  });
+  if (item.title) params.set("title", String(item.title));
+  return `/dashboard/?${params.toString()}`;
+}
+
+function ManagedLinks({ field, label, items, emptyText, phone }) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length && !emptyText) return null;
+  const openInNewTab = (event, href) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const win = window.open(href, "_blank");
+    if (win) {
+      try {
+        win.opener = null;
+      } catch {
+        /* ignore cross-origin opener restrictions */
+      }
+    } else {
+      // Popup blocked: still take the user to the group instead of doing nothing.
+      window.location.assign(href);
+    }
+  };
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <strong style={{ fontSize: 13 }}>{label}{list.length ? ` (${list.length})` : ""}</strong>
+      {list.length ? (
+        <div className="stack" style={{ gap: 4 }}>
+          {list.map((item, index) => {
+            const key = `${field}-${item.chat_id ?? item.username ?? index}`;
+            return (
+              <div
+                key={key}
+                className="toolbar"
+                style={{ gap: 8, flexWrap: "wrap", alignItems: "baseline" }}
+              >
+                {(() => {
+                  const dashboardUrl = dashboardChatUrl(phone, item);
+                  const href = dashboardUrl || item.link || "";
+                  const title = item.title || item.link || "Untitled";
+                  return (
+                    <span style={{ display: "inline-flex", flexDirection: "column", gap: 1 }}>
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(event) => openInNewTab(event, href)}
+                          style={{ color: "#60a5fa", fontWeight: 600 }}
+                          title={
+                            dashboardUrl
+                              ? "Open this group in the dashboard inbox with this account"
+                              : "Open the Telegram invite link in a new tab"
+                          }
+                        >
+                          {title}
+                          <span style={{ fontSize: 11, marginLeft: 4, opacity: 0.8 }}>↗</span>
+                        </a>
+                      ) : (
+                        <span style={{ fontWeight: 600 }}>{title}</span>
+                      )}
+                      {item.link ? (
+                        <span style={{ color: "var(--muted)", fontSize: 11 }}>{item.link}</span>
+                      ) : null}
+                    </span>
+                  );
+                })()}
+                {item.username ? (
+                  <span style={{ color: "var(--muted)", fontSize: 12 }}>@{item.username}</span>
+                ) : null}
+                {item.participants ? (
+                  <span style={{ color: "var(--muted)", fontSize: 12 }}>{item.participants} members</span>
+                ) : null}
+                <span style={{ color: "var(--muted)", fontSize: 11 }}>
+                  {item.link
+                    ? (item.link_source === "username" ? "public link" : "invite link")
+                    : "link unavailable"}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <span style={{ color: "var(--muted)", fontSize: 12 }}>{emptyText}</span>
+      )}
+    </div>
+  );
+}
+
+function FilterChips({ options, value, onChange, allLabel = "All" }) {
+  const selected = new Set(value);
+  return (
+    <div className="toolbar" style={{ gap: 6, flexWrap: "wrap" }}>
+      <button
+        type="button"
+        className={`btn small ${selected.size ? "ghost" : "primary"}`}
+        onClick={() => onChange([])}
+      >
+        {allLabel}
+      </button>
+      {options.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          className={`btn small ${selected.has(id) ? "primary" : "ghost"}`}
+          onClick={() => {
+            const next = new Set(selected);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            onChange([...next]);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const BUCKET_COLORS = {
+  A: { color: "#34d399", background: "rgba(52, 211, 153, 0.15)" },
+  B: { color: "#60a5fa", background: "rgba(96, 165, 250, 0.15)" },
+  C: { color: "#fbbf24", background: "rgba(251, 191, 36, 0.15)" },
+  D: { color: "#f87171", background: "rgba(248, 113, 113, 0.15)" },
+  unscored: { color: "#a1a1aa", background: "rgba(161, 161, 170, 0.15)" },
+};
+
+function BucketChip({ bucket }) {
+  const key = bucket || "unscored";
+  const style = BUCKET_COLORS[key] || BUCKET_COLORS.unscored;
+  return (
+    <em className="badge" style={{ ...style, textTransform: "none" }}>
+      {key === "unscored" ? "unscored" : `bucket ${key}`}
+    </em>
+  );
+}
+
+function auditValue(value, fallback = "—") {
+  if (value === null || value === undefined || value === "") return fallback;
+  if (Array.isArray(value)) return value.length ? value.join(", ") : fallback;
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  return String(value);
+}
+
+function AuditSection() {
+  const [summary, setSummary] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [buckets, setBuckets] = useState([]);
+  const [statuses, setStatuses] = useState([]);
+  const [spambots, setSpambots] = useState([]);
+  const [access, setAccess] = useState("any");
+  const [qDraft, setQDraft] = useState("");
+  const [q, setQ] = useState("");
+  const [fields, setFields] = useState(DEFAULT_AUDIT_FIELDS);
+  const [showFields, setShowFields] = useState(false);
+  const [selected, setSelected] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const [job, setJob] = useState(null);
+  const [detail, setDetail] = useState(null);
+
+  const fieldSet = useMemo(() => new Set(fields), [fields]);
+  const selectedSet = useMemo(() => new Set(selected), [selected]);
+  const columns = useMemo(() => fields.filter((id) => id !== "account_id"), [fields]);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const [summaryRes, accountsRes] = await Promise.all([
+      api.auditSummary(),
+      api.auditAccounts({ buckets, statuses, spambots, access, q, limit: 500 }),
+    ]);
+    setLoading(false);
+    if (!isOk(summaryRes)) {
+      setError(failReason(summaryRes, "Could not load audit summary"));
+      return;
+    }
+    setSummary(summaryRes);
+    if (summaryRes.job?.status === "running") setJob(summaryRes.job);
+    if (!isOk(accountsRes)) {
+      setError(failReason(accountsRes, "Could not load audit accounts"));
+      return;
+    }
+    setRows(Array.isArray(accountsRes.items) ? accountsRes.items : []);
+    setTotal(Number(accountsRes.total) || 0);
+  }, [buckets, statuses, spambots, access, q]);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (job?.status !== "running") return undefined;
+    const timer = setInterval(async () => {
+      const res = await api.auditStatus();
+      if (!isOk(res) || !res.job) return;
+      setJob(res.job);
+      if (res.job.status !== "running") load();
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [job?.status, load]);
+
+  const run = useCallback(async (phase, extra = {}) => {
+    setBusy(true);
+    setError("");
+    setNote("");
+    const res = await api.auditRun({ phase, ...extra });
+    setBusy(false);
+    if (!isOk(res)) {
+      setError(failReason(res, "Could not start the audit run"));
+      return;
+    }
+    setJob({ status: "running", job_id: res.job_id, phases: String(phase).split(",") });
+    setNote(`Started ${phase === "all" ? "all phases" : phase.toUpperCase()} · ${res.job_id}`);
+  }, []);
+
+  const openDetail = useCallback(async (accountId) => {
+    const res = await api.auditAccount(accountId);
+    if (!isOk(res)) {
+      setError(failReason(res, "Could not load account details"));
+      return;
+    }
+    setDetail(res);
+  }, []);
+
+  const toggleSelect = (accountId) => {
+    setSelected((prev) => (
+      prev.includes(accountId) ? prev.filter((id) => id !== accountId) : [...prev, accountId]
+    ));
+  };
+  const selectAllVisible = () => {
+    setSelected((prev) => Array.from(new Set([...prev, ...rows.map((row) => row.account_id)])));
+  };
+  const clearSelection = () => setSelected([]);
+  const toggleField = (fieldId) => {
+    setFields((prev) => (
+      prev.includes(fieldId) ? prev.filter((id) => id !== fieldId) : [...prev, fieldId]
+    ));
+  };
+
+  const collectSelected = () => {
+    if (!selected.length) return;
+    run("p2,p3,p4", { phones: selected, limit: selected.length });
+  };
+  const collectOne = () => run("p2,p3,p4", { limit: 1 });
+  const mediaScan = () => run(
+    "p5",
+    selected.length ? { phones: selected, limit: selected.length } : { limit: 1 },
+  );
+  const runAll = () => run(
+    "all",
+    selected.length ? { phones: selected, limit: selected.length } : { limit: 1 },
+  );
+  // Perfect dashboard scan: force a complete rescan of every eligible account,
+  // keep it read-only (no invite export), and refresh scores afterwards.
+  const scanGroups = () => run("p2", {
+    full: true,
+    replace: true,
+    export_invites: false,
+  });
+
+  const renderCell = (row, field) => {
+    if (["is_admin_of_group", "is_owner_of_group", "is_admin_of_channel", "is_owner_of_channel"].includes(field)) {
+      // Access flags come from collected data and are valid even when the
+      // account has not been scored yet. Only show "—" when the account was
+      // never collected (no collection fields present at all).
+      const hasData = Number(row.data_completeness) > 0
+        || row.groups_total != null || row.contacts_total != null
+        || row.dialogs_total != null || row.session_valid != null
+        || row.admin_in_groups != null || row.owned_groups != null;
+      if (!hasData) return <span style={{ color: "var(--muted)" }}>—</span>;
+      const yes = Boolean(row[field]);
+      return <span style={{ color: yes ? "#34d399" : "var(--muted)" }}>{yes ? "yes" : "no"}</span>;
+    }
+    if (field === "data_completeness") {
+      return row.data_completeness != null ? `${Math.round(Number(row.data_completeness))}%` : "—";
+    }
+    if (field === "last_online_days") {
+      return row.last_online_days != null ? `${row.last_online_days}d` : auditValue(row.last_online);
+    }
+    return auditValue(row[field]);
+  };
+
+  const accessBadges = (account) => [
+    ["Group owner", account.owned_groups],
+    ["Group admin", account.admin_in_groups],
+    ["Channel owner", account.owned_channels],
+    ["Channel admin", account.admin_in_channels],
+  ].map(([label, count]) => {
+    const n = Number(count || 0);
+    return (
+      <span
+        key={label}
+        className="badge"
+        style={n ? { color: "#34d399", background: "rgba(52, 211, 153, 0.15)" } : undefined}
+      >
+        {label}: {n ? `yes · ${n}` : "no"}
+      </span>
+    );
+  });
+
+  const counts = summary?.counts || {};
+  const spambot = summary?.spambot || {};
+  const accessCounts = summary?.access || {};
+  const running = job?.status === "running";
+  const allVisibleSelected = rows.length > 0 && rows.every((row) => selectedSet.has(row.account_id));
+
+  return (
+    <section className="card stack" style={{ marginTop: 12 }}>
+      <div className="toolbar" style={{ justifyContent: "space-between" }}>
+        <div>
+          <h2>Account audit</h2>
+          <p>Read-only scoring. Phones and details are shown exactly as observed.</p>
+        </div>
+        <div className="toolbar" style={{ flexWrap: "wrap" }}>
+          <button className="btn ghost small" type="button" disabled={loading} onClick={load}>
+            {loading ? "Loading…" : "Refresh"}
+          </button>
+          <button className="btn primary small" type="button" disabled={busy || running} onClick={() => run("p1")}>Build registry</button>
+          <button className="btn primary small" type="button" disabled={busy || running} onClick={collectOne}>Collect 1 account</button>
+          <button
+            className="btn primary small"
+            type="button"
+            disabled={busy || running || !selected.length}
+            onClick={collectSelected}
+          >
+            Collect selected ({selected.length})
+          </button>
+          <button className="btn ghost small" type="button" disabled={busy || running} onClick={() => run("p3")}>Rescore</button>
+          <button className="btn ghost small" type="button" disabled={busy || running} onClick={() => run("p4")}>Export</button>
+          <button className="btn ghost small" type="button" disabled={busy || running} onClick={mediaScan}>Media scan</button>
+          <button className="btn ghost small" type="button" disabled={busy || running} onClick={() => run("p6")}>Entities</button>
+          <button className="btn primary small" type="button" disabled={busy || running} onClick={scanGroups}>Scan group access</button>
+          <button className="btn primary small" type="button" disabled={busy || running} onClick={runAll}>Run all</button>
+        </div>
+      </div>
+
+      <div className="toolbar">
+        <span className="badge active">A {counts.A || 0}</span>
+        <span className="badge" style={BUCKET_COLORS.B}>B {counts.B || 0}</span>
+        <span className="badge" style={BUCKET_COLORS.C}>C {counts.C || 0}</span>
+        <span className="badge" style={BUCKET_COLORS.D}>D {counts.D || 0}</span>
+        <span className="badge" style={BUCKET_COLORS.unscored}>unscored {counts.unscored || 0}</span>
+        <span style={{ color: "var(--muted)", fontSize: 13 }}>
+          free {spambot.free || 0} · limited {spambot.limited || 0} · unknown {spambot.unknown || 0}
+          {" · "}any group access {accessCounts.either || 0} · admin {accessCounts.admin || 0} · owner {accessCounts.owner || 0} · both {accessCounts.both || 0} · neither {accessCounts.neither || 0}
+          {" · "}completeness {summary?.data_completeness_avg ?? 0}%
+        </span>
+      </div>
+
+      <div className="toolbar" style={{ gap: 8, alignItems: "center" }}>
+        <span style={{ color: "var(--muted)", fontSize: 12, minWidth: 52 }}>Bucket</span>
+        <FilterChips options={AUDIT_BUCKETS} value={buckets} onChange={setBuckets} allLabel="All buckets" />
+      </div>
+
+      <div className="toolbar" style={{ gap: 8, alignItems: "center" }}>
+        <span style={{ color: "var(--muted)", fontSize: 12, minWidth: 52 }}>Status</span>
+        <FilterChips options={AUDIT_STATUS} value={statuses} onChange={setStatuses} allLabel="All statuses" />
+      </div>
+
+      <div className="toolbar" style={{ gap: 8, alignItems: "center" }}>
+        <span style={{ color: "var(--muted)", fontSize: 12, minWidth: 52 }}>SpamBot</span>
+        <FilterChips options={AUDIT_SPAMBOT} value={spambots} onChange={setSpambots} allLabel="All" />
+        <span style={{ color: "var(--muted)", fontSize: 12, marginLeft: 12 }}>Group access</span>
+        <select className="bare" value={access} onChange={(e) => setAccess(e.target.value)}>
+          {AUDIT_ACCESS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </div>
+
+      <div className="toolbar">
+        <input
+          className="bare"
+          style={{ minWidth: 220 }}
+          value={qDraft}
+          placeholder="Phone, name, @username or reason"
+          onChange={(e) => setQDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") setQ(qDraft.trim()); }}
+        />
+        <button className="btn ghost small" type="button" onClick={() => setQ(qDraft.trim())}>Search</button>
+        <span style={{ color: "var(--muted)", fontSize: 13 }}>{total} accounts</span>
+        {selected.length ? (
+          <>
+            <span className="badge active">{selected.length} selected</span>
+            <button className="btn ghost small" type="button" onClick={clearSelection}>Clear selection</button>
+          </>
+        ) : null}
+        <span style={{ flex: 1 }} />
+        <button
+          className={`btn small ${showFields ? "primary" : "ghost"}`}
+          type="button"
+          onClick={() => setShowFields((value) => !value)}
+        >
+          Columns ({fields.length})
+        </button>
+        {["A", "B", "C", "D", "unscored"].map((id) => (
+          <a key={id} className="btn ghost small" href={api.auditExportUrl(id)} download={`bucket_${id}.csv`}>CSV {id}</a>
+        ))}
+      </div>
+
+      {showFields ? (
+        <div className="card stack" style={{ padding: 12, background: "rgba(255, 255, 255, 0.03)" }}>
+          <div className="toolbar" style={{ justifyContent: "space-between" }}>
+            <strong>Columns &amp; detail fields</strong>
+            <div className="toolbar">
+              <button className="btn ghost small" type="button" onClick={() => setFields(DEFAULT_AUDIT_FIELDS)}>Default</button>
+              <button className="btn ghost small" type="button" onClick={() => setFields(AUDIT_FIELD_OPTIONS.map(([id]) => id))}>All fields</button>
+              <button className="btn ghost small" type="button" onClick={() => setFields([])}>Clear</button>
+            </div>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 6 }}>
+            {AUDIT_FIELD_OPTIONS.map(([id, label]) => (
+              <label key={id} style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12 }}>
+                <input type="checkbox" checked={fieldSet.has(id)} onChange={() => toggleField(id)} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <p style={{ color: "var(--muted)", fontSize: 12 }}>
+            Selected fields control both the table columns and the details drawer.
+            Account, Bucket and Score always stay visible.
+          </p>
+        </div>
+      ) : null}
+
+      {job?.progress && (running || Number(job.progress.scanned) > 0) ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 12, color: "var(--muted)" }}>
+            <strong style={{ color: "var(--text)" }}>
+              {job.progress.scanned} / {job.progress.total} accounts scanned
+            </strong>
+            <span>
+              passed <span style={{ color: "#34d399" }}>{job.progress.passed}</span>
+              {" · "}failed <span style={{ color: "var(--danger)" }}>{job.progress.failed}</span>
+              {" · "}{job.progress.percent}%
+            </span>
+          </div>
+          <div style={{ height: 8, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+            <div
+              style={{
+                height: "100%",
+                width: `${job.progress.percent}%`,
+                background: "linear-gradient(90deg, #34d399, #60a5fa)",
+                transition: "width 300ms ease",
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {running ? (
+        <div className="log">
+          {`Audit job ${job.job_id || ""} · ${job.status} · phases ${(job.phases || []).join(", ")}`}
+          {job.error ? `\n${job.error}` : ""}
+          {job.results && Object.keys(job.results).length ? `\n${JSON.stringify(job.results)}` : ""}
+        </div>
+      ) : null}
+      {note ? <p>{note}</p> : null}
+      {error ? <p style={{ color: "var(--danger)" }}>{error}</p> : null}
+
+      <div className="table-wrap">
+        <table className="grid">
+          <thead>
+            <tr>
+              <th style={{ width: 34 }}>
+                <input
+                  type="checkbox"
+                  title="Select all visible accounts"
+                  checked={allVisibleSelected}
+                  onChange={(e) => (e.target.checked ? selectAllVisible() : clearSelection())}
+                />
+              </th>
+              <th>Account</th><th>Bucket</th><th>Score</th>
+              {columns.map((id) => <th key={id}>{AUDIT_FIELD_LABELS[id] || id}</th>)}
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? <tr><td colSpan={5 + columns.length}><div className="empty">Loading audit…</div></td></tr> : null}
+            {!loading && !rows.length ? (
+              <tr><td colSpan={5 + columns.length}><div className="empty">No audit rows match these filters.</div></td></tr>
+            ) : null}
+            {rows.map((row) => (
+              <tr key={row.account_id}>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={selectedSet.has(row.account_id)}
+                    onChange={() => toggleSelect(row.account_id)}
+                  />
+                </td>
+                <td>
+                  <div>{row.phone || row.account_id}</div>
+                  <div style={{ color: "var(--muted)", fontSize: 12 }}>
+                    {[row.first_name, row.last_name].filter(Boolean).join(" ") || "—"}
+                    {row.username ? ` · @${row.username}` : ""}
+                  </div>
+                </td>
+                <td><BucketChip bucket={row.bucket} /></td>
+                <td>{row.bucket ? row.score : "—"}</td>
+                {columns.map((id) => <td key={id}>{renderCell(row, id)}</td>)}
+                <td><button className="btn small ghost" type="button" onClick={() => openDetail(row.account_id)}>Details</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {detail ? (
+        <div className="modal" onClick={() => setDetail(null)}>
+          <div className="modal-card wide" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-h">
+              <h3>{detail.account?.phone || detail.score?.account_id || "Account"}</h3>
+              <button type="button" onClick={() => setDetail(null)}>×</button>
+            </div>
+            <div className="modal-b stack">
+              {detail.score ? (
+                <>
+                  <div className="toolbar">
+                    <BucketChip bucket={detail.score.bucket} />
+                    <strong>{detail.score.score}/100</strong>
+                    <span style={{ color: "var(--muted)" }}>
+                      {auditValue(detail.score.status)} · completeness {detail.score.data_completeness}%
+                    </span>
+                  </div>
+                  <div className="toolbar">
+                    {Object.entries(detail.score.category_scores || {}).map(([name, value]) => (
+                      <span key={name} className="badge">{name} {value}</span>
+                    ))}
+                  </div>
+                  {detail.score.reasons?.length ? <div className="log">{detail.score.reasons.join("\n")}</div> : null}
+                  {detail.score.penalties?.length ? <div className="log">{detail.score.penalties.join("\n")}</div> : null}
+                  {detail.score.overrides?.length ? <div className="log">{detail.score.overrides.join("\n")}</div> : null}
+                </>
+              ) : <p>Not scored yet.</p>}
+              {detail.account ? (
+                <>
+                  <div className="toolbar" style={{ flexWrap: "wrap" }}>{accessBadges(detail.account)}</div>
+                  <p style={{ color: "var(--muted)", fontSize: 12, margin: 0 }}>
+                    Group titles open the dashboard inbox in a new tab, using this
+                    account&apos;s own Telegram session, with the group already selected.
+                    The t.me link under each title is the raw invite link.
+                  </p>
+                  <div className="stack" style={{ gap: 10 }}>
+                    <ManagedLinks
+                      field="owned_group_links"
+                      label="Owned group links"
+                      items={detail.account.owned_group_links}
+                      phone={detail.account.account_id}
+                      emptyText={
+                        Number(detail.account.owned_groups || 0) > 0
+                          ? "Links were not collected for this row yet — re-collect the account to populate them."
+                          : "No owned groups."
+                      }
+                    />
+                    <ManagedLinks
+                      field="admin_group_links"
+                      label="Group admin links"
+                      items={detail.account.admin_group_links}
+                      phone={detail.account.account_id}
+                      emptyText={
+                        Number(detail.account.admin_in_groups || 0) > 0
+                          ? "Links were not collected for this row yet — re-collect the account to populate them."
+                          : "Not an admin of any group."
+                      }
+                    />
+                    <ManagedLinks
+                      field="owned_channel_links"
+                      label="Owned channel links"
+                      items={detail.account.owned_channel_links}
+                      phone={detail.account.account_id}
+                    />
+                    <ManagedLinks
+                      field="admin_channel_links"
+                      label="Channel admin links"
+                      items={detail.account.admin_channel_links}
+                      phone={detail.account.account_id}
+                    />
+                  </div>
+                  <div className="toolbar" style={{ justifyContent: "space-between" }}>
+                    <span style={{ color: "var(--muted)", fontSize: 12 }}>
+                      Showing selected fields only. Use Columns to change them.
+                    </span>
+                    <button
+                      className="btn ghost small"
+                      type="button"
+                      onClick={() => setFields(AUDIT_FIELD_OPTIONS.map(([id]) => id))}
+                    >
+                      Show all fields
+                    </button>
+                  </div>
+                  <div className="table-wrap">
+                    <table className="grid">
+                      <tbody>
+                        {Object.entries(detail.account)
+                          .filter(([key]) => fieldSet.has(key) && ![
+                            "schema_version", "collection_errors",
+                            ...AUDIT_LINK_FIELDS.map(([id]) => id),
+                          ].includes(key))
+                          .map(([key, value]) => (
+                            <tr key={key}>
+                              <td style={{ color: "var(--muted)" }}>{AUDIT_DETAIL_LABELS[key] || AUDIT_FIELD_LABELS[key] || key}</td>
+                              <td>{auditValue(value)}</td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

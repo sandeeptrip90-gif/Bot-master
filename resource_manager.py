@@ -132,6 +132,24 @@ def humanized_proxy_cooldown() -> float:
     return random.uniform(PROXY_COOLDOWN_MIN_SECONDS, PROXY_COOLDOWN_MAX_SECONDS) + random.uniform(*PROXY_MICRO_JITTER_SECONDS)
 
 
+class Governor:
+    """Per-account rate limiter with hourly cap and jitter."""
+
+    def __init__(self, per_hour: int = 40):
+        self.per_hour = per_hour
+        self.used: List[float] = []
+
+    async def gate(self) -> None:
+        now = time.time()
+        self.used = [t for t in self.used if now - t < 3600]
+        if len(self.used) >= self.per_hour:
+            wait = 3600 - (now - self.used[0]) + random.uniform(5, 90)
+            if wait > 0:
+                await asyncio.sleep(wait)
+        await asyncio.sleep(random.uniform(18, 74))
+        self.used.append(time.time())
+
+
 def resolve_account_device(record: Optional[dict]) -> dict:
     """Sticky per-account Telethon device fingerprint.
 
@@ -1670,6 +1688,7 @@ class ProxyLeaseManager:
         timeout: float = 10.0,
         allow_reserved: bool = False,
         module: Optional[str] = None,
+        sticky_proxy_id: Optional[str] = None,
     ) -> Optional[Dict[str, Any]]:
         if not self._is_running:
             return None
@@ -1693,8 +1712,6 @@ class ProxyLeaseManager:
                             if time.monotonic() >= deadline: return None
                             continue
                     else: self.account_cooldown.pop(phone, None)
-                # LOGIN RESERVE: normal operations may never lease into the
-                # buffer kept for new logins (logins pass allow_reserved=True).
                 reserve = 0 if allow_reserved else self.login_reserve_limit()
                 if not allow_reserved and self._get_available_count(provider) <= reserve:
                     remaining = deadline - time.monotonic()
@@ -1703,6 +1720,22 @@ class ProxyLeaseManager:
                     except asyncio.TimeoutError:
                         if time.monotonic() >= deadline: return None
                     continue
+                # 1. Try sticky proxy first
+                if sticky_proxy_id:
+                    node = self.proxy_nodes.get(sticky_proxy_id)
+                    if node and node.provider == provider and not node.is_leased and not node.is_in_cooldown() and sticky_proxy_id not in self.proxy_cooldown:
+                        lease_id = uuid.uuid4().hex[:16]
+                        if node.acquire(phone, lease_id):
+                            self.stats["total_acquires"] += 1
+                            self.stats["current_active_leases"] += 1
+                            proxy = node.to_telethon_proxy()
+                            if proxy:
+                                proxy["url"] = node.url
+                                proxy["__proxy_id"] = sticky_proxy_id
+                                proxy["__lease_id"] = lease_id
+                                return proxy
+                            node.release(); self.stats["current_active_leases"] = max(0, self.stats["current_active_leases"] - 1)
+                # 2. Fallback: any free proxy in provider
                 for pid, node in self.proxy_nodes.items():
                     if node.provider != provider:
                         continue
@@ -1720,8 +1753,6 @@ class ProxyLeaseManager:
                     if proxy is None:
                         node.release(); self.stats["current_active_leases"] = max(0, self.stats["current_active_leases"] - 1)
                         continue
-                    # Expose the URL so lifecycle logs show which proxy was
-                    # actually leased (Telethon ignores the extra key).
                     proxy["url"] = node.url
                     proxy["__proxy_id"] = pid; proxy["__lease_id"] = lease_id
                     return proxy

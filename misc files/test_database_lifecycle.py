@@ -985,27 +985,33 @@ async def test_setting_async():
 
 
 def test_shuffle_device_profiles_overwrites_all_accounts():
+    """Profiles are immutable: the legacy shuffle must not overwrite anything."""
     db = make_db(src_docs=[
         {"phone": "1", "device_model": "Old", "system_version": "Win", "app_version": "1.0"},
         {"phone": "2", "device_model": "Old", "system_version": "Win", "app_version": "1.0"},
     ])
-    updated = db.shuffle_account_device_profiles()
-    assert updated == 2
+    assert db.shuffle_account_device_profiles() == 0
     for doc in db.src_accounts.docs:
-        assert doc.get("device_model") != "Old"
-        meta = doc.get("device_metadata") or {}
-        assert meta.get("device_model") == doc.get("device_model")
-        assert meta.get("system_version") == doc.get("system_version")
-        assert meta.get("app_version") == doc.get("app_version")
+        assert doc.get("device_model") == "Old"
+        assert doc.get("system_version") == "Win"
+        assert doc.get("app_version") == "1.0"
 
 
 @pytest.mark.asyncio
 async def test_shuffle_device_profiles_async():
-    db = make_db(src_docs=[{"phone": "3", "device_model": "Old"}])
+    """Profiles are immutable: the legacy shuffle is now a no-op."""
+    db = make_db(src_docs=[{"_id": "3", "phone": "3", "device_model": "Old"}])
     updated = await db.shuffle_account_device_profiles_async()
-    assert updated == 1
+    assert updated == 0
     doc = db.src_accounts.by_phone("3")
-    assert doc.get("device_model") != "Old"
+    assert doc.get("device_model") == "Old"
+
+    backfilled = db.migrate_device_profiles()
+    assert backfilled == 1
+    doc = db.src_accounts.by_phone("3")
+    assert doc.get("cohort") == "legacy"
+    assert doc.get("fp_version") == 0
+    assert doc.get("device_model") == "Old"
 
 
 @pytest.mark.asyncio
@@ -1070,21 +1076,21 @@ def test_stick_account_device_fills_missing_profile():
 
 
 def test_resolve_account_device_uses_stored_profile_not_random():
-    from resource_manager import resolve_account_device
+    from resource_manager import _profile_from_record
     rec = {
         "device_model": "HP EliteDesk 800 G9",
         "system_version": "Windows 11 Enterprise",
         "app_version": "5.0.4",
         "device_metadata": {},
     }
-    first = resolve_account_device(rec)
-    second = resolve_account_device(rec)
+    first = _profile_from_record(rec)
+    second = _profile_from_record(rec)
     assert first["device_model"] == "HP EliteDesk 800 G9"
     assert first == second
 
 
 def test_resolve_account_device_prefers_metadata_over_top_level():
-    from resource_manager import resolve_account_device
+    from resource_manager import _profile_from_record
     rec = {
         "device_model": "PC 64bit",
         "device_metadata": {
@@ -1093,7 +1099,7 @@ def test_resolve_account_device_prefers_metadata_over_top_level():
             "app_version": "11.1.2",
         },
     }
-    d = resolve_account_device(rec)
+    d = _profile_from_record(rec)
     assert d["device_model"] == "Poco F6 Pro"
     assert d["app_version"] == "11.1.2"
 

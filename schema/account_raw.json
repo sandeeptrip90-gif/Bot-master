@@ -1,0 +1,444 @@
+{
+  "additionalProperties": false,
+  "description": "Phase 2 output: one observed account.",
+  "properties": {
+    "account_age_days": {
+      "default": 0,
+      "title": "Account Age Days",
+      "type": "integer"
+    },
+    "account_age_source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Account Age Source"
+    },
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "active_sessions_count": {
+      "default": 0,
+      "title": "Active Sessions Count",
+      "type": "integer"
+    },
+    "admin_channel_links": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Admin Channel Links",
+      "type": "array"
+    },
+    "admin_group_links": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Admin Group Links",
+      "type": "array"
+    },
+    "admin_in_channels": {
+      "default": 0,
+      "title": "Admin In Channels",
+      "type": "integer"
+    },
+    "admin_in_groups": {
+      "default": 0,
+      "title": "Admin In Groups",
+      "type": "integer"
+    },
+    "admin_rights_flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Admin Rights Flags",
+      "type": "array"
+    },
+    "bio": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bio"
+    },
+    "bot_tokens_present": {
+      "default": false,
+      "title": "Bot Tokens Present",
+      "type": "boolean"
+    },
+    "bots_total": {
+      "default": 0,
+      "title": "Bots Total",
+      "type": "integer"
+    },
+    "channels_total": {
+      "default": 0,
+      "title": "Channels Total",
+      "type": "integer"
+    },
+    "collection_errors": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Collection Errors",
+      "type": "array"
+    },
+    "contacts_total": {
+      "default": 0,
+      "title": "Contacts Total",
+      "type": "integer"
+    },
+    "contacts_with_username": {
+      "default": 0,
+      "title": "Contacts With Username",
+      "type": "integer"
+    },
+    "data_completeness": {
+      "default": 0.0,
+      "title": "Data Completeness",
+      "type": "number"
+    },
+    "dc_id": {
+      "default": 0,
+      "title": "Dc Id",
+      "type": "integer"
+    },
+    "dialogs_sampled": {
+      "default": 0,
+      "title": "Dialogs Sampled",
+      "type": "integer"
+    },
+    "dialogs_total": {
+      "default": 0,
+      "title": "Dialogs Total",
+      "type": "integer"
+    },
+    "first_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "First Name"
+    },
+    "flood_wait_events": {
+      "items": {
+        "type": "integer"
+      },
+      "title": "Flood Wait Events",
+      "type": "array"
+    },
+    "groups_total": {
+      "default": 0,
+      "title": "Groups Total",
+      "type": "integer"
+    },
+    "has_2fa": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Has 2Fa"
+    },
+    "has_bio_link": {
+      "default": false,
+      "title": "Has Bio Link",
+      "type": "boolean"
+    },
+    "has_profile_photo": {
+      "default": false,
+      "title": "Has Profile Photo",
+      "type": "boolean"
+    },
+    "largest_group_size": {
+      "default": 0,
+      "title": "Largest Group Size",
+      "type": "integer"
+    },
+    "last_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Name"
+    },
+    "last_online": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Online"
+    },
+    "last_online_days": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Online Days"
+    },
+    "media_doc": {
+      "default": 0,
+      "title": "Media Doc",
+      "type": "integer"
+    },
+    "media_photo": {
+      "default": 0,
+      "title": "Media Photo",
+      "type": "integer"
+    },
+    "media_total": {
+      "default": 0,
+      "title": "Media Total",
+      "type": "integer"
+    },
+    "media_video": {
+      "default": 0,
+      "title": "Media Video",
+      "type": "integer"
+    },
+    "media_voice": {
+      "default": 0,
+      "title": "Media Voice",
+      "type": "integer"
+    },
+    "messages_outgoing": {
+      "default": 0,
+      "title": "Messages Outgoing",
+      "type": "integer"
+    },
+    "messages_sample_size": {
+      "default": 0,
+      "title": "Messages Sample Size",
+      "type": "integer"
+    },
+    "messages_sampled": {
+      "default": true,
+      "title": "Messages Sampled",
+      "type": "boolean"
+    },
+    "messages_total": {
+      "default": 0,
+      "title": "Messages Total",
+      "type": "integer"
+    },
+    "messages_total_partial": {
+      "default": false,
+      "title": "Messages Total Partial",
+      "type": "boolean"
+    },
+    "missing_fields": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Fields",
+      "type": "array"
+    },
+    "mutual_contacts": {
+      "default": 0,
+      "title": "Mutual Contacts",
+      "type": "integer"
+    },
+    "niche_tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Niche Tags",
+      "type": "array"
+    },
+    "number_owned_by_operator": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Number Owned By Operator"
+    },
+    "owned_channel_links": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Owned Channel Links",
+      "type": "array"
+    },
+    "owned_channels": {
+      "default": 0,
+      "title": "Owned Channels",
+      "type": "integer"
+    },
+    "owned_group_links": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Owned Group Links",
+      "type": "array"
+    },
+    "owned_groups": {
+      "default": 0,
+      "title": "Owned Groups",
+      "type": "integer"
+    },
+    "phone": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Phone"
+    },
+    "phone_country": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Phone Country"
+    },
+    "pii_docs": {
+      "default": 0,
+      "title": "Pii Docs",
+      "type": "integer"
+    },
+    "pii_hits": {
+      "default": 0,
+      "title": "Pii Hits",
+      "type": "integer"
+    },
+    "premium": {
+      "default": false,
+      "title": "Premium",
+      "type": "boolean"
+    },
+    "restricted_until": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Restricted Until"
+    },
+    "saved_messages_items": {
+      "default": 0,
+      "title": "Saved Messages Items",
+      "type": "integer"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scraped_at": {
+      "title": "Scraped At",
+      "type": "string"
+    },
+    "session_valid": {
+      "default": true,
+      "title": "Session Valid",
+      "type": "boolean"
+    },
+    "spambot_status": {
+      "default": "unknown",
+      "title": "Spambot Status",
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Status"
+    },
+    "total_reach": {
+      "default": 0,
+      "title": "Total Reach",
+      "type": "integer"
+    },
+    "user_id": {
+      "default": 0,
+      "title": "User Id",
+      "type": "integer"
+    },
+    "username": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Username"
+    },
+    "username_quality": {
+      "default": 0,
+      "title": "Username Quality",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "account_id",
+    "scraped_at"
+  ],
+  "title": "AccountRaw",
+  "type": "object"
+}

@@ -225,7 +225,7 @@ from resource_manager import (
     notify_auditor_resume,
 )
 
-from config import CONFIG, DEVICE_PROFILES
+from config import CONFIG
 from database import SuiteDatabase, is_spam_park_active, is_module_rest_active
 from exception_classifier import ErrorCategory, classify_exception
 from scraper import MemberScraper

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Group ownership transfer — live progress</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#0d1117; color:#e6edf3; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { padding:20px 28px; border-bottom:1px solid #30363d; background:#161b22; }
+  h1 { margin:0; font-size:20px; }
+  .sub { color:#8b949e; font-size:12px; margin-top:4px; }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; padding:18px 28px 6px; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:10px; padding:12px 18px; min-width:110px; }
+  .card b { display:block; font-size:24px; }
+  .card span { color:#8b949e; font-size:12px; }
+  main { padding:12px 28px 40px; }
+  table { width:100%; border-collapse:collapse; background:#161b22; border:1px solid #30363d; border-radius:10px; overflow:hidden; }
+  th,td { text-align:left; padding:9px 12px; border-bottom:1px solid #21262d; vertical-align:top; }
+  th { color:#8b949e; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  tr:last-child td { border-bottom:0; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:99px; font-size:11px; font-weight:700; text-transform:uppercase; }
+  .queued { background:#21262d; color:#8b949e; }
+  .running { background:#1f3a5f; color:#79c0ff; }
+  .ok { background:#1b3a29; color:#56d364; }
+  .failed { background:#4a1d24; color:#ff7b72; }
+  .skipped { background:#3a2f18; color:#e3b341; }
+  .small { color:#8b949e; font-size:11px; }
+  .err { color:#ff7b72; max-width:420px; overflow-wrap:anywhere; }
+  .bar { height:6px; background:#21262d; border-radius:99px; margin:14px 28px 0; overflow:hidden; }
+  .bar > div { height:100%; background:#2f81f7; width:0; transition:width .3s; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Group ownership transfer <span class="small">→ +919320727524</span></h1>
+  <div class="sub" id="meta">Loading transfer_progress.json…</div>
+</header>
+<div class="bar"><div id="bar"></div></div>
+<div class="cards">
+  <div class="card"><b id="total">–</b><span>groups</span></div>
+  <div class="card"><b id="done">–</b><span>done</span></div>
+  <div class="card"><b id="ok" style="color:#56d364">–</b><span>transferred</span></div>
+  <div class="card"><b id="failed" style="color:#ff7b72">–</b><span>failed</span></div>
+  <div class="card"><b id="skipped" style="color:#e3b341">–</b><span>skipped</span></div>
+</div>
+<main>
+<table>
+<thead><tr><th>Group</th><th>Owner account</th><th>2FA in DB</th><th>Status</th><th>Step / result</th><th>Updated</th></tr></thead>
+<tbody id="rows"><tr><td colspan="6" class="small">No data yet</td></tr></tbody>
+</table>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function refresh() {
+  try {
+    const r = await fetch('transfer_progress.json?t=' + Date.now(), {cache:'no-store'});
+    const d = await r.json();
+    for (const k of ['total','done','ok','failed','skipped']) document.getElementById(k).textContent = d[k];
+    document.getElementById('meta').textContent =
+      `mode: ${d.mode} • started ${d.started} • retry after ${d.retry_after || 'n/a'} • finished ${d.finished || 'running…'} • auto-refresh 2s`;
+    document.getElementById('bar').style.width = (d.total ? (d.done / d.total * 100) : 0) + '%';
+    document.getElementById('rows').innerHTML = d.groups.map(g => `
+      <tr>
+        <td><div>${esc(g.title)}</div><div class="small">chat ${esc(g.chat_id)}</div></td>
+        <td><div>${esc(g.owner_phone)}</div><div class="small">${esc(g.owner_name)}</div></td>
+        <td>${g.has_2fa_password ? 'yes' : 'no'}</td>
+        <td><span class="badge ${esc(g.status)}">${esc(g.status)}</span></td>
+        <td><div>${esc(g.step)}</div>${g.result ? `<div class="err">${esc(g.result)}</div>` : ''}
+            ${g.steps && Object.keys(g.steps).length ? `<div class="small">${Object.entries(g.steps).map(([k,v])=>k+': '+esc(v)).join(' · ')}</div>` : ''}</td>
+        <td class="small">${esc(g.updated)}</td>
+      </tr>`).join('');
+  } catch (e) {
+    document.getElementById('meta').textContent = 'Waiting for transfer_progress.json…';
+  }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{
+  "additionalProperties": false,
+  "description": "Phase 3 output: deterministic score + bucket + explanation.",
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "bucket": {
+      "anyOf": [
+        {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Bucket"
+    },
+    "category_scores": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Category Scores",
+      "type": "object"
+    },
+    "data_completeness": {
+      "default": 0.0,
+      "title": "Data Completeness",
+      "type": "number"
+    },
+    "overrides": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Overrides",
+      "type": "array"
+    },
+    "penalties": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Penalties",
+      "type": "array"
+    },
+    "reasons": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reasons",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "score": {
+      "default": 0,
+      "title": "Score",
+      "type": "integer"
+    },
+    "status": {
+      "default": "scored",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "account_id"
+  ],
+  "title": "ScoreRecord",
+  "type": "object"
+}

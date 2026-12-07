@@ -132,7 +132,7 @@ except (ModuleNotFoundError, ImportError):
             async def stop(self): pass
 
 
-from config import CONFIG, DEVICE_PROFILES
+from config import CONFIG
 from database import SuiteDatabase
 from exception_classifier import ErrorCategory, classify_exception
 from scraper import MemberScraper
@@ -205,7 +205,7 @@ class CloudVoiceChatEngine:
         """
         import random
         from datetime import datetime
-        from config import CONFIG, DEVICE_PROFILES
+        from config import CONFIG
 
         print("📡 Starting Deep Raw Account Validity and Strict 'session_backups' Sync...")
         
@@ -250,7 +250,7 @@ class CloudVoiceChatEngine:
                     "app_version": acc.get("app_version", "4.8.4")
                 }
             else:
-                device = random.choice(DEVICE_PROFILES) if DEVICE_PROFILES else {}
+                {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"}
             
             async with self.session_manager.acquire(
                 clean_p,
@@ -391,7 +391,7 @@ class CloudVoiceChatEngine:
                     acc.get("device_metadata")
                     or acc.get("device_fingerprint")
                     or acc.get("device_profile")
-                    or random.choice(list(DEVICE_PROFILES))
+                    or {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"}
                 )
                 session_str = str(acc.get("session_string") or "").strip()
 
@@ -442,7 +442,7 @@ class CloudVoiceChatEngine:
                             api_id=api_id,
                             api_hash=api_hash,
                             session_str=new_session_str,
-                            device=device_metadata if isinstance(device_metadata, dict) else random.choice(list(DEVICE_PROFILES)),
+                            device=device_metadata if isinstance(device_metadata, dict) else {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"},
                         )
 
                         success_count += 1

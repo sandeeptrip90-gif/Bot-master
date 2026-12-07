@@ -44,3 +44,6 @@ build/
 *.session-journal-*
 .web_api_token
 ```
+# Audit pipeline data (raw account PII; never commit)
+audit_data/
+

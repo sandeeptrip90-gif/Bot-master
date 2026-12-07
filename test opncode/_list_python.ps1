@@ -1,0 +1,1 @@
+Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like '*_verify_member_counts*' -or $_.CommandLine -like '*transfer_ownership*' } | Select-Object ProcessId,CommandLine | Format-Table -AutoSize -Wrap

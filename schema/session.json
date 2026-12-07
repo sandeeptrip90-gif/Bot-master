@@ -1,0 +1,60 @@
+{
+  "additionalProperties": false,
+  "description": "One account in the read-only audit registry.",
+  "properties": {
+    "account_id": {
+      "title": "Account Id",
+      "type": "string"
+    },
+    "dc_id": {
+      "default": 0,
+      "title": "Dc Id",
+      "type": "integer"
+    },
+    "eligible": {
+      "default": false,
+      "title": "Eligible",
+      "type": "boolean"
+    },
+    "has_session": {
+      "default": false,
+      "title": "Has Session",
+      "type": "boolean"
+    },
+    "last_checked": {
+      "default": "",
+      "title": "Last Checked",
+      "type": "string"
+    },
+    "phone": {
+      "title": "Phone",
+      "type": "string"
+    },
+    "proxy_provider": {
+      "default": "unknown",
+      "title": "Proxy Provider",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "session_ref": {
+      "title": "Session Ref",
+      "type": "string"
+    },
+    "status": {
+      "default": "unknown",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "account_id",
+    "phone",
+    "session_ref"
+  ],
+  "title": "SessionRecord",
+  "type": "object"
+}

@@ -616,7 +616,7 @@ class TestIdleCleanup:
                 assert lease is not None
         cleanup.assert_not_awaited()
 
-    def test_create_client_disables_auto_reconnect(self):
+    def test_create_client_uses_pinned_profile(self):
         sm, _db = _build_sm()
         captured = {}
 
@@ -628,11 +628,18 @@ class TestIdleCleanup:
             "telethon.sessions.StringSession", lambda s: s,
         ):
             sm._original_create_client(
-                session_str="s", api_id=1, api_hash="h", device={},
+                session_str="s",
+                profile={
+                    "api_id": 1, "api_hash": "h",
+                    "device_model": "Redmi A3", "system_version": "SDK 34",
+                    "app_version": "11.2.4 (5400)", "lang_code": "en",
+                    "system_lang_code": "en-US", "lang_pack": None, "tz_offset": 0,
+                },
             )
-        assert captured.get("auto_reconnect") is False
-        assert captured.get("receive_updates") is False
-        assert captured.get("connection_retries") == 1
+        assert captured.get("auto_reconnect") is True
+        assert captured.get("receive_updates") is True
+        assert captured.get("connection_retries") == 5
+        assert captured.get("device_model") == "Redmi A3"
 
 
 # ---------------------------------------------------------------------------

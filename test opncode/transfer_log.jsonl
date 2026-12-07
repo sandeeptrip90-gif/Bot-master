@@ -1,0 +1,537 @@
+{"ts": "2026-11-30T19:54:55+00:00", "event": "failed", "chat_id": "-5179302841", "owner_phone": "918830353523", "error": "TypeError: Cannot cast InputPeerChat to any kind of InputChannel."}
+{"ts": "2026-11-30T19:55:00+00:00", "event": "failed", "chat_id": "-871249563", "owner_phone": "919565150782", "error": "TypeError: Cannot cast InputPeerChat to any kind of InputChannel."}
+{"ts": "2026-11-30T19:55:39+00:00", "event": "failed", "chat_id": "-5179302841", "owner_phone": "918830353523", "error": "PasswordMissingError: The account must have 2-factor authentication enabled (a password) before this method can be used (caused by EditChatCreatorRequest)"}
+{"ts": "2026-11-30T19:55:47+00:00", "event": "failed", "chat_id": "-871249563", "owner_phone": "919565150782", "error": "SessionTooFreshError: The session logged in too recently and 85999 seconds must pass before calling the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-11-30T20:00:20+00:00", "event": "setup_2fa", "phone": "916391943968", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:21+00:00", "event": "setup_2fa", "phone": "916549355799", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:23+00:00", "event": "setup_2fa", "phone": "917028753987", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:24+00:00", "event": "setup_2fa", "phone": "919135667940", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:26+00:00", "event": "setup_2fa", "phone": "916391941182", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:27+00:00", "event": "setup_2fa", "phone": "916391941834", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:29+00:00", "event": "setup_2fa", "phone": "917609033436", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:31+00:00", "event": "setup_2fa", "phone": "919897517528", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:33+00:00", "event": "setup_2fa", "phone": "917481071197", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:34+00:00", "event": "setup_2fa", "phone": "916202984104", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:35+00:00", "event": "setup_2fa", "phone": "917050002268", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:37+00:00", "event": "setup_2fa", "phone": "918294648706", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:39+00:00", "event": "setup_2fa", "phone": "916391941197", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:41+00:00", "event": "setup_2fa", "phone": "916391941827", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:43+00:00", "event": "setup_2fa", "phone": "916391941162", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:45+00:00", "event": "setup_2fa", "phone": "916391941849", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:47+00:00", "event": "setup_2fa", "phone": "916391941858", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:52+00:00", "event": "setup_2fa", "phone": "916391941226", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:54+00:00", "event": "setup_2fa", "phone": "919793466180", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:00:55+00:00", "event": "setup_2fa", "phone": "919320727524", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:00:57+00:00", "event": "setup_2fa", "phone": "919878747639", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:00+00:00", "event": "setup_2fa", "phone": "918329399978", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:00+00:00", "event": "setup_2fa", "phone": "916372282561", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:01:02+00:00", "event": "setup_2fa", "phone": "919102206912", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:01:03+00:00", "event": "setup_2fa", "phone": "916391941168", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:04+00:00", "event": "setup_2fa", "phone": "919198168397", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:01:05+00:00", "event": "setup_2fa", "phone": "917070840448", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:01:07+00:00", "event": "setup_2fa", "phone": "919162725268", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:09+00:00", "event": "setup_2fa", "phone": "916201849614", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:10+00:00", "event": "setup_2fa", "phone": "916391941208", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:01:11+00:00", "event": "setup_2fa", "phone": "916391941167", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:01:13+00:00", "event": "setup_2fa", "phone": "918764892556", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:13+00:00", "event": "setup_2fa", "phone": "918320105392", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:14+00:00", "event": "setup_2fa", "phone": "917717359675", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:16+00:00", "event": "setup_2fa", "phone": "918581948646", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:16+00:00", "event": "setup_2fa", "phone": "919336953728", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:18+00:00", "event": "setup_2fa", "phone": "918003717467", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:20+00:00", "event": "setup_2fa", "phone": "917906325431", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:22+00:00", "event": "setup_2fa", "phone": "919084618418", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:24+00:00", "event": "setup_2fa", "phone": "917080683201", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:25+00:00", "event": "setup_2fa", "phone": "919896908160", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:27+00:00", "event": "setup_2fa", "phone": "917903071130", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:29+00:00", "event": "setup_2fa", "phone": "919337650240", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:30+00:00", "event": "setup_2fa", "phone": "918964002826", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:31+00:00", "event": "setup_2fa", "phone": "917397804809", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:32+00:00", "event": "setup_2fa", "phone": "917619007675", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:33+00:00", "event": "setup_2fa", "phone": "918456807406", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:34+00:00", "event": "setup_2fa", "phone": "919826358825", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:36+00:00", "event": "setup_2fa", "phone": "919587276977", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:38+00:00", "event": "setup_2fa", "phone": "919838586586", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:40+00:00", "event": "setup_2fa", "phone": "918539961470", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:41+00:00", "event": "setup_2fa", "phone": "916201059385", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:43+00:00", "event": "setup_2fa", "phone": "918052693523", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:44+00:00", "event": "setup_2fa", "phone": "919848728344", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:45+00:00", "event": "setup_2fa", "phone": "919993120195", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:45+00:00", "event": "setup_2fa", "phone": "919078119771", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:46+00:00", "event": "setup_2fa", "phone": "917008596241", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:48+00:00", "event": "setup_2fa", "phone": "917250885003", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:50+00:00", "event": "setup_2fa", "phone": "919777903643", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:52+00:00", "event": "setup_2fa", "phone": "919263689020", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:52+00:00", "event": "setup_2fa", "phone": "917324815803", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:53+00:00", "event": "setup_2fa", "phone": "919564775796", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:54+00:00", "event": "setup_2fa", "phone": "919540148611", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:56+00:00", "event": "setup_2fa", "phone": "917799491315", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:57+00:00", "event": "setup_2fa", "phone": "918374628742", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:01:58+00:00", "event": "setup_2fa", "phone": "919609171256", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:01:59+00:00", "event": "setup_2fa", "phone": "919883054914", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:01+00:00", "event": "setup_2fa", "phone": "919609620867", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:03+00:00", "event": "setup_2fa", "phone": "919735687522", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:03+00:00", "event": "setup_2fa", "phone": "919840849392", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:05+00:00", "event": "setup_2fa", "phone": "917008422881", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:06+00:00", "event": "setup_2fa", "phone": "919040035774", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:02:07+00:00", "event": "setup_2fa", "phone": "917735499677", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:09+00:00", "event": "setup_2fa", "phone": "918441954580", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:09+00:00", "event": "setup_2fa", "phone": "916387458628", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:02:11+00:00", "event": "setup_2fa", "phone": "918249378465", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:12+00:00", "event": "setup_2fa", "phone": "919810797231", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:14+00:00", "event": "setup_2fa", "phone": "919756794514", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:16+00:00", "event": "setup_2fa", "phone": "919996420942", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:18+00:00", "event": "setup_2fa", "phone": "917735229119", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:20+00:00", "event": "setup_2fa", "phone": "918389902913", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:21+00:00", "event": "setup_2fa", "phone": "918878812159", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:22+00:00", "event": "setup_2fa", "phone": "917679226905", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:24+00:00", "event": "setup_2fa", "phone": "919320906746", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:25+00:00", "event": "setup_2fa", "phone": "919838183970", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:26+00:00", "event": "setup_2fa", "phone": "919735665473", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:28+00:00", "event": "setup_2fa", "phone": "916003030590", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:30+00:00", "event": "setup_2fa", "phone": "919586602212", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:31+00:00", "event": "setup_2fa", "phone": "919328977928", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:32+00:00", "event": "setup_2fa", "phone": "91917735229119", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:34+00:00", "event": "setup_2fa", "phone": "919593226832", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:34+00:00", "event": "setup_2fa", "phone": "916264691572", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:36+00:00", "event": "setup_2fa", "phone": "918458002107", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:37+00:00", "event": "setup_2fa", "phone": "918599881162", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:38+00:00", "event": "setup_2fa", "phone": "918070939324", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:40+00:00", "event": "setup_2fa", "phone": "918168005259", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:41+00:00", "event": "setup_2fa", "phone": "919767629424", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:43+00:00", "event": "setup_2fa", "phone": "919518398152", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:45+00:00", "event": "setup_2fa", "phone": "919699090296", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:47+00:00", "event": "setup_2fa", "phone": "919973973210", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:49+00:00", "event": "setup_2fa", "phone": "919307314086", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:50+00:00", "event": "setup_2fa", "phone": "918470894769", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:51+00:00", "event": "setup_2fa", "phone": "919954258667", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:02:51+00:00", "event": "setup_2fa", "phone": "919034130250", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:54+00:00", "event": "setup_2fa", "phone": "917027852016", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:56+00:00", "event": "setup_2fa", "phone": "919588539251", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:02:56+00:00", "event": "setup_2fa", "phone": "919101623483", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:57+00:00", "event": "setup_2fa", "phone": "919302661325", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:02:58+00:00", "event": "setup_2fa", "phone": "916378133674", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:00+00:00", "event": "setup_2fa", "phone": "918955668528", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:03:01+00:00", "event": "setup_2fa", "phone": "916203093750", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:01+00:00", "event": "setup_2fa", "phone": "917022735510", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:03+00:00", "event": "setup_2fa", "phone": "918080237870", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:04+00:00", "event": "setup_2fa", "phone": "919907656902", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:06+00:00", "event": "setup_2fa", "phone": "919506686228", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:08+00:00", "event": "setup_2fa", "phone": "916287662067", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:11+00:00", "event": "setup_2fa", "phone": "916268415591", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:13+00:00", "event": "setup_2fa", "phone": "919887708714", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:15+00:00", "event": "setup_2fa", "phone": "917652094177", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:16+00:00", "event": "setup_2fa", "phone": "919213423450", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:17+00:00", "event": "setup_2fa", "phone": "919939455040", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:18+00:00", "event": "setup_2fa", "phone": "918677849669", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:03:20+00:00", "event": "setup_2fa", "phone": "918227847837", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:27+00:00", "event": "setup_2fa", "phone": "919241920530", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:28+00:00", "event": "setup_2fa", "phone": "917477833351", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:30+00:00", "event": "setup_2fa", "phone": "918260994878", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:31+00:00", "event": "setup_2fa", "phone": "916369395834", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:33+00:00", "event": "setup_2fa", "phone": "919028852272", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:33+00:00", "event": "setup_2fa", "phone": "919392170632", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:34+00:00", "event": "setup_2fa", "phone": "918651109953", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:35+00:00", "event": "setup_2fa", "phone": "918447537784", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:36+00:00", "event": "setup_2fa", "phone": "919777983840", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:37+00:00", "event": "setup_2fa", "phone": "918545859977", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:39+00:00", "event": "setup_2fa", "phone": "919565150782", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:03:40+00:00", "event": "setup_2fa", "phone": "919565270504", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:42+00:00", "event": "setup_2fa", "phone": "917549975390", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:43+00:00", "event": "setup_2fa", "phone": "918340528489", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:45+00:00", "event": "setup_2fa", "phone": "918076727303", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:47+00:00", "event": "setup_2fa", "phone": "919920441069", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:48+00:00", "event": "setup_2fa", "phone": "917201007655", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:51+00:00", "event": "setup_2fa", "phone": "918329490849", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:53+00:00", "event": "setup_2fa", "phone": "919793987822", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:54+00:00", "event": "setup_2fa", "phone": "918969485775", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:55+00:00", "event": "setup_2fa", "phone": "919305422838", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:03:56+00:00", "event": "setup_2fa", "phone": "919777878326", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:57+00:00", "event": "setup_2fa", "phone": "917477551389", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:58+00:00", "event": "setup_2fa", "phone": "919242521090", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:58+00:00", "event": "setup_2fa", "phone": "916371426105", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:03:59+00:00", "event": "setup_2fa", "phone": "918299214194", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:00+00:00", "event": "setup_2fa", "phone": "918090886020", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:02+00:00", "event": "setup_2fa", "phone": "917751081299", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:05+00:00", "event": "setup_2fa", "phone": "91917077244630", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:07+00:00", "event": "setup_2fa", "phone": "91917077247630", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:09+00:00", "event": "setup_2fa", "phone": "919699136650", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:04:12+00:00", "event": "setup_2fa", "phone": "918018801572", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:14+00:00", "event": "setup_2fa", "phone": "918827501419", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:14+00:00", "event": "setup_2fa", "phone": "916307373028", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:17+00:00", "event": "setup_2fa", "phone": "916386541181", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:17+00:00", "event": "setup_2fa", "phone": "918969178999", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:18+00:00", "event": "setup_2fa", "phone": "919348180553", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:19+00:00", "event": "setup_2fa", "phone": "919931403413", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:21+00:00", "event": "setup_2fa", "phone": "919234945445", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:23+00:00", "event": "setup_2fa", "phone": "917480962331", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:25+00:00", "event": "setup_2fa", "phone": "917377808466", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:26+00:00", "event": "setup_2fa", "phone": "918700996685", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:27+00:00", "event": "setup_2fa", "phone": "919305994173", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:30+00:00", "event": "setup_2fa", "phone": "919997506279", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:31+00:00", "event": "setup_2fa", "phone": "919818947945", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:33+00:00", "event": "setup_2fa", "phone": "918853081355", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:34+00:00", "event": "setup_2fa", "phone": "919569843608", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:34+00:00", "event": "setup_2fa", "phone": "916001275258", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:04:36+00:00", "event": "setup_2fa", "phone": "918007776099", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:37+00:00", "event": "setup_2fa", "phone": "916393668844", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:38+00:00", "event": "setup_2fa", "phone": "919534712804", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:41+00:00", "event": "setup_2fa", "phone": "919140622205", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:41+00:00", "event": "setup_2fa", "phone": "919609735489", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:04:42+00:00", "event": "setup_2fa", "phone": "919829083337", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:44+00:00", "event": "setup_2fa", "phone": "918709537712", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:44+00:00", "event": "setup_2fa", "phone": "917879040070", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:46+00:00", "event": "setup_2fa", "phone": "919329022359", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:49+00:00", "event": "setup_2fa", "phone": "917054481063", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:49+00:00", "event": "setup_2fa", "phone": "917447340114", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:50+00:00", "event": "setup_2fa", "phone": "919162871357", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:51+00:00", "event": "setup_2fa", "phone": "917992256661", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:52+00:00", "event": "setup_2fa", "phone": "918987841446", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:04:54+00:00", "event": "setup_2fa", "phone": "917500118993", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:56+00:00", "event": "setup_2fa", "phone": "918830540002", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:04:56+00:00", "event": "setup_2fa", "phone": "917275552600", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:57+00:00", "event": "setup_2fa", "phone": "918840534467", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:58+00:00", "event": "setup_2fa", "phone": "919096142918", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:04:59+00:00", "event": "setup_2fa", "phone": "919937580584", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:04:59+00:00", "event": "setup_2fa", "phone": "917004165925", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:01+00:00", "event": "setup_2fa", "phone": "919937103422", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:02+00:00", "event": "setup_2fa", "phone": "918202738880", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:03+00:00", "event": "setup_2fa", "phone": "919776293976", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:04+00:00", "event": "setup_2fa", "phone": "918763524675", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:06+00:00", "event": "setup_2fa", "phone": "919938534904", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:06+00:00", "event": "setup_2fa", "phone": "919078246830", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:08+00:00", "event": "setup_2fa", "phone": "917894648742", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:10+00:00", "event": "setup_2fa", "phone": "918763524672", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:10+00:00", "event": "setup_2fa", "phone": "918766031253", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:12+00:00", "event": "setup_2fa", "phone": "918847837259", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:13+00:00", "event": "setup_2fa", "phone": "917069173243", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:14+00:00", "event": "setup_2fa", "phone": "917831063231", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:15+00:00", "event": "setup_2fa", "phone": "919882068606", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:15+00:00", "event": "setup_2fa", "phone": "919331621292", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:16+00:00", "event": "setup_2fa", "phone": "918677841192", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:17+00:00", "event": "setup_2fa", "phone": "917549448896", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:18+00:00", "event": "setup_2fa", "phone": "919334385145", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:19+00:00", "event": "setup_2fa", "phone": "919782246109", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:20+00:00", "event": "setup_2fa", "phone": "917002833106", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:21+00:00", "event": "setup_2fa", "phone": "919085202890", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:22+00:00", "event": "setup_2fa", "phone": "919839680722", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:23+00:00", "event": "setup_2fa", "phone": "917894782495", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:25+00:00", "event": "setup_2fa", "phone": "916398453813", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:25+00:00", "event": "setup_2fa", "phone": "917989330932", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:26+00:00", "event": "setup_2fa", "phone": "918908454670", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:05:28+00:00", "event": "setup_2fa", "phone": "919692199557", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:29+00:00", "event": "setup_2fa", "phone": "919661044418", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:30+00:00", "event": "setup_2fa", "phone": "916297715166", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:32+00:00", "event": "setup_2fa", "phone": "919937982852", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:34+00:00", "event": "setup_2fa", "phone": "79911961194", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:35+00:00", "event": "setup_2fa", "phone": "918858384411", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:36+00:00", "event": "setup_2fa", "phone": "918486775283", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:39+00:00", "event": "setup_2fa", "phone": "919263223055", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:40+00:00", "event": "setup_2fa", "phone": "917992905730", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:41+00:00", "event": "setup_2fa", "phone": "918830353523", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:05:44+00:00", "event": "setup_2fa", "phone": "918280045864", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:45+00:00", "event": "setup_2fa", "phone": "91919938956727", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:47+00:00", "event": "setup_2fa", "phone": "919938956727", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:49+00:00", "event": "setup_2fa", "phone": "918249154532", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:50+00:00", "event": "setup_2fa", "phone": "919450404442", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:51+00:00", "event": "setup_2fa", "phone": "918840105811", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:05:52+00:00", "event": "setup_2fa", "phone": "918653048201", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:53+00:00", "event": "setup_2fa", "phone": "919982266507", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:55+00:00", "event": "setup_2fa", "phone": "918984108928", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:05:55+00:00", "event": "setup_2fa", "phone": "919668596742", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:56+00:00", "event": "setup_2fa", "phone": "916290439687", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:57+00:00", "event": "setup_2fa", "phone": "918770224243", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:57+00:00", "event": "setup_2fa", "phone": "919937742254", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:05:58+00:00", "event": "setup_2fa", "phone": "918808283936", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:05:59+00:00", "event": "setup_2fa", "phone": "917691069832", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:00+00:00", "event": "setup_2fa", "phone": "917340075013", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:01+00:00", "event": "setup_2fa", "phone": "918931069596", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:01+00:00", "event": "setup_2fa", "phone": "919861012707", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:02+00:00", "event": "setup_2fa", "phone": "916289267922", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:04+00:00", "event": "setup_2fa", "phone": "919621722390", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:05+00:00", "event": "setup_2fa", "phone": "918103673608", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:06:05+00:00", "event": "setup_2fa", "phone": "919263780343", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:06+00:00", "event": "setup_2fa", "phone": "917493075074", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:07+00:00", "event": "setup_2fa", "phone": "916203780862", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:08+00:00", "event": "setup_2fa", "phone": "917317529220", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:09+00:00", "event": "setup_2fa", "phone": "919326775630", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:10+00:00", "event": "setup_2fa", "phone": "918291789224", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:10+00:00", "event": "setup_2fa", "phone": "918433846473", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:12+00:00", "event": "setup_2fa", "phone": "919635965752", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:12+00:00", "event": "setup_2fa", "phone": "918116264155", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:14+00:00", "event": "setup_2fa", "phone": "918766968988", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:06:14+00:00", "event": "setup_2fa", "phone": "919382796910", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:15+00:00", "event": "setup_2fa", "phone": "918145644218", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:16+00:00", "event": "setup_2fa", "phone": "918260809087", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:17+00:00", "event": "setup_2fa", "phone": "916372184133", "result": "failed", "error": "UserDeactivatedError: The user has been deleted/deactivated (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:18+00:00", "event": "setup_2fa", "phone": "919860086652", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:19+00:00", "event": "setup_2fa", "phone": "919575399579", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:20+00:00", "event": "setup_2fa", "phone": "918073992461", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:22+00:00", "event": "setup_2fa", "phone": "919975925363", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:23+00:00", "event": "setup_2fa", "phone": "917407214993", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:06:25+00:00", "event": "setup_2fa", "phone": "918603102665", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:25+00:00", "event": "setup_2fa", "phone": "919730019133", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:26+00:00", "event": "setup_2fa", "phone": "919608079512", "result": "failed", "error": "SessionRevokedError: The authorization has been invalidated, because of the user terminating all sessions (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:27+00:00", "event": "setup_2fa", "phone": "918878450297", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:28+00:00", "event": "setup_2fa", "phone": "918862937501", "result": "failed", "error": "AuthKeyDuplicatedError: The authorization key (session file) was used under two different IP addresses simultaneously, and can no longer be used. Use the same session exclusively, or u"}
+{"ts": "2026-11-30T20:06:29+00:00", "event": "setup_2fa", "phone": "919801588294", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:30+00:00", "event": "setup_2fa", "phone": "919832927521", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:31+00:00", "event": "setup_2fa", "phone": "919163632808", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:32+00:00", "event": "setup_2fa", "phone": "919830971098", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:33+00:00", "event": "setup_2fa", "phone": "917859075005", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:33+00:00", "event": "setup_2fa", "phone": "918889087221", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:34+00:00", "event": "setup_2fa", "phone": "919149035878", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:36+00:00", "event": "setup_2fa", "phone": "919720900480", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:37+00:00", "event": "setup_2fa", "phone": "917523082691", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:37+00:00", "event": "setup_2fa", "phone": "919641027112", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:39+00:00", "event": "setup_2fa", "phone": "919937194150", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:40+00:00", "event": "setup_2fa", "phone": "919629749253", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:42+00:00", "event": "setup_2fa", "phone": "918630376262", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:44+00:00", "event": "setup_2fa", "phone": "919263859614", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:44+00:00", "event": "setup_2fa", "phone": "918447381021", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:45+00:00", "event": "setup_2fa", "phone": "917321867784", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:06:47+00:00", "event": "setup_2fa", "phone": "919735397175", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:06:48+00:00", "event": "setup_2fa", "phone": "919732752909", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:49+00:00", "event": "setup_2fa", "phone": "919938462084", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:50+00:00", "event": "setup_2fa", "phone": "916239681178", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:51+00:00", "event": "setup_2fa", "phone": "919337826711", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:51+00:00", "event": "setup_2fa", "phone": "919955048068", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:52+00:00", "event": "setup_2fa", "phone": "919277192475", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:55+00:00", "event": "setup_2fa", "phone": "919635103029", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:06:55+00:00", "event": "setup_2fa", "phone": "918424822648", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:56+00:00", "event": "setup_2fa", "phone": "917477288293", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:57+00:00", "event": "setup_2fa", "phone": "917580849132", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:58+00:00", "event": "setup_2fa", "phone": "918092528285", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:06:59+00:00", "event": "setup_2fa", "phone": "919933954765", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:07:00+00:00", "event": "setup_2fa", "phone": "918847384976", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:01+00:00", "event": "setup_2fa", "phone": "919439401926", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:02+00:00", "event": "setup_2fa", "phone": "919474346924", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:02+00:00", "event": "setup_2fa", "phone": "916260982774", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:04+00:00", "event": "setup_2fa", "phone": "919933454656", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:07:06+00:00", "event": "setup_2fa", "phone": "919932902789", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:07:07+00:00", "event": "setup_2fa", "phone": "919583606065", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:07+00:00", "event": "setup_2fa", "phone": "9108007776099", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:09+00:00", "event": "setup_2fa", "phone": "919304793332", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:07:10+00:00", "event": "setup_2fa", "phone": "919472228038", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:11+00:00", "event": "setup_2fa", "phone": "9109228174948", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:12+00:00", "event": "setup_2fa", "phone": "916267119966", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:13+00:00", "event": "setup_2fa", "phone": "917061089029", "result": "already_enabled", "error": ""}
+{"ts": "2026-11-30T20:07:14+00:00", "event": "setup_2fa", "phone": "919234163434", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:16+00:00", "event": "setup_2fa", "phone": "919234163433", "result": "password_set", "error": ""}
+{"ts": "2026-11-30T20:07:16+00:00", "event": "setup_2fa", "phone": "917040230517", "result": "failed", "error": "AuthKeyUnregisteredError: The key is not registered in the system (caused by GetPasswordRequest)"}
+{"ts": "2026-11-30T20:07:52+00:00", "event": "setup_2fa", "phone": "917028753987", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:07:54+00:00", "event": "setup_2fa", "phone": "919897517528", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:07:56+00:00", "event": "setup_2fa", "phone": "918294648706", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:07:57+00:00", "event": "setup_2fa", "phone": "918329399978", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:07:59+00:00", "event": "setup_2fa", "phone": "919198168397", "result": "already_enabled_password_unknown", "error": ""}
+{"ts": "2026-11-30T20:08:00+00:00", "event": "setup_2fa", "phone": "917906325431", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:02+00:00", "event": "setup_2fa", "phone": "919587276977", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:04+00:00", "event": "setup_2fa", "phone": "919838586586", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:06+00:00", "event": "setup_2fa", "phone": "918052693523", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:07+00:00", "event": "setup_2fa", "phone": "919777903643", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:09+00:00", "event": "setup_2fa", "phone": "916268415591", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:10+00:00", "event": "setup_2fa", "phone": "919565150782", "result": "already_enabled_password_unknown", "error": ""}
+{"ts": "2026-11-30T20:08:12+00:00", "event": "setup_2fa", "phone": "918329490849", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:14+00:00", "event": "setup_2fa", "phone": "919305422838", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:15+00:00", "event": "setup_2fa", "phone": "917751081299", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:17+00:00", "event": "setup_2fa", "phone": "918827501419", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:19+00:00", "event": "setup_2fa", "phone": "917500118993", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:20+00:00", "event": "setup_2fa", "phone": "918830353523", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:22+00:00", "event": "setup_2fa", "phone": "919720900480", "result": "already_enabled_shared_password_ok", "error": ""}
+{"ts": "2026-11-30T20:08:24+00:00", "event": "setup_2fa", "phone": "919735397175", "result": "already_enabled_password_unknown", "error": ""}
+{"ts": "2026-11-30T20:09:34+00:00", "event": "revert_2fa", "phone": "917481071197", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:37+00:00", "event": "revert_2fa", "phone": "916391941197", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:39+00:00", "event": "revert_2fa", "phone": "916391941827", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:42+00:00", "event": "revert_2fa", "phone": "916391941162", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:45+00:00", "event": "revert_2fa", "phone": "916391941858", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:48+00:00", "event": "revert_2fa", "phone": "916391941226", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:50+00:00", "event": "revert_2fa", "phone": "919793466180", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:53+00:00", "event": "revert_2fa", "phone": "919878747639", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:56+00:00", "event": "revert_2fa", "phone": "916391941168", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:09:59+00:00", "event": "revert_2fa", "phone": "919162725268", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:02+00:00", "event": "revert_2fa", "phone": "916201849614", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:05+00:00", "event": "revert_2fa", "phone": "918764892556", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:08+00:00", "event": "revert_2fa", "phone": "918581948646", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:11+00:00", "event": "revert_2fa", "phone": "918003717467", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:14+00:00", "event": "revert_2fa", "phone": "919084618418", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:17+00:00", "event": "revert_2fa", "phone": "917080683201", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:20+00:00", "event": "revert_2fa", "phone": "919896908160", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:24+00:00", "event": "revert_2fa", "phone": "917903071130", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:27+00:00", "event": "revert_2fa", "phone": "919337650240", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:30+00:00", "event": "revert_2fa", "phone": "918964002826", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:32+00:00", "event": "revert_2fa", "phone": "918456807406", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:35+00:00", "event": "revert_2fa", "phone": "918539961470", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:38+00:00", "event": "revert_2fa", "phone": "916201059385", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:40+00:00", "event": "revert_2fa", "phone": "917250885003", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:43+00:00", "event": "revert_2fa", "phone": "919263689020", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:45+00:00", "event": "revert_2fa", "phone": "917799491315", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:48+00:00", "event": "revert_2fa", "phone": "919609171256", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:51+00:00", "event": "revert_2fa", "phone": "919609620867", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:54+00:00", "event": "revert_2fa", "phone": "919735687522", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:10:57+00:00", "event": "revert_2fa", "phone": "917008422881", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:00+00:00", "event": "revert_2fa", "phone": "918441954580", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:04+00:00", "event": "revert_2fa", "phone": "918249378465", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:07+00:00", "event": "revert_2fa", "phone": "919756794514", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:09+00:00", "event": "revert_2fa", "phone": "919996420942", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:12+00:00", "event": "revert_2fa", "phone": "917735229119", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:15+00:00", "event": "revert_2fa", "phone": "918389902913", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:17+00:00", "event": "revert_2fa", "phone": "918878812159", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:20+00:00", "event": "revert_2fa", "phone": "919320906746", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:22+00:00", "event": "revert_2fa", "phone": "919735665473", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:25+00:00", "event": "revert_2fa", "phone": "916003030590", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:27+00:00", "event": "revert_2fa", "phone": "919586602212", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:30+00:00", "event": "revert_2fa", "phone": "919593226832", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:32+00:00", "event": "revert_2fa", "phone": "918458002107", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:35+00:00", "event": "revert_2fa", "phone": "918168005259", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:37+00:00", "event": "revert_2fa", "phone": "919767629424", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:40+00:00", "event": "revert_2fa", "phone": "919518398152", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:43+00:00", "event": "revert_2fa", "phone": "919699090296", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:45+00:00", "event": "revert_2fa", "phone": "919973973210", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:48+00:00", "event": "revert_2fa", "phone": "919307314086", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:50+00:00", "event": "revert_2fa", "phone": "917027852016", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:53+00:00", "event": "revert_2fa", "phone": "919588539251", "result": "removed", "error": ""}
+{"ts": "2026-11-30T20:11:55+00:00", "event": "revert_2fa", "phone": "918080237870", "result": "removed", "error": ""}
+{"ts": "2026-12-01T02:44:05+00:00", "event": "revert_2fa", "phone": "919506686228", "result": "failed", "error": "TimeoutError: "}
+{"ts": "2026-12-01T02:44:11+00:00", "event": "revert_2fa", "phone": "916287662067", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T02:44:17+00:00", "event": "revert_2fa", "phone": "919887708714", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:40:11+00:00", "event": "revert_2fa", "phone": "917652094177", "result": "failed", "error": "TimeoutError: "}
+{"ts": "2026-12-01T04:40:18+00:00", "event": "revert_2fa", "phone": "919213423450", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:40:24+00:00", "event": "revert_2fa", "phone": "918227847837", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:40:30+00:00", "event": "revert_2fa", "phone": "919241920530", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:40:33+00:00", "event": "revert_2fa", "phone": "918260994878", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:36+00:00", "event": "revert_2fa", "phone": "919028852272", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:38+00:00", "event": "revert_2fa", "phone": "918545859977", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:41+00:00", "event": "revert_2fa", "phone": "918076727303", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:43+00:00", "event": "revert_2fa", "phone": "917201007655", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:45+00:00", "event": "revert_2fa", "phone": "91917077244630", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:56+00:00", "event": "revert_2fa", "phone": "918018801572", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:40:59+00:00", "event": "revert_2fa", "phone": "916386541181", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:01+00:00", "event": "revert_2fa", "phone": "919234945445", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:04+00:00", "event": "revert_2fa", "phone": "917480962331", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:07+00:00", "event": "revert_2fa", "phone": "917377808466", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:09+00:00", "event": "revert_2fa", "phone": "918853081355", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:12+00:00", "event": "revert_2fa", "phone": "918007776099", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:14+00:00", "event": "revert_2fa", "phone": "919140622205", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:17+00:00", "event": "revert_2fa", "phone": "918709537712", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:20+00:00", "event": "revert_2fa", "phone": "919329022359", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:22+00:00", "event": "revert_2fa", "phone": "917054481063", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:24+00:00", "event": "revert_2fa", "phone": "918830540002", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:27+00:00", "event": "revert_2fa", "phone": "919937103422", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:29+00:00", "event": "revert_2fa", "phone": "919938534904", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:31+00:00", "event": "revert_2fa", "phone": "918763524672", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:33+00:00", "event": "revert_2fa", "phone": "918847837259", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:36+00:00", "event": "revert_2fa", "phone": "917002833106", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:38+00:00", "event": "revert_2fa", "phone": "916398453813", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:40+00:00", "event": "revert_2fa", "phone": "919692199557", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:42+00:00", "event": "revert_2fa", "phone": "919937982852", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:45+00:00", "event": "revert_2fa", "phone": "919263223055", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:47+00:00", "event": "revert_2fa", "phone": "917992905730", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:49+00:00", "event": "revert_2fa", "phone": "918280045864", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:51+00:00", "event": "revert_2fa", "phone": "919938956727", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:54+00:00", "event": "revert_2fa", "phone": "918249154532", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:41:56+00:00", "event": "revert_2fa", "phone": "919450404442", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:42:21+00:00", "event": "revert_2fa", "phone": "918984108928", "result": "failed", "error": "TimeoutError: "}
+{"ts": "2026-12-01T04:42:27+00:00", "event": "revert_2fa", "phone": "919635965752", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:42:33+00:00", "event": "revert_2fa", "phone": "919860086652", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:42:39+00:00", "event": "revert_2fa", "phone": "919975925363", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:42:45+00:00", "event": "revert_2fa", "phone": "918603102665", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:42:51+00:00", "event": "revert_2fa", "phone": "919832927521", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:42:57+00:00", "event": "revert_2fa", "phone": "919937194150", "result": "failed", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-01T04:43:05+00:00", "event": "revert_2fa", "phone": "918630376262", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:07+00:00", "event": "revert_2fa", "phone": "919263859614", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:08+00:00", "event": "revert_2fa", "phone": "919732752909", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:10+00:00", "event": "revert_2fa", "phone": "919635103029", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:13+00:00", "event": "revert_2fa", "phone": "919933954765", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:14+00:00", "event": "revert_2fa", "phone": "919933454656", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:18+00:00", "event": "revert_2fa", "phone": "919932902789", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:20+00:00", "event": "revert_2fa", "phone": "919304793332", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:43:22+00:00", "event": "revert_2fa", "phone": "919234163433", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:44:18+00:00", "event": "failed", "chat_id": "-5179302841", "owner_phone": "918830353523", "error": "ValueError: unsupported password algorithm NoneType"}
+{"ts": "2026-12-01T04:44:31+00:00", "event": "failed", "chat_id": "-871249563", "owner_phone": "919565150782", "error": "SessionTooFreshError: The session logged in too recently and 54276 seconds must pass before calling the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-01T04:49:55+00:00", "event": "revert_2fa", "phone": "919506686228", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:49:57+00:00", "event": "revert_2fa", "phone": "916287662067", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:49:59+00:00", "event": "revert_2fa", "phone": "919887708714", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:01+00:00", "event": "revert_2fa", "phone": "917652094177", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:03+00:00", "event": "revert_2fa", "phone": "919213423450", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:05+00:00", "event": "revert_2fa", "phone": "918227847837", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:07+00:00", "event": "revert_2fa", "phone": "919241920530", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:09+00:00", "event": "revert_2fa", "phone": "918984108928", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:11+00:00", "event": "revert_2fa", "phone": "919635965752", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:13+00:00", "event": "revert_2fa", "phone": "919860086652", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:16+00:00", "event": "revert_2fa", "phone": "919975925363", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:18+00:00", "event": "revert_2fa", "phone": "918603102665", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:20+00:00", "event": "revert_2fa", "phone": "919832927521", "result": "removed", "error": ""}
+{"ts": "2026-12-01T04:50:22+00:00", "event": "revert_2fa", "phone": "919937194150", "result": "removed", "error": ""}
+{"ts": "2026-12-02T12:49:42+00:00", "event": "failed", "chat_id": "-590595757", "owner_phone": "918830353523", "error": "PasswordTooFreshError: The password was added too recently and 489450 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:49:50+00:00", "event": "failed", "chat_id": "-5093565201", "owner_phone": "918830353523", "error": "PasswordTooFreshError: The password was added too recently and 489442 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:49:59+00:00", "event": "failed", "chat_id": "-5179302841", "owner_phone": "918830353523", "error": "PasswordTooFreshError: The password was added too recently and 489433 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:50:04+00:00", "event": "failed", "chat_id": "-1003336198453", "owner_phone": "917500118993", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:50:14+00:00", "event": "failed", "chat_id": "-5224530267", "owner_phone": "917500118993", "error": "PasswordTooFreshError: The password was added too recently and 458081 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:50:18+00:00", "event": "flood", "chat_id": "-4113814701", "seconds": 263}
+{"ts": "2026-12-02T12:54:47+00:00", "event": "failed", "chat_id": "-1004399130893", "owner_phone": "918052693523", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:54:53+00:00", "event": "failed", "chat_id": "-1002582977060", "owner_phone": "918329399978", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:54:58+00:00", "event": "failed", "chat_id": "-1002182546990", "owner_phone": "918329399978", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:55:09+00:00", "event": "failed", "chat_id": "-1001194910858", "owner_phone": "918329490849", "error": "PasswordTooFreshError: The password was added too recently and 457723 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:55:16+00:00", "event": "failed", "chat_id": "-1002403501764", "owner_phone": "917906325431", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:55:21+00:00", "event": "failed", "chat_id": "-4705862541", "owner_phone": "917906325431", "error": "RuntimeError: join failed: PeerIdInvalidError: An invalid Peer was used. Make sure to pass the right peer type and that the value is valid (for instance, bots cannot s"}
+{"ts": "2026-12-02T12:55:26+00:00", "event": "failed", "chat_id": "-1004459106974", "owner_phone": "916268415591", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T12:55:36+00:00", "event": "failed", "chat_id": "-5197003347", "owner_phone": "917751081299", "error": "PasswordTooFreshError: The password was added too recently and 457707 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T12:55:40+00:00", "event": "flood", "chat_id": "-4528681640", "seconds": 1441}
+{"ts": "2026-12-02T13:19:47+00:00", "event": "failed", "chat_id": "-1002083172621", "owner_phone": "918294648706", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-02T13:19:51+00:00", "event": "failed", "chat_id": "-4125932692", "owner_phone": "918294648706", "error": "RuntimeError: join failed: PeerIdInvalidError: An invalid Peer was used. Make sure to pass the right peer type and that the value is valid (for instance, bots cannot s"}
+{"ts": "2026-12-02T13:19:59+00:00", "event": "failed", "chat_id": "-5041401946", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 456256 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:20:07+00:00", "event": "failed", "chat_id": "-5087706287", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 456248 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:20:15+00:00", "event": "failed", "chat_id": "-5226416949", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 456240 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:20:24+00:00", "event": "failed", "chat_id": "-5216632661", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 456231 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:20:31+00:00", "event": "failed", "chat_id": "-5185534449", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 456224 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:20:37+00:00", "event": "flood", "chat_id": "-5241172115", "seconds": 261}
+{"ts": "2026-12-02T13:25:06+00:00", "event": "failed", "chat_id": "-5235412362", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 455949 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:25:14+00:00", "event": "failed", "chat_id": "-5084782892", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 455940 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:25:23+00:00", "event": "failed", "chat_id": "-5094956119", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 455932 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:25:32+00:00", "event": "failed", "chat_id": "-5096274152", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 455923 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:25:38+00:00", "event": "failed", "chat_id": "-5007088403", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 455916 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-02T13:25:43+00:00", "event": "flood", "chat_id": "-4987690470", "seconds": 1455}
+{"ts": "2026-12-02T13:50:07+00:00", "event": "failed", "chat_id": "-5298032119", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:50:16+00:00", "event": "failed", "chat_id": "-5079673561", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:50:24+00:00", "event": "failed", "chat_id": "-1003929428403", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:50:33+00:00", "event": "failed", "chat_id": "-5035383355", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:50:43+00:00", "event": "failed", "chat_id": "-5008676035", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:50:52+00:00", "event": "failed", "chat_id": "-5272356419", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:02+00:00", "event": "failed", "chat_id": "-1003225386860", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:11+00:00", "event": "failed", "chat_id": "-5055055469", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:19+00:00", "event": "failed", "chat_id": "-1003765511533", "owner_phone": "918827501419", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:28+00:00", "event": "failed", "chat_id": "-1001577448306", "owner_phone": "919305422838", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:38+00:00", "event": "failed", "chat_id": "-4194086678", "owner_phone": "919305422838", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:47+00:00", "event": "failed", "chat_id": "-545526609", "owner_phone": "919565150782", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:51:55+00:00", "event": "failed", "chat_id": "-871249563", "owner_phone": "919565150782", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:04+00:00", "event": "failed", "chat_id": "-970457581", "owner_phone": "919587276977", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:14+00:00", "event": "failed", "chat_id": "-4512227481", "owner_phone": "919587276977", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:22+00:00", "event": "failed", "chat_id": "-1001408506075", "owner_phone": "919587276977", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:32+00:00", "event": "failed", "chat_id": "-659821693", "owner_phone": "919720900480", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:41+00:00", "event": "failed", "chat_id": "-662215856", "owner_phone": "919720900480", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:50+00:00", "event": "failed", "chat_id": "-707703007", "owner_phone": "919720900480", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:52:59+00:00", "event": "failed", "chat_id": "-785672001", "owner_phone": "919720900480", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:08+00:00", "event": "failed", "chat_id": "-706567085", "owner_phone": "919720900480", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:16+00:00", "event": "failed", "chat_id": "-4541183523", "owner_phone": "919777903643", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:25+00:00", "event": "failed", "chat_id": "-663651681", "owner_phone": "919838586586", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:35+00:00", "event": "failed", "chat_id": "-557236608", "owner_phone": "919838586586", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:45+00:00", "event": "failed", "chat_id": "-523474799", "owner_phone": "919838586586", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:53:55+00:00", "event": "failed", "chat_id": "-547010791", "owner_phone": "919838586586", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:54:03+00:00", "event": "failed", "chat_id": "-497793363", "owner_phone": "919838586586", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:54:12+00:00", "event": "failed", "chat_id": "-1002287212145", "owner_phone": "919897517528", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-02T13:54:20+00:00", "event": "failed", "chat_id": "-1002554617105", "owner_phone": "919897517528", "error": "ConnectionError: Connection to Telegram failed 5 time(s)"}
+{"ts": "2026-12-04T06:44:09+00:00", "event": "failed", "chat_id": "-4113814701", "owner_phone": "917500118993", "error": "PasswordTooFreshError: The password was added too recently and 307246 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:44:15+00:00", "event": "failed", "chat_id": "-4705862541", "owner_phone": "917906325431", "error": "ChatIdInvalidError: Invalid object ID for a chat. Make sure to pass the right types, for instance making sure that the request is designed for chats (not channels/megagroups) or otherwise look for a different one more su"}
+{"ts": "2026-12-04T06:44:26+00:00", "event": "failed", "chat_id": "-4528681640", "owner_phone": "917028753987", "error": "RuntimeError: verification failed: creator flag not updated"}
+{"ts": "2026-12-04T06:44:31+00:00", "event": "failed", "chat_id": "-4125932692", "owner_phone": "918294648706", "error": "ChatIdInvalidError: Invalid object ID for a chat. Make sure to pass the right types, for instance making sure that the request is designed for chats (not channels/megagroups) or otherwise look for a different one more su"}
+{"ts": "2026-12-04T06:44:39+00:00", "event": "failed", "chat_id": "-5241172115", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 307176 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:44:45+00:00", "event": "failed", "chat_id": "-4987690470", "owner_phone": "918827501419", "error": "PermissionError: [WinError 5] Access is denied: 'D:\\\\Xtra\\\\Bot-master-main\\\\transfer_progress.json.tmp' -> 'D:\\\\Xtra\\\\Bot-master-main\\\\transfer_progress.json'"}
+{"ts": "2026-12-04T06:44:53+00:00", "event": "failed", "chat_id": "-5298032119", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 307162 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:44:58+00:00", "event": "flood", "chat_id": "-5079673561", "seconds": 249}
+{"ts": "2026-12-04T06:53:26+00:00", "event": "failed", "chat_id": "-5079673561", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 306648 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:53:32+00:00", "event": "failed", "chat_id": "-1003929428403", "owner_phone": "918827501419", "error": "InviteRequestSentError: You have successfully requested to join this chat or channel (caused by JoinChannelRequest)"}
+{"ts": "2026-12-04T06:53:39+00:00", "event": "failed", "chat_id": "-5035383355", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 306635 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:53:49+00:00", "event": "failed", "chat_id": "-5008676035", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 306626 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:53:57+00:00", "event": "failed", "chat_id": "-5272356419", "owner_phone": "918827501419", "error": "PasswordTooFreshError: The password was added too recently and 306617 seconds must pass before using the method (caused by EditChatCreatorRequest)"}
+{"ts": "2026-12-04T06:54:04+00:00", "event": "failed", "chat_id": "-1003225386860", "owner_phone": "918827501419", "error": "UserRestrictedError: You're spamreported, you can't create channels or chats. (caused by EditAdminRequest)"}
+{"ts": "2026-12-04T06:54:10+00:00", "event": "flood", "chat_id": "-5055055469", "seconds": 1197}

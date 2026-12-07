@@ -19,19 +19,38 @@ import datetime
 import time
 from contextlib import asynccontextmanager
 from collections import OrderedDict, deque
-from fastapi import APIRouter, Depends, HTTPException, Header, Request, Query, status, UploadFile, File, Form
+from fastapi import APIRouter, Depends, HTTPException, Header, Request, Query, status, UploadFile, File, Form, Body
 from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse, StreamingResponse, Response
 from pydantic import BaseModel, Field, validator
 from telethon import TelegramClient
-from telethon.errors import UserAlreadyParticipantError, AuthKeyDuplicatedError, FloodWaitError, RPCError
+from telethon.errors import (
+    UserAlreadyParticipantError,
+    AuthKeyDuplicatedError,
+    FloodWaitError,
+    RPCError,
+    PasswordHashInvalidError,
+    EmailVerifyExpiredError,
+)
 from telethon.tl.functions.channels import JoinChannelRequest, GetFullChannelRequest, GetParticipantsRequest
 from telethon.tl.functions.contacts import SearchRequest, GetContactsRequest, BlockRequest
 from telethon.tl.functions.messages import (
     GetFullChatRequest, ImportChatInviteRequest, CheckChatInviteRequest,
     SendReactionRequest, SendVoteRequest, SetTypingRequest, UpdatePinnedMessageRequest,
 )
-from telethon.tl.functions.account import GetAuthorizationsRequest, UpdateNotifySettingsRequest
+from telethon.tl.functions.account import (
+    GetAuthorizationsRequest,
+    UpdateNotifySettingsRequest,
+    UpdateProfileRequest,
+    UpdatePasswordSettingsRequest,
+    GetPasswordSettingsRequest,
+    VerifyEmailRequest,
+    SendVerifyEmailCodeRequest,
+    CancelPasswordEmailRequest,
+    ResetAuthorizationRequest,
+    ResetWebAuthorizationsRequest,
+)
+from telethon.tl.functions.photos import UploadProfilePhotoRequest, DeletePhotosRequest
 from telethon.tl.types import (
     Channel, Chat, ChannelParticipantCreator, ChannelParticipantAdmin,
     ChannelParticipantsSearch,
@@ -51,6 +70,7 @@ from telethon.tl.types import (
     InputNotifyPeer,
     InputPeerNotifySettings,
     MessageService,
+    MessageActionPhoneCall,
 )
 from telethon.utils import get_peer_id
 
@@ -1532,6 +1552,56 @@ def _stripped_thumb_b64(media) -> Optional[str]:
     return None
 
 
+def _call_details(msg) -> Optional[dict]:
+    """Describe a Telegram phone-call service message (read-only)."""
+    action = getattr(msg, "action", None)
+    if action is None:
+        return None
+    action_name = type(action).__name__
+    if not isinstance(action, MessageActionPhoneCall) and not action_name.startswith("PhoneCall"):
+        return None
+    duration = int(getattr(action, "duration", 0) or 0)
+    reason = getattr(action, "reason", None)
+    reason_name = type(reason).__name__ if reason is not None else ""
+    outgoing = bool(getattr(msg, "out", False))
+    if "Missed" in reason_name:
+        status = "Missed"
+    elif "Busy" in reason_name:
+        status = "Busy"
+    elif "Disconnect" in reason_name:
+        status = "Disconnected"
+    elif "Hangup" in reason_name and not duration:
+        status = "Cancelled"
+    elif duration:
+        status = "Completed"
+    elif action_name.endswith(("Requested", "Waiting")):
+        status = "Ringing"
+    else:
+        status = "Call"
+    return {
+        "outgoing": outgoing,
+        "video": bool(getattr(action, "video", False)),
+        "duration": duration,
+        "reason": reason_name,
+        "status": status,
+        "call_id": int(getattr(action, "call_id", 0) or 0),
+    }
+
+
+def _human_size(value) -> str:
+    try:
+        size = float(value or 0)
+    except (TypeError, ValueError):
+        return "Attachment"
+    if size <= 0:
+        return "Attachment"
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024 or unit == "TB":
+            return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
+        size /= 1024
+    return "Attachment"
+
+
 @console_router.get("/api/console/messages/{phone}/{chat_id}")
 @console_router.get("/api/console/chat-history/{phone}/{chat_id}")
 async def api_console_messages(
@@ -1721,6 +1791,7 @@ async def api_console_messages(
                     "reply_to_sender": sender_name.strip() if reply_to_id else "",
                     "reply_to_text": "",
                     "service": service,
+                    "call": _call_details(msg),
                 })
                 if media_data and media_data.get("preview") and media_type in ("photo", "video", "file", "gif", "sticker"):
                     preview_slots.append((len(messages_payload) - 1, msg))
@@ -1940,6 +2011,350 @@ async def api_console_get_profile(phone: str):
 
 
 # =====================================================================
+# 👤 PROFILE MANAGEMENT (Edit, 2FA, Email, Sessions)
+# =====================================================================
+@console_router.post("/api/console/profile/{phone}/edit")
+async def api_console_edit_profile(phone: str, payload: dict = Body(...)):
+    """Edit profile: first_name, last_name, about (bio)."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/edit", operation_id, "edit_profile", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    first_name = payload.get("first_name", "").strip()
+    last_name = payload.get("last_name", "").strip()
+    about = payload.get("about", "").strip()
+
+    if not first_name and not last_name and not about:
+        raise HTTPException(status_code=400, detail="At least one field (first_name, last_name, about) required")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            if first_name or last_name:
+                await client(UpdateProfileRequest(
+                    first_name=first_name or None,
+                    last_name=last_name or None,
+                ))
+            if about:
+                await client(UpdateProfileRequest(about=about))
+            
+            me = await client.get_me()
+            full_name = f"{me.first_name or ''} {me.last_name or ''}".strip() or f"+{clean_phone}"
+            
+            if hasattr(_db, "source_accounts") and _db.source_accounts:
+                _db.source_accounts.update_one(
+                    {"phone": clean_phone},
+                    {"$set": {"first_name": full_name}}
+                )
+
+        _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "success", time.time() - start)
+        return {"status": "success", "full_name": full_name, "username": me.username, "about": about or (me.about or "")}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to edit profile for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/profile/{phone}/photo")
+async def api_console_update_photo(phone: str, file: UploadFile = File(...)):
+    """Update profile photo."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/photo", operation_id, "update_photo", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/photo", operation_id, "update_photo", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    try:
+        content = await file.read()
+        async with managed_web_session(clean_phone) as (client, _):
+            await client(UploadProfilePhotoRequest(
+                file=await client.upload_file(content),
+            ))
+            me = await client.get_me()
+            
+            # Download new photo for response
+            photo_uri = None
+            try:
+                photo_buffer = io.BytesIO()
+                await client.download_profile_photo(me, file=photo_buffer)
+                if photo_buffer.getvalue():
+                    photo_uri = f"data:image/jpeg;base64,{base64.b64encode(photo_buffer.getvalue()).decode('utf-8')}"
+            except Exception:
+                pass
+
+        _audit_log("/api/console/profile/photo", operation_id, "update_photo", clean_phone, "success", time.time() - start)
+        return {"status": "success", "profile_pic": photo_uri}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/photo", operation_id, "update_photo", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/photo", operation_id, "update_photo", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to update photo for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/profile/{phone}/2fa")
+async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
+    """Enable/disable/change 2FA password."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    action = payload.get("action")  # "enable", "disable", "change"
+    current_password = payload.get("current_password", "")
+    new_password = payload.get("new_password", "")
+
+    if action not in ("enable", "disable", "change"):
+        raise HTTPException(status_code=400, detail="Invalid action. Use: enable, disable, change")
+    if action in ("disable", "change") and not current_password:
+        raise HTTPException(status_code=400, detail="Current 2FA password required")
+    if action in ("enable", "change") and not new_password:
+        raise HTTPException(status_code=400, detail="New 2FA password required")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            if action == "enable":
+                await client(UpdatePasswordSettingsRequest(password=new_password, new_password=new_password))
+            elif action == "disable":
+                await client(UpdatePasswordSettingsRequest(password=current_password, new_password=""))
+            elif action == "change":
+                await client(UpdatePasswordSettingsRequest(password=current_password, new_password=new_password))
+            
+            # Check current 2FA status via GetPasswordSettingsRequest
+            settings = await client(GetPasswordSettingsRequest())
+            has_2fa = bool(getattr(settings, "has_password", False))
+            
+            # Update DB
+            if hasattr(_db, "source_accounts") and _db.source_accounts:
+                _db.source_accounts.update_one(
+                    {"phone": clean_phone},
+                    {"$set": {"has_2fa": has_2fa}}
+                )
+
+        _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "success", time.time() - start)
+        return {"status": "success", "action": action, "has_2fa": action != "disable"}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PasswordHashInvalidError:
+        raise HTTPException(status_code=400, detail="Current 2FA password is incorrect")
+    except PermissionError as e:
+        _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to toggle 2FA for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/profile/{phone}/email")
+async def api_console_manage_email(phone: str, payload: dict = Body(...)):
+    """Add/remove/verify email for 2FA recovery."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    action = payload.get("action")  # "add", "remove", "verify"
+    email = payload.get("email", "").strip().lower()
+    password = payload.get("password", "")
+    code = payload.get("code", "")
+
+    if action not in ("add", "remove", "verify"):
+        raise HTTPException(status_code=400, detail="Invalid action. Use: add, remove, verify")
+    if action in ("add", "verify") and not email:
+        raise HTTPException(status_code=400, detail="Email required")
+    if action in ("add", "remove") and not password:
+        raise HTTPException(status_code=400, detail="2FA password required")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            if action == "add":
+                await client(SendVerifyEmailCodeRequest(email=email, password=password))
+                # Note: Telegram sends verification code to email
+            elif action == "verify":
+                await client(VerifyEmailRequest(email=email, password=password, code=code))
+            elif action == "remove":
+                await client(CancelPasswordEmailRequest(password=password))
+            
+            # Check if email is set via GetPasswordSettingsRequest
+            settings = await client(GetPasswordSettingsRequest())
+            email_set = bool(getattr(settings, "email", "") or getattr(settings, "email_unconfirmed", ""))
+
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "success", time.time() - start)
+        return {"status": "success", "action": action, "email": email if email_set else ""}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except EmailVerifyExpiredError:
+        raise HTTPException(status_code=400, detail="Verification code expired or invalid")
+    except PermissionError as e:
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to manage email for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/profile/{phone}/sessions/terminate")
+async def api_console_terminate_session(phone: str, payload: dict = Body(...)):
+    """Terminate a specific session or all except current."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    session_hash = payload.get("hash")  # specific session hash to terminate
+    terminate_all_others = payload.get("terminate_all_others", False)
+
+    if not session_hash and not terminate_all_others:
+        raise HTTPException(status_code=400, detail="Provide session hash or set terminate_all_others=true")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            if terminate_all_others:
+                # Get all authorizations and terminate non-current ones
+                result = await client(GetAuthorizationsRequest())
+                for item in getattr(result, "authorizations", None) or []:
+                    if not getattr(item, "current", False):
+                        auth_hash = getattr(item, "hash", None)
+                        if auth_hash:
+                            try:
+                                await client(ResetAuthorizationRequest(hash=int(auth_hash)))
+                            except Exception:
+                                pass
+            elif session_hash:
+                await client(ResetAuthorizationRequest(hash=int(session_hash)))
+            
+            # Fetch updated sessions
+            result = await client(GetAuthorizationsRequest())
+            rows = []
+            for item in getattr(result, "authorizations", None) or []:
+                rows.append({
+                    "hash": str(getattr(item, "hash", "")),
+                    "device": getattr(item, "device_model", "") or "",
+                    "platform": getattr(item, "platform", "") or "",
+                    "app": getattr(item, "app_name", "") or "",
+                    "ip": getattr(item, "ip", "") or "",
+                    "country": getattr(item, "country", "") or "",
+                    "current": bool(getattr(item, "current", False)),
+                    "date_active": int(getattr(item, "date_active", 0) or 0),
+                })
+
+        _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", clean_phone, "success", time.time() - start)
+        return {"status": "success", "sessions": rows}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to terminate session for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.get("/api/console/profile/{phone}/sessions")
+async def api_console_get_sessions(phone: str):
+    """Get active sessions for an account."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            result = await client(GetAuthorizationsRequest())
+            rows = []
+            for item in getattr(result, "authorizations", None) or []:
+                rows.append({
+                    "hash": str(getattr(item, "hash", "")),
+                    "device": getattr(item, "device_model", "") or "",
+                    "platform": getattr(item, "platform", "") or "",
+                    "app": getattr(item, "app_name", "") or "",
+                    "ip": getattr(item, "ip", "") or "",
+                    "country": getattr(item, "country", "") or "",
+                    "current": bool(getattr(item, "current", False)),
+                    "date_active": int(getattr(item, "date_active", 0) or 0),
+                })
+
+        _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "success", time.time() - start)
+        return {"status": "success", "sessions": rows}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to get sessions for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+# =====================================================================
 # ⚕️ HEALTH & ANALYTICS
 # =====================================================================
 @console_router.get("/api/console/health/{phone}")
@@ -2077,7 +2492,8 @@ async def api_console_chat_info(
                 else:
                     full_res = await client(GetFullChatRequest(chat_id=entity.id))
                     about_text = full_res.full_chat.about or about_text
-                    member_count = len(full_res.full_chat.users)
+                    participants = getattr(full_res.full_chat, "participants", None)
+                    member_count = len(getattr(participants, "participants", []) or [])
                     
                 stats = {
                     "photos": getattr(full_res.full_chat, 'photos_count', 0),
@@ -2326,7 +2742,7 @@ async def api_console_analytics(phone: str):
 async def api_console_chat_media(
     phone: str, 
     chat_id: str, 
-    media_type: str = Query(..., pattern="^(photos|files|voices|links)$"),
+    media_type: str = Query(..., pattern="^(photos|files|voices|links|calls)$"),
     limit: int = Query(30, ge=1, le=40),
     offset_id: int = Query(0, ge=0),
 ):
@@ -2347,6 +2763,18 @@ async def api_console_chat_media(
             flooded = False
             
             for msg in messages:
+                if media_type == "calls":
+                    call = _call_details(msg)
+                    if call is None:
+                        continue
+                    ist_date = msg.date + datetime.timedelta(hours=5, minutes=30) if msg.date else None
+                    extracted_items.append({
+                        "id": msg.id,
+                        "date": ist_date.strftime("%d %b %H:%M") if ist_date else "",
+                        **call,
+                    })
+                    continue
+
                 if media_type == "links" and msg.message:
                     urls = re.findall(r'(https?://[^\s]+)', msg.message)
                     for url in urls:
@@ -2381,10 +2809,14 @@ async def api_console_chat_media(
                         for attr in attributes:
                             if hasattr(attr, 'file_name'):
                                 file_name = attr.file_name
+                        ist_date = msg.date + datetime.timedelta(hours=5, minutes=30) if msg.date else None
                         extracted_items.append({
                             "id": msg.id,
                             "title": file_name,
-                            "size": f"{round(msg.media.document.size / 1024, 1)} KB"
+                            "size": _human_size(getattr(msg.media.document, "size", 0)),
+                            "size_bytes": int(getattr(msg.media.document, "size", 0) or 0),
+                            "mime": str(getattr(msg.media.document, "mime_type", "") or ""),
+                            "date": ist_date.strftime("%d %b %H:%M") if ist_date else "",
                         })
                 elif media_type == "voices" and isinstance(msg.media, MessageMediaDocument):
                     attributes = getattr(msg.media.document, 'attributes', [])
@@ -3413,6 +3845,8 @@ async def api_console_media(
     chat_id: str,
     msg_id: int,
     size: str = Query("thumb"),
+    download: bool = Query(False),
+    filename: str = Query(""),
 ):
     global _media_flood_until
     clean_phone = validate_phone(phone)
@@ -3483,6 +3917,20 @@ async def api_console_media(
         "Accept-Ranges": "bytes",
         "Content-Type": mime,
     }
+    if download:
+        safe_name = re.sub(r"[^A-Za-z0-9._ -]+", "_", str(filename or "")).strip()[:120]
+        if not safe_name:
+            ext = {
+                "image/jpeg": ".jpg",
+                "image/png": ".png",
+                "image/webp": ".webp",
+                "video/mp4": ".mp4",
+                "audio/mpeg": ".mp3",
+                "audio/ogg": ".ogg",
+                "application/pdf": ".pdf",
+            }.get(mime, "")
+            safe_name = f"media_{msg_id}{ext}"
+        headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
     rng = _parse_byte_range(request.headers.get("range"), len(body))
     if rng:
         start, end = rng

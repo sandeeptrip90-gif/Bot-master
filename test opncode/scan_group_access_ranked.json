@@ -1,0 +1,5549 @@
+{
+  "generated": "2026-12-06T05:00:32+00:00",
+  "source": "scan_group_access.json + live activity for top groups",
+  "filtered": "owned_groups + admin_groups; failed/no-access accounts removed; duplicate chat_id removed",
+  "accounts": [
+    {
+      "phone": "916391943968",
+      "name": "Deepak",
+      "username": "DEEPAKCS_SUPPORT",
+      "owned_groups_count": 0,
+      "admin_groups_count": 18,
+      "owned_members_total": 0,
+      "admin_members_total": 7818,
+      "total_members": 7818,
+      "total_groups": 18,
+      "rank": 1
+    },
+    {
+      "phone": "917500118993",
+      "name": "MH 14 SAHDEV",
+      "username": "DESAI1974",
+      "owned_groups_count": 3,
+      "admin_groups_count": 3,
+      "owned_members_total": 447,
+      "admin_members_total": 314,
+      "total_members": 761,
+      "total_groups": 6,
+      "rank": 2
+    },
+    {
+      "phone": "918908454670",
+      "name": "MOHAMMED ZAMILCTC . OD",
+      "username": "Zam1km",
+      "owned_groups_count": 0,
+      "admin_groups_count": 3,
+      "owned_members_total": 0,
+      "admin_members_total": 452,
+      "total_members": 452,
+      "total_groups": 3,
+      "rank": 3
+    },
+    {
+      "phone": "919735397175",
+      "name": "T.N.Bhunia (W.B)",
+      "username": "tnbhunia",
+      "owned_groups_count": 9,
+      "admin_groups_count": 5,
+      "owned_members_total": 123,
+      "admin_members_total": 308,
+      "total_members": 431,
+      "total_groups": 14,
+      "rank": 4
+    },
+    {
+      "phone": "919699136650",
+      "name": "Ranjit 💲❎",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 2,
+      "owned_members_total": 0,
+      "admin_members_total": 351,
+      "total_members": 351,
+      "total_groups": 2,
+      "rank": 5
+    },
+    {
+      "phone": "918441954580",
+      "name": "Arava",
+      "username": "kanta84",
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 206,
+      "total_members": 206,
+      "total_groups": 1,
+      "rank": 6
+    },
+    {
+      "phone": "916391941208",
+      "name": "Abhay",
+      "username": "AbhaycCs",
+      "owned_groups_count": 0,
+      "admin_groups_count": 3,
+      "owned_members_total": 0,
+      "admin_members_total": 197,
+      "total_members": 197,
+      "total_groups": 3,
+      "rank": 7
+    },
+    {
+      "phone": "919040035774",
+      "name": "Krupamaya",
+      "username": null,
+      "owned_groups_count": 1,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 190,
+      "total_members": 190,
+      "total_groups": 2,
+      "rank": 8
+    },
+    {
+      "phone": "919320727524",
+      "name": "Mukund",
+      "username": null,
+      "owned_groups_count": 1,
+      "admin_groups_count": 14,
+      "owned_members_total": 2,
+      "admin_members_total": 150,
+      "total_members": 152,
+      "total_groups": 15,
+      "rank": 9
+    },
+    {
+      "phone": "918294648706",
+      "name": "Lila",
+      "username": "Anjli123458",
+      "owned_groups_count": 2,
+      "admin_groups_count": 1,
+      "owned_members_total": 62,
+      "admin_members_total": 62,
+      "total_members": 124,
+      "total_groups": 3,
+      "rank": 10
+    },
+    {
+      "phone": "918329490849",
+      "name": "Bhagyashali 25 Cr. 2025",
+      "username": "Bhagya0849",
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 120,
+      "admin_members_total": 0,
+      "total_members": 120,
+      "total_groups": 1,
+      "rank": 11
+    },
+    {
+      "phone": "919198168397",
+      "name": "BTC help Agent",
+      "username": "Btcpaymentsolveajent",
+      "owned_groups_count": 5,
+      "admin_groups_count": 0,
+      "owned_members_total": 109,
+      "admin_members_total": 0,
+      "total_members": 109,
+      "total_groups": 5,
+      "rank": 12
+    },
+    {
+      "phone": "918955668528",
+      "name": "⚡ STAR BOY ⚡",
+      "username": "sparkyyyy99",
+      "owned_groups_count": 1,
+      "admin_groups_count": 2,
+      "owned_members_total": 1,
+      "admin_members_total": 108,
+      "total_members": 109,
+      "total_groups": 3,
+      "rank": 13
+    },
+    {
+      "phone": "918827501419",
+      "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "username": "KINGPAY8827",
+      "owned_groups_count": 21,
+      "admin_groups_count": 0,
+      "owned_members_total": 106,
+      "admin_members_total": 0,
+      "total_members": 106,
+      "total_groups": 21,
+      "rank": 14
+    },
+    {
+      "phone": "919732752909",
+      "name": "Sankhadeep",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 2,
+      "owned_members_total": 0,
+      "admin_members_total": 89,
+      "total_members": 89,
+      "total_groups": 2,
+      "rank": 15
+    },
+    {
+      "phone": "919973973210",
+      "name": "Raj",
+      "username": "Anil997",
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 71,
+      "admin_members_total": 0,
+      "total_members": 71,
+      "total_groups": 1,
+      "rank": 16
+    },
+    {
+      "phone": "916202984104",
+      "name": "Munna",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 17
+    },
+    {
+      "phone": "916391941162",
+      "name": "Krishna",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 18
+    },
+    {
+      "phone": "916391941167",
+      "name": "Rocky",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 19
+    },
+    {
+      "phone": "916391941168",
+      "name": "Roma",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 20
+    },
+    {
+      "phone": "916391941182",
+      "name": "Kavita",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 21
+    },
+    {
+      "phone": "916391941197",
+      "name": "DM",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 22
+    },
+    {
+      "phone": "916391941226",
+      "name": "Simran Kumari",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 23
+    },
+    {
+      "phone": "916391941827",
+      "name": "Gautam",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 24
+    },
+    {
+      "phone": "916391941834",
+      "name": "Rashmita",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 25
+    },
+    {
+      "phone": "916391941858",
+      "name": "Jitendra Kumar",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 26
+    },
+    {
+      "phone": "916549355799",
+      "name": "Jai",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 27
+    },
+    {
+      "phone": "917028753987",
+      "name": "Parlour football zindabad",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 28
+    },
+    {
+      "phone": "917050002268",
+      "name": "My Kumar",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 29
+    },
+    {
+      "phone": "917070840448",
+      "name": "love",
+      "username": "lovelive68",
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 30
+    },
+    {
+      "phone": "917481071197",
+      "name": "Yogi Ji",
+      "username": "Yogiji06",
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 31
+    },
+    {
+      "phone": "917609033436",
+      "name": "Utama",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 32
+    },
+    {
+      "phone": "919102206912",
+      "name": "GN",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 33
+    },
+    {
+      "phone": "919135667940",
+      "name": "Aman",
+      "username": "ddds13f",
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 34
+    },
+    {
+      "phone": "919162725268",
+      "name": "Cb Football Zindabad",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 62,
+      "total_members": 62,
+      "total_groups": 1,
+      "rank": 35
+    },
+    {
+      "phone": "917751081299",
+      "name": "Dharanidhar",
+      "username": null,
+      "owned_groups_count": 1,
+      "admin_groups_count": 1,
+      "owned_members_total": 10,
+      "admin_members_total": 48,
+      "total_members": 58,
+      "total_groups": 2,
+      "rank": 36
+    },
+    {
+      "phone": "919635103029",
+      "name": "Chittaranjan",
+      "username": null,
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 54,
+      "total_members": 54,
+      "total_groups": 1,
+      "rank": 37
+    },
+    {
+      "phone": "919587276977",
+      "name": "Aakash",
+      "username": "Rjphon",
+      "owned_groups_count": 3,
+      "admin_groups_count": 0,
+      "owned_members_total": 42,
+      "admin_members_total": 0,
+      "total_members": 42,
+      "total_groups": 3,
+      "rank": 38
+    },
+    {
+      "phone": "919305422838",
+      "name": "Anoop",
+      "username": "Pandeyanoop72",
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 40,
+      "admin_members_total": 0,
+      "total_members": 40,
+      "total_groups": 1,
+      "rank": 39
+    },
+    {
+      "phone": "917906325431",
+      "name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+      "username": null,
+      "owned_groups_count": 2,
+      "admin_groups_count": 0,
+      "owned_members_total": 38,
+      "admin_members_total": 0,
+      "total_members": 38,
+      "total_groups": 2,
+      "rank": 40
+    },
+    {
+      "phone": "919838586586",
+      "name": "Himanshu Kumar",
+      "username": null,
+      "owned_groups_count": 5,
+      "admin_groups_count": 0,
+      "owned_members_total": 34,
+      "admin_members_total": 0,
+      "total_members": 34,
+      "total_groups": 5,
+      "rank": 41
+    },
+    {
+      "phone": "919565150782",
+      "name": "Raj",
+      "username": "goldikumari11",
+      "owned_groups_count": 2,
+      "admin_groups_count": 0,
+      "owned_members_total": 27,
+      "admin_members_total": 0,
+      "total_members": 27,
+      "total_groups": 2,
+      "rank": 42
+    },
+    {
+      "phone": "918076727303",
+      "name": "Meesam",
+      "username": "Milestone1967",
+      "owned_groups_count": 0,
+      "admin_groups_count": 2,
+      "owned_members_total": 0,
+      "admin_members_total": 25,
+      "total_members": 25,
+      "total_groups": 2,
+      "rank": 43
+    },
+    {
+      "phone": "918329399978",
+      "name": "Nitesh",
+      "username": "KLZyNTGzMN",
+      "owned_groups_count": 2,
+      "admin_groups_count": 0,
+      "owned_members_total": 22,
+      "admin_members_total": 0,
+      "total_members": 22,
+      "total_groups": 2,
+      "rank": 44
+    },
+    {
+      "phone": "918830353523",
+      "name": "Vilas",
+      "username": null,
+      "owned_groups_count": 3,
+      "admin_groups_count": 0,
+      "owned_members_total": 11,
+      "admin_members_total": 0,
+      "total_members": 11,
+      "total_groups": 3,
+      "rank": 45
+    },
+    {
+      "phone": "919028852272",
+      "name": "Vilas",
+      "username": null,
+      "owned_groups_count": 3,
+      "admin_groups_count": 0,
+      "owned_members_total": 11,
+      "admin_members_total": 0,
+      "total_members": 11,
+      "total_groups": 3,
+      "rank": 46
+    },
+    {
+      "phone": "919897517528",
+      "name": "Earn easy online",
+      "username": null,
+      "owned_groups_count": 2,
+      "admin_groups_count": 0,
+      "owned_members_total": 6,
+      "admin_members_total": 0,
+      "total_members": 6,
+      "total_groups": 2,
+      "rank": 47
+    },
+    {
+      "phone": "916268415591",
+      "name": "Pojja Ram Kunjam",
+      "username": null,
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 4,
+      "admin_members_total": 0,
+      "total_members": 4,
+      "total_groups": 1,
+      "rank": 48
+    },
+    {
+      "phone": "917061089029",
+      "name": "Mr DEVENDRA sir",
+      "username": "dk0148210",
+      "owned_groups_count": 0,
+      "admin_groups_count": 1,
+      "owned_members_total": 0,
+      "admin_members_total": 2,
+      "total_members": 2,
+      "total_groups": 1,
+      "rank": 49
+    },
+    {
+      "phone": "918964002826",
+      "name": "Ramkirshna",
+      "username": null,
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 2,
+      "admin_members_total": 0,
+      "total_members": 2,
+      "total_groups": 1,
+      "rank": 50
+    },
+    {
+      "phone": "918052693523",
+      "name": "Gyan vardhan",
+      "username": "Gb12t",
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 1,
+      "admin_members_total": 0,
+      "total_members": 1,
+      "total_groups": 1,
+      "rank": 51
+    },
+    {
+      "phone": "919777903643",
+      "name": "Raja",
+      "username": "Raja54451911",
+      "owned_groups_count": 1,
+      "admin_groups_count": 0,
+      "owned_members_total": 1,
+      "admin_members_total": 0,
+      "total_members": 1,
+      "total_groups": 1,
+      "rank": 52
+    },
+    {
+      "phone": "919720900480",
+      "name": "ASHOK",
+      "username": "AK08031981",
+      "owned_groups_count": 5,
+      "admin_groups_count": 0,
+      "owned_members_total": 0,
+      "admin_members_total": 0,
+      "total_members": 0,
+      "total_groups": 5,
+      "rank": 53
+    }
+  ],
+  "groups": [
+    {
+      "chat_id": -1001882254820,
+      "title": "04. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/Bulecoys222",
+      "username": "Bulecoys222",
+      "participants": 1460,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 1,
+      "messages_total": 15667,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 84,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 79,
+      "last_message_at": "2026-11-21T06:51:49+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 47
+    },
+    {
+      "chat_id": -1001738062150,
+      "title": "16. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/Wealthyearn",
+      "username": "Wealthyearn",
+      "participants": 1359,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 2,
+      "messages_total": 34706,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 82,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 79,
+      "last_message_at": "2026-11-21T06:52:51+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 48
+    },
+    {
+      "chat_id": -1002538473462,
+      "title": "29. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+8JQKTEi3MCdlMjg1",
+      "username": null,
+      "participants": 1270,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 3,
+      "messages_total": 5415,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 69,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 96,
+      "last_message_at": "2026-11-21T07:04:38+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 49
+    },
+    {
+      "chat_id": -1002411884866,
+      "title": "20. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+KI-5Ru1Bx2ViZThl",
+      "username": null,
+      "participants": 656,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 4,
+      "messages_total": 9903,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 87,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 76,
+      "last_message_at": "2026-11-21T06:51:48+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 50
+    },
+    {
+      "chat_id": -1002408686476,
+      "title": "07. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+pOn8gIkcZLQ3MzJl",
+      "username": null,
+      "participants": 625,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 5,
+      "messages_total": 5382,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 87,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 73,
+      "last_message_at": "2026-11-21T06:51:48+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 51
+    },
+    {
+      "chat_id": -1002330831798,
+      "title": "03. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/btcgroupd",
+      "username": "btcgroupd",
+      "participants": 460,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 6,
+      "messages_total": 11716,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 85,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 76,
+      "last_message_at": "2026-11-21T06:52:58+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 52
+    },
+    {
+      "chat_id": -1003336198453,
+      "title": "𝐂𝐑𝐘𝐏𝐓𝐎 🌎 𝐂𝐔𝐑𝐑𝐄𝐍𝐂𝐘 📑 𝐄𝐗𝐂𝐇𝐀𝐍𝐆𝐄 🥇🥇 𝐂𝐎𝐌𝐏𝐀𝐍𝐘 🌏",
+      "link": "https://t.me/+AksftdOJzR1jODNl",
+      "username": null,
+      "participants": 427,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "owner",
+      "rank": 7,
+      "messages_total": 2402,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 41,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-04-10T16:09:23+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 53
+    },
+    {
+      "chat_id": -1002458796542,
+      "title": "08. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/Btcgroupa",
+      "username": "Btcgroupa",
+      "participants": 353,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 8,
+      "messages_total": 10144,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 85,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 74,
+      "last_message_at": "2026-11-21T06:51:48+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 54
+    },
+    {
+      "chat_id": -1003852295395,
+      "title": "Digital comonety megnet",
+      "link": "https://t.me/+ucWYq0Md4JkxODA1",
+      "username": null,
+      "participants": 346,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918908454670",
+      "account_name": "MOHAMMED ZAMILCTC . OD",
+      "role": "admin",
+      "rank": 9,
+      "messages_total": 783,
+      "active_sample_count": 100,
+      "active_outgoing": 8,
+      "active_media": 69,
+      "active_recent_24h": 1,
+      "active_recent_7d": 8,
+      "active_recent_30d": 36,
+      "last_message_at": "2026-12-05T14:27:09+00:00",
+      "active_score": 185,
+      "active_note": "ok",
+      "active_rank": 23
+    },
+    {
+      "chat_id": -1001509387207,
+      "title": "15. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+zO8EeA3QkqFiYjdl",
+      "username": null,
+      "participants": 319,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 10,
+      "messages_total": 14195,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 83,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 79,
+      "last_message_at": "2026-11-21T06:52:29+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 55
+    },
+    {
+      "chat_id": -1002052681893,
+      "title": "13. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/mgofficialgroup",
+      "username": "mgofficialgroup",
+      "participants": 264,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 11,
+      "messages_total": 11744,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 87,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 75,
+      "last_message_at": "2026-11-21T07:07:27+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 56
+    },
+    {
+      "chat_id": -1003555932880,
+      "title": "Pi network Business Alliance west zone",
+      "link": "https://t.me/+S9_X_pT_4IJmM2U1",
+      "username": null,
+      "participants": 254,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "admin",
+      "rank": 12,
+      "messages_total": 1728,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 67,
+      "active_recent_24h": 0,
+      "active_recent_7d": 7,
+      "active_recent_30d": 64,
+      "last_message_at": "2026-12-04T06:25:57+00:00",
+      "active_score": 170,
+      "active_note": "ok",
+      "active_rank": 25
+    },
+    {
+      "chat_id": -1003385820977,
+      "title": "Crypto MLM Leader Ranjit Sarkar",
+      "link": null,
+      "username": null,
+      "participants": 250,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919699136650",
+          "name": "Ranjit 💲❎",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919699136650",
+          "name": "Ranjit 💲❎",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919699136650",
+      "account_name": "Ranjit 💲❎",
+      "role": "admin",
+      "rank": 13,
+      "messages_total": 28,
+      "active_sample_count": 28,
+      "active_outgoing": 0,
+      "active_media": 19,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-10-05T17:47:12+00:00",
+      "active_score": 28,
+      "active_note": "ok",
+      "active_rank": 94
+    },
+    {
+      "chat_id": -1001567747819,
+      "title": "21. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+aMKEZUarqwhhYzQ1",
+      "username": null,
+      "participants": 219,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 14,
+      "messages_total": 23836,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 86,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 61,
+      "last_message_at": "2026-11-21T06:51:50+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 57
+    },
+    {
+      "chat_id": -1002295951659,
+      "title": "05. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+SGPjmOxeuvo4Njg1",
+      "username": null,
+      "participants": 215,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 15,
+      "messages_total": 9650,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 87,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 76,
+      "last_message_at": "2026-11-21T07:07:27+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 58
+    },
+    {
+      "chat_id": -1003989531101,
+      "title": "New launching company",
+      "link": "https://t.me/+UFjO_lYhMrY5YzY1",
+      "username": null,
+      "participants": 206,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918441954580",
+          "name": "Arava",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918441954580",
+          "name": "Arava",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918441954580",
+      "account_name": "Arava",
+      "role": "admin",
+      "rank": 16,
+      "messages_total": 79,
+      "active_sample_count": 78,
+      "active_outgoing": 0,
+      "active_media": 31,
+      "active_recent_24h": 0,
+      "active_recent_7d": 10,
+      "active_recent_30d": 75,
+      "last_message_at": "2026-12-03T09:13:09+00:00",
+      "active_score": 178,
+      "active_note": "ok",
+      "active_rank": 21
+    },
+    {
+      "chat_id": -1004395278647,
+      "title": "🙏 MY COMMUNITY 350 FINTAS PROJECT 😍",
+      "link": "https://t.me/+KIbWFTKPzOYyMjE1",
+      "username": null,
+      "participants": 190,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919040035774",
+          "name": "Krupamaya",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919040035774",
+          "name": "Krupamaya",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919040035774",
+      "account_name": "Krupamaya",
+      "role": "admin",
+      "rank": 17,
+      "messages_total": 45,
+      "active_sample_count": 45,
+      "active_outgoing": 0,
+      "active_media": 18,
+      "active_recent_24h": 0,
+      "active_recent_7d": 9,
+      "active_recent_30d": 32,
+      "last_message_at": "2026-12-02T14:00:21+00:00",
+      "active_score": 135,
+      "active_note": "ok",
+      "active_rank": 22
+    },
+    {
+      "chat_id": -1002825358122,
+      "title": "Triveni pay Success Team",
+      "link": "https://t.me/+38JzoTp1ymExYWZl",
+      "username": null,
+      "participants": 178,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "admin",
+      "rank": 18,
+      "messages_total": 1651,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 99,
+      "active_recent_24h": 15,
+      "active_recent_7d": 79,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:12+00:00",
+      "active_score": 965,
+      "active_note": "ok",
+      "active_rank": 8
+    },
+    {
+      "chat_id": -1001829615017,
+      "title": "18. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/Colourpridectionnew",
+      "username": "Colourpridectionnew",
+      "participants": 135,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 19,
+      "messages_total": 12711,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 90,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 73,
+      "last_message_at": "2026-11-21T06:51:49+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 59
+    },
+    {
+      "chat_id": -1001787331133,
+      "title": "10. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/my3adsofficialgroup",
+      "username": "my3adsofficialgroup",
+      "participants": 129,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 20,
+      "messages_total": 9686,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 89,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 74,
+      "last_message_at": "2026-11-21T06:52:39+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 60
+    },
+    {
+      "chat_id": -1001194910858,
+      "title": "Alc coin Dubai besh",
+      "link": "https://t.me/tronstromindia",
+      "username": "tronstromindia",
+      "participants": 120,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918329490849",
+          "name": "Bhagyashali 25 Cr. 2025",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918329490849",
+          "name": "Bhagyashali 25 Cr. 2025",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918329490849",
+      "account_name": "Bhagyashali 25 Cr. 2025",
+      "role": "owner",
+      "rank": 21,
+      "messages_total": 7342,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 3,
+      "last_message_at": "2026-12-02T12:55:05+00:00",
+      "active_score": 110,
+      "active_note": "ok",
+      "active_rank": 38
+    },
+    {
+      "chat_id": -1002015706191,
+      "title": "BTC Official group ( N)",
+      "link": "https://t.me/Moneyview_loan1",
+      "username": "Moneyview_loan1",
+      "participants": 108,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 22,
+      "messages_total": 7047,
+      "active_sample_count": 100,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-01-18T16:06:19+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 61
+    },
+    {
+      "chat_id": -1002254648501,
+      "title": "꧁𓊈3️⃣𝐃𝐈𝐆𝐈𝐓𝐀𝐋 𝐈𝐍𝐂𝐎𝐌𝐄 𝐀𝐑𝐌𝐘𓊉꧂",
+      "link": "https://t.me/btccoreteam",
+      "username": "btccoreteam",
+      "participants": 106,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919198168397",
+      "account_name": "BTC help Agent",
+      "role": "owner",
+      "rank": 23,
+      "messages_total": 3689,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 80,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-10-31T21:17:38+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 62
+    },
+    {
+      "chat_id": -1002354908665,
+      "title": "SOLO PREDICTION 🧿💀",
+      "link": "https://t.me/+yU5x6Yq9Jo84MmE1",
+      "username": null,
+      "participants": 104,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918955668528",
+      "account_name": "⚡ STAR BOY ⚡",
+      "role": "admin",
+      "rank": 24,
+      "messages_total": 98,
+      "active_sample_count": 99,
+      "active_outgoing": 1,
+      "active_media": 33,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-01-28T04:10:31+00:00",
+      "active_score": 99,
+      "active_note": "ok",
+      "active_rank": 79
+    },
+    {
+      "chat_id": -1004388779060,
+      "title": "🌍KASPA🪙POS🌍🤳💸💸",
+      "link": "https://t.me/+GyVBQYz6jh5hODk1",
+      "username": null,
+      "participants": 101,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919699136650",
+          "name": "Ranjit 💲❎",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919699136650",
+          "name": "Ranjit 💲❎",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919699136650",
+      "account_name": "Ranjit 💲❎",
+      "role": "admin",
+      "rank": 25,
+      "messages_total": 136,
+      "active_sample_count": 100,
+      "active_outgoing": 2,
+      "active_media": 68,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-07-19T10:32:15+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 63
+    },
+    {
+      "chat_id": -1003694635441,
+      "title": "TEAM CHAMPION HI TECH BOT binance trading",
+      "link": "https://t.me/+8Sc-t-osVM5kMzNl",
+      "username": null,
+      "participants": 98,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918908454670",
+      "account_name": "MOHAMMED ZAMILCTC . OD",
+      "role": "admin",
+      "rank": 26,
+      "messages_total": 442,
+      "active_sample_count": 100,
+      "active_outgoing": 7,
+      "active_media": 18,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 4,
+      "last_message_at": "2026-11-27T15:36:13+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 64
+    },
+    {
+      "chat_id": -1001646902169,
+      "title": "₹ D A I L Y P R O P E R T Y E A R N I N G S ₹ 30",
+      "link": "https://t.me/+i9S4swtKwS0yM2U1",
+      "username": null,
+      "participants": 93,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 27,
+      "messages_total": 8808,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 92,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 56,
+      "last_message_at": "2026-11-21T06:51:50+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 65
+    },
+    {
+      "chat_id": -1003366623406,
+      "title": "23. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/Bharat_Goal",
+      "username": "Bharat_Goal",
+      "participants": 73,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391941208",
+      "account_name": "Abhay",
+      "role": "admin",
+      "rank": 28,
+      "messages_total": 3962,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 96,
+      "active_recent_24h": 4,
+      "active_recent_7d": 39,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T11:02:54+00:00",
+      "active_score": 510,
+      "active_note": "ok",
+      "active_rank": 20
+    },
+    {
+      "chat_id": -1001911243309,
+      "title": "BDG VIP WIN PREDICTION",
+      "link": "https://t.me/+dVCnhxrHwklmZDU1",
+      "username": null,
+      "participants": 71,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919973973210",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919973973210",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919973973210",
+      "account_name": "Raj",
+      "role": "owner",
+      "rank": 29,
+      "messages_total": 396,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 24,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-11-21T14:41:44+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 66
+    },
+    {
+      "chat_id": -1002083172621,
+      "title": "19. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/nggbfbgh",
+      "username": "nggbfbgh",
+      "participants": 62,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        },
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918294648706",
+      "account_name": "Lila",
+      "role": "owner",
+      "rank": 30,
+      "messages_total": 9656,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 99,
+      "active_recent_24h": 4,
+      "active_recent_7d": 40,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T11:02:54+00:00",
+      "active_score": 520,
+      "active_note": "ok",
+      "active_rank": 19
+    },
+    {
+      "chat_id": -1003776956122,
+      "title": "Members op",
+      "link": "https://t.me/bluecpu",
+      "username": "bluecpu",
+      "participants": 62,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391941208",
+          "name": "Abhay",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391941208",
+      "account_name": "Abhay",
+      "role": "admin",
+      "rank": 31,
+      "messages_total": 63,
+      "active_sample_count": 63,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-02-28T03:36:51+00:00",
+      "active_score": 63,
+      "active_note": "ok",
+      "active_rank": 86
+    },
+    {
+      "chat_id": -1003822404870,
+      "title": "gandhi and Myself",
+      "link": "https://t.me/myself00942",
+      "username": "myself00942",
+      "participants": 62,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941162",
+          "name": "Krishna",
+          "role": "admin"
+        },
+        {
+          "phone": "919102206912",
+          "name": "GN",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941834",
+          "name": "Rashmita",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941182",
+          "name": "Kavita",
+          "role": "admin"
+        },
+        {
+          "phone": "919135667940",
+          "name": "Aman",
+          "role": "admin"
+        },
+        {
+          "phone": "917070840448",
+          "name": "love",
+          "role": "admin"
+        },
+        {
+          "phone": "917050002268",
+          "name": "My Kumar",
+          "role": "admin"
+        },
+        {
+          "phone": "917481071197",
+          "name": "Yogi Ji",
+          "role": "admin"
+        },
+        {
+          "phone": "917028753987",
+          "name": "Parlour football zindabad",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941827",
+          "name": "Gautam",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941167",
+          "name": "Rocky",
+          "role": "admin"
+        },
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "admin"
+        },
+        {
+          "phone": "916202984104",
+          "name": "Munna",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941858",
+          "name": "Jitendra Kumar",
+          "role": "admin"
+        },
+        {
+          "phone": "916549355799",
+          "name": "Jai",
+          "role": "admin"
+        },
+        {
+          "phone": "919162725268",
+          "name": "Cb Football Zindabad",
+          "role": "admin"
+        },
+        {
+          "phone": "917609033436",
+          "name": "Utama",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941197",
+          "name": "DM",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941168",
+          "name": "Roma",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941226",
+          "name": "Simran Kumari",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941162",
+          "name": "Krishna",
+          "role": "admin"
+        },
+        {
+          "phone": "919102206912",
+          "name": "GN",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941834",
+          "name": "Rashmita",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941182",
+          "name": "Kavita",
+          "role": "admin"
+        },
+        {
+          "phone": "919135667940",
+          "name": "Aman",
+          "role": "admin"
+        },
+        {
+          "phone": "917070840448",
+          "name": "love",
+          "role": "admin"
+        },
+        {
+          "phone": "917050002268",
+          "name": "My Kumar",
+          "role": "admin"
+        },
+        {
+          "phone": "917481071197",
+          "name": "Yogi Ji",
+          "role": "admin"
+        },
+        {
+          "phone": "917028753987",
+          "name": "Parlour football zindabad",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941827",
+          "name": "Gautam",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941167",
+          "name": "Rocky",
+          "role": "admin"
+        },
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "admin"
+        },
+        {
+          "phone": "916202984104",
+          "name": "Munna",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941858",
+          "name": "Jitendra Kumar",
+          "role": "admin"
+        },
+        {
+          "phone": "916549355799",
+          "name": "Jai",
+          "role": "admin"
+        },
+        {
+          "phone": "919162725268",
+          "name": "Cb Football Zindabad",
+          "role": "admin"
+        },
+        {
+          "phone": "917609033436",
+          "name": "Utama",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941197",
+          "name": "DM",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941168",
+          "name": "Roma",
+          "role": "admin"
+        },
+        {
+          "phone": "916391941226",
+          "name": "Simran Kumari",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919320727524",
+      "account_name": "Mukund",
+      "role": "admin",
+      "rank": 32,
+      "messages_total": 134,
+      "active_sample_count": 100,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-03-04T10:20:14+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 67
+    },
+    {
+      "chat_id": -1003229550826,
+      "title": "Triveni pay Success team",
+      "link": "https://t.me/+f1QDd8NJx4IxODI9",
+      "username": null,
+      "participants": 57,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 33,
+      "messages_total": 812,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 99,
+      "active_recent_24h": 15,
+      "active_recent_7d": 79,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:11+00:00",
+      "active_score": 965,
+      "active_note": "ok",
+      "active_rank": 9
+    },
+    {
+      "chat_id": -1002788717127,
+      "title": "Triveni pay Success team",
+      "link": "https://t.me/+mLuUZ3GS6K8xY2E9",
+      "username": null,
+      "participants": 56,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "admin",
+      "rank": 34,
+      "messages_total": 5514,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 99,
+      "active_recent_24h": 15,
+      "active_recent_7d": 79,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:13+00:00",
+      "active_score": 965,
+      "active_note": "ok",
+      "active_rank": 10
+    },
+    {
+      "chat_id": -1001797945922,
+      "title": "11. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+pBDOymc25Lw2Mjc1",
+      "username": null,
+      "participants": 55,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 35,
+      "messages_total": 9906,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 89,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 74,
+      "last_message_at": "2026-11-21T06:52:33+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 68
+    },
+    {
+      "chat_id": -1003768072461,
+      "title": "🕉TRIVENI PAY🕉 💸SUCCESS Team (W.B)",
+      "link": "https://t.me/+BWapMMwy75JiN2Y1",
+      "username": null,
+      "participants": 54,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        },
+        {
+          "phone": "919732752909",
+          "name": "Sankhadeep",
+          "role": "admin"
+        },
+        {
+          "phone": "919635103029",
+          "name": "Chittaranjan",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        },
+        {
+          "phone": "919732752909",
+          "name": "Sankhadeep",
+          "role": "admin"
+        },
+        {
+          "phone": "919635103029",
+          "name": "Chittaranjan",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "admin",
+      "rank": 36,
+      "messages_total": 560,
+      "active_sample_count": 100,
+      "active_outgoing": 12,
+      "active_media": 86,
+      "active_recent_24h": 19,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T02:39:35+00:00",
+      "active_score": 1195,
+      "active_note": "ok",
+      "active_rank": 1
+    },
+    {
+      "chat_id": -1005731763528,
+      "title": "$$$ TRADE WITH LOGIC $$$",
+      "link": "https://t.me/+z9CYCWnIcqszNTg9",
+      "username": null,
+      "participants": 48,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917751081299",
+          "name": "Dharanidhar",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "917751081299",
+          "name": "Dharanidhar",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917751081299",
+      "account_name": "Dharanidhar",
+      "role": "admin",
+      "rank": 37,
+      "messages_total": 742,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 74,
+      "active_recent_24h": 100,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:48:41+00:00",
+      "active_score": 1600,
+      "active_note": "ok",
+      "active_rank": 2
+    },
+    {
+      "chat_id": -4194086678,
+      "title": "SOCIALpe digital carency",
+      "link": null,
+      "username": null,
+      "participants": 40,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919305422838",
+          "name": "Anoop",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919305422838",
+          "name": "Anoop",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919305422838",
+      "account_name": "Anoop",
+      "role": "owner",
+      "rank": 38,
+      "messages_total": 50,
+      "active_sample_count": 50,
+      "active_outgoing": 21,
+      "active_media": 38,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-07-12T17:24:57+00:00",
+      "active_score": 50,
+      "active_note": "ok",
+      "active_rank": 89
+    },
+    {
+      "chat_id": -1002403501764,
+      "title": "Sushma021 Online Earning 💥💥💥",
+      "link": "https://t.me/onlineworkforparttime",
+      "username": "onlineworkforparttime",
+      "participants": 38,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917906325431",
+          "name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917906325431",
+          "name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "917906325431",
+      "account_name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+      "role": "owner",
+      "rank": 39,
+      "messages_total": 238,
+      "active_sample_count": 100,
+      "active_outgoing": 86,
+      "active_media": 43,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:30+00:00",
+      "active_score": 120,
+      "active_note": "ok",
+      "active_rank": 27
+    },
+    {
+      "chat_id": -1001587346978,
+      "title": "17. CHELSEA FOOTBALL ⚽️",
+      "link": "https://t.me/+2VHG5q1GsV41NzQ9",
+      "username": null,
+      "participants": 36,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "916391943968",
+          "name": "Deepak",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "916391943968",
+      "account_name": "Deepak",
+      "role": "admin",
+      "rank": 40,
+      "messages_total": 9716,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 90,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 58,
+      "last_message_at": "2026-11-21T06:51:50+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 69
+    },
+    {
+      "chat_id": -1004392081608,
+      "title": "TRIVENI pay SUCCESS Team",
+      "link": "https://t.me/+Z2hG-AKkA2JlNjhl",
+      "username": null,
+      "participants": 35,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        },
+        {
+          "phone": "919732752909",
+          "name": "Sankhadeep",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919732752909",
+          "name": "Sankhadeep",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 41,
+      "messages_total": 555,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 96,
+      "active_recent_24h": 15,
+      "active_recent_7d": 81,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:09+00:00",
+      "active_score": 985,
+      "active_note": "ok",
+      "active_rank": 7
+    },
+    {
+      "chat_id": -1003756736389,
+      "title": "GCV CONFIDENCIAL GROUP",
+      "link": "https://t.me/+hUpdN7OXGEIzNDc1",
+      "username": null,
+      "participants": 32,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "admin",
+      "rank": 42,
+      "messages_total": 1520,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 67,
+      "active_recent_24h": 0,
+      "active_recent_7d": 8,
+      "active_recent_30d": 90,
+      "last_message_at": "2026-12-04T06:25:52+00:00",
+      "active_score": 180,
+      "active_note": "ok",
+      "active_rank": 24
+    },
+    {
+      "chat_id": -1003818284283,
+      "title": "💥💪❤️Special Indian GCV Diplomat Business Alliance Group❤️💪💥",
+      "link": "https://t.me/+830pl_yUNew2YWM1",
+      "username": null,
+      "participants": 28,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "admin",
+      "rank": 43,
+      "messages_total": 0,
+      "active_sample_count": 0,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": null,
+      "active_score": 0,
+      "active_note": "ok",
+      "active_rank": 114
+    },
+    {
+      "chat_id": -970457581,
+      "title": "Antofy india",
+      "link": null,
+      "username": null,
+      "participants": 25,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919587276977",
+      "account_name": "Aakash",
+      "role": "owner",
+      "rank": 44,
+      "messages_total": 149,
+      "active_sample_count": 100,
+      "active_outgoing": 94,
+      "active_media": 62,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2023-11-20T03:02:17+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 70
+    },
+    {
+      "chat_id": -545526609,
+      "title": "Forsage busd 🏅🏅",
+      "link": null,
+      "username": null,
+      "participants": 25,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919565150782",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919565150782",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919565150782",
+      "account_name": "Raj",
+      "role": "owner",
+      "rank": 45,
+      "messages_total": 182,
+      "active_sample_count": 100,
+      "active_outgoing": 97,
+      "active_media": 34,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2023-02-04T09:51:56+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 71
+    },
+    {
+      "chat_id": -1004309822933,
+      "title": "MILLIONAIRE TODAY 💴💴💴💴💴💴💴💴💴💴💴💴",
+      "link": "https://t.me/+GefjE_4bC5o1ZGFl",
+      "username": null,
+      "participants": 21,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918076727303",
+          "name": "Meesam",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918076727303",
+          "name": "Meesam",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918076727303",
+      "account_name": "Meesam",
+      "role": "admin",
+      "rank": 46,
+      "messages_total": 1,
+      "active_sample_count": 0,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": null,
+      "active_score": 0,
+      "active_note": "ok",
+      "active_rank": 115
+    },
+    {
+      "chat_id": -1002582977060,
+      "title": "𝖢𝖱𝖸𝖯𝖳𝖮 𝖶𝖤𝖠𝖫𝖳𝖧 𝖫𝖳𝖣",
+      "link": "https://t.me/+9TJKtsG5jrAyNDUy",
+      "username": null,
+      "participants": 15,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918329399978",
+          "name": "Nitesh",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918329399978",
+          "name": "Nitesh",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918329399978",
+      "account_name": "Nitesh",
+      "role": "owner",
+      "rank": 47,
+      "messages_total": 122,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 10,
+      "active_recent_24h": 0,
+      "active_recent_7d": 3,
+      "active_recent_30d": 3,
+      "last_message_at": "2026-12-03T06:40:32+00:00",
+      "active_score": 130,
+      "active_note": "ok",
+      "active_rank": 26
+    },
+    {
+      "chat_id": -5041401946,
+      "title": "Free loots",
+      "link": null,
+      "username": null,
+      "participants": 14,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 48,
+      "messages_total": 3,
+      "active_sample_count": 3,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-02T13:21:42+00:00",
+      "active_score": 23,
+      "active_note": "ok",
+      "active_rank": 36
+    },
+    {
+      "chat_id": -1002365730312,
+      "title": "IMPORTANT MEETING GROUP",
+      "link": "https://t.me/+aiKfpsO39d8zMGY1",
+      "username": null,
+      "participants": 14,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "admin",
+      "rank": 49,
+      "messages_total": 122,
+      "active_sample_count": 100,
+      "active_outgoing": 1,
+      "active_media": 24,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-07-11T18:46:51+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 72
+    },
+    {
+      "chat_id": -663651681,
+      "title": "Eonnet Dabank",
+      "link": null,
+      "username": null,
+      "participants": 13,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919838586586",
+      "account_name": "Himanshu Kumar",
+      "role": "owner",
+      "rank": 50,
+      "messages_total": 42,
+      "active_sample_count": 42,
+      "active_outgoing": 18,
+      "active_media": 42,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-10-24T05:36:04+00:00",
+      "active_score": 42,
+      "active_note": "ok",
+      "active_rank": 91
+    },
+    {
+      "chat_id": -5224530267,
+      "title": "PI GCV GLOBAL MAHARASHTRA",
+      "link": null,
+      "username": null,
+      "participants": 12,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "owner",
+      "rank": 51,
+      "messages_total": 275,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 73,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-04T06:25:53+00:00",
+      "active_score": 120,
+      "active_note": "ok",
+      "active_rank": 28
+    },
+    {
+      "chat_id": -1003988080265,
+      "title": "Triveni Pay, Success Team",
+      "link": "https://t.me/+rl5Mj1b6HHdiOTg1",
+      "username": null,
+      "participants": 12,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 52,
+      "messages_total": 944,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 98,
+      "active_recent_24h": 15,
+      "active_recent_7d": 79,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:10+00:00",
+      "active_score": 965,
+      "active_note": "ok",
+      "active_rank": 11
+    },
+    {
+      "chat_id": -5087706287,
+      "title": "ANSH payment group 9",
+      "link": null,
+      "username": null,
+      "participants": 10,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 53,
+      "messages_total": 321,
+      "active_sample_count": 100,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-02T13:20:03+00:00",
+      "active_score": 110,
+      "active_note": "ok",
+      "active_rank": 39
+    },
+    {
+      "chat_id": -5337403951,
+      "title": "MPG Meeting Group (TNB)",
+      "link": null,
+      "username": null,
+      "participants": 10,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 54,
+      "messages_total": 156,
+      "active_sample_count": 100,
+      "active_outgoing": 77,
+      "active_media": 82,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-10-19T05:26:36+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 73
+    },
+    {
+      "chat_id": -4512227481,
+      "title": "Omg omg omg India",
+      "link": null,
+      "username": null,
+      "participants": 10,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919587276977",
+      "account_name": "Aakash",
+      "role": "owner",
+      "rank": 55,
+      "messages_total": 95,
+      "active_sample_count": 95,
+      "active_outgoing": 89,
+      "active_media": 19,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-12-14T03:18:27+00:00",
+      "active_score": 95,
+      "active_note": "ok",
+      "active_rank": 80
+    },
+    {
+      "chat_id": -5197003347,
+      "title": "RINZO PAY EARNING PLATFORM",
+      "link": null,
+      "username": null,
+      "participants": 10,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917751081299",
+          "name": "Dharanidhar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917751081299",
+          "name": "Dharanidhar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "917751081299",
+      "account_name": "Dharanidhar",
+      "role": "owner",
+      "rank": 56,
+      "messages_total": 57,
+      "active_sample_count": 57,
+      "active_outgoing": 0,
+      "active_media": 28,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:32+00:00",
+      "active_score": 77,
+      "active_note": "ok",
+      "active_rank": 33
+    },
+    {
+      "chat_id": -557236608,
+      "title": "Kumar Electronices",
+      "link": null,
+      "username": null,
+      "participants": 9,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919838586586",
+      "account_name": "Himanshu Kumar",
+      "role": "owner",
+      "rank": 57,
+      "messages_total": 83,
+      "active_sample_count": 83,
+      "active_outgoing": 72,
+      "active_media": 48,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-10-24T05:36:09+00:00",
+      "active_score": 83,
+      "active_note": "ok",
+      "active_rank": 81
+    },
+    {
+      "chat_id": -1003751026181,
+      "title": "🎯🔥PP Play🔥TEAM BENGAL Group🔥 With (TNB)🫵🎯",
+      "link": "https://t.me/+nS0K0ajSS2E3MTA1",
+      "username": null,
+      "participants": 9,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 58,
+      "messages_total": 7,
+      "active_sample_count": 7,
+      "active_outgoing": 5,
+      "active_media": 1,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-04-01T06:52:32+00:00",
+      "active_score": 7,
+      "active_note": "ok",
+      "active_rank": 100
+    },
+    {
+      "chat_id": -5226416949,
+      "title": "ANSH payment group 12 1141056488",
+      "link": null,
+      "username": null,
+      "participants": 8,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 59,
+      "messages_total": 36,
+      "active_sample_count": 36,
+      "active_outgoing": 23,
+      "active_media": 1,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:12+00:00",
+      "active_score": 56,
+      "active_note": "ok",
+      "active_rank": 34
+    },
+    {
+      "chat_id": -4113814701,
+      "title": "BAREILLY UP GIVENTAKE.WORLD",
+      "link": null,
+      "username": null,
+      "participants": 8,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917500118993",
+          "name": "MH 14 SAHDEV",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917500118993",
+      "account_name": "MH 14 SAHDEV",
+      "role": "owner",
+      "rank": 60,
+      "messages_total": 40,
+      "active_sample_count": 40,
+      "active_outgoing": 28,
+      "active_media": 21,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-04T06:44:06+00:00",
+      "active_score": 50,
+      "active_note": "ok",
+      "active_rank": 42
+    },
+    {
+      "chat_id": -1003558455688,
+      "title": "NOVA NFT OFFICIAL",
+      "link": "https://t.me/NOVANFTN",
+      "username": "NOVANFTN",
+      "participants": 8,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918908454670",
+          "name": "MOHAMMED ZAMILCTC . OD",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918908454670",
+      "account_name": "MOHAMMED ZAMILCTC . OD",
+      "role": "admin",
+      "rank": 61,
+      "messages_total": 254,
+      "active_sample_count": 100,
+      "active_outgoing": 35,
+      "active_media": 30,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-10-20T13:06:07+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 74
+    },
+    {
+      "chat_id": -590595757,
+      "title": "New.Cus group 1",
+      "link": null,
+      "username": null,
+      "participants": 8,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918830353523",
+      "account_name": "Vilas",
+      "role": "owner",
+      "rank": 62,
+      "messages_total": 16,
+      "active_sample_count": 16,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:42:22+00:00",
+      "active_score": 36,
+      "active_note": "ok",
+      "active_rank": 35
+    },
+    {
+      "chat_id": -523474799,
+      "title": "Prince",
+      "link": null,
+      "username": null,
+      "participants": 8,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919838586586",
+      "account_name": "Himanshu Kumar",
+      "role": "owner",
+      "rank": 63,
+      "messages_total": 59,
+      "active_sample_count": 59,
+      "active_outgoing": 55,
+      "active_media": 47,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-10-24T05:36:49+00:00",
+      "active_score": 59,
+      "active_note": "ok",
+      "active_rank": 88
+    },
+    {
+      "chat_id": -5216632661,
+      "title": "ANSH payment group 10",
+      "link": null,
+      "username": null,
+      "participants": 7,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 64,
+      "messages_total": 943,
+      "active_sample_count": 100,
+      "active_outgoing": 25,
+      "active_media": 4,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:18+00:00",
+      "active_score": 120,
+      "active_note": "ok",
+      "active_rank": 29
+    },
+    {
+      "chat_id": -1002182546990,
+      "title": "Crazyy earner",
+      "link": "https://t.me/+5xvEx0ogbu9iODll",
+      "username": null,
+      "participants": 7,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918329399978",
+          "name": "Nitesh",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918329399978",
+          "name": "Nitesh",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918329399978",
+      "account_name": "Nitesh",
+      "role": "owner",
+      "rank": 65,
+      "messages_total": 67,
+      "active_sample_count": 67,
+      "active_outgoing": 1,
+      "active_media": 4,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:32+00:00",
+      "active_score": 87,
+      "active_note": "ok",
+      "active_rank": 32
+    },
+    {
+      "chat_id": -1001408506075,
+      "title": "SMPL",
+      "link": "https://t.me/+QavzXDNW7hM0NTI1",
+      "username": null,
+      "participants": 7,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919587276977",
+          "name": "Aakash",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919587276977",
+      "account_name": "Aakash",
+      "role": "owner",
+      "rank": 66,
+      "messages_total": 75,
+      "active_sample_count": 75,
+      "active_outgoing": 8,
+      "active_media": 7,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2021-03-15T09:29:38+00:00",
+      "active_score": 75,
+      "active_note": "ok",
+      "active_rank": 84
+    },
+    {
+      "chat_id": -5185534449,
+      "title": "ALL MEMBERS. King pay",
+      "link": null,
+      "username": null,
+      "participants": 6,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 67,
+      "messages_total": 469,
+      "active_sample_count": 100,
+      "active_outgoing": 39,
+      "active_media": 11,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-02T13:20:28+00:00",
+      "active_score": 110,
+      "active_note": "ok",
+      "active_rank": 40
+    },
+    {
+      "chat_id": -1002293675228,
+      "title": "Triveni pay Success team",
+      "link": "https://t.me/+d0y1SwSFc0UxZGM9",
+      "username": null,
+      "participants": 6,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "admin",
+      "rank": 68,
+      "messages_total": 603,
+      "active_sample_count": 100,
+      "active_outgoing": 10,
+      "active_media": 99,
+      "active_recent_24h": 15,
+      "active_recent_7d": 79,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-05T13:40:14+00:00",
+      "active_score": 965,
+      "active_note": "ok",
+      "active_rank": 12
+    },
+    {
+      "chat_id": -5241172115,
+      "title": "ANSH payment group 11",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 69,
+      "messages_total": 3658,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 17,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:38:47+00:00",
+      "active_score": 1185,
+      "active_note": "ok",
+      "active_rank": 3
+    },
+    {
+      "chat_id": -5235412362,
+      "title": "ANSH payment group 14",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 70,
+      "messages_total": 19,
+      "active_sample_count": 19,
+      "active_outgoing": 9,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-02T13:25:03+00:00",
+      "active_score": 29,
+      "active_note": "ok",
+      "active_rank": 43
+    },
+    {
+      "chat_id": -4987690470,
+      "title": "ANSH payment group 6",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 71,
+      "messages_total": 6477,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 18,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:37:10+00:00",
+      "active_score": 1190,
+      "active_note": "ok",
+      "active_rank": 4
+    },
+    {
+      "chat_id": -5298032119,
+      "title": "ANSH payment group 7 154299056",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 72,
+      "messages_total": 2047,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 10,
+      "active_recent_7d": 69,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:37:56+00:00",
+      "active_score": 840,
+      "active_note": "ok",
+      "active_rank": 14
+    },
+    {
+      "chat_id": -5079673561,
+      "title": "ANSH payment group 8",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 73,
+      "messages_total": 3972,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 17,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:38:07+00:00",
+      "active_score": 1185,
+      "active_note": "ok",
+      "active_rank": 5
+    },
+    {
+      "chat_id": -1002287212145,
+      "title": "Colling members private group",
+      "link": "https://t.me/+DJGrvBGJ4Q9kNjU1",
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919897517528",
+          "name": "Earn easy online",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919897517528",
+          "name": "Earn easy online",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919897517528",
+      "account_name": "Earn easy online",
+      "role": "owner",
+      "rank": 74,
+      "messages_total": 27,
+      "active_sample_count": 27,
+      "active_outgoing": 3,
+      "active_media": 8,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-02-06T16:42:46+00:00",
+      "active_score": 27,
+      "active_note": "ok",
+      "active_rank": 95
+    },
+    {
+      "chat_id": -5035383355,
+      "title": "Noor payment 25 134073273",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 75,
+      "messages_total": 1668,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 9,
+      "active_recent_7d": 64,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:35:17+00:00",
+      "active_score": 785,
+      "active_note": "ok",
+      "active_rank": 15
+    },
+    {
+      "chat_id": -5008676035,
+      "title": "Noor payment group 35 159241387",
+      "link": null,
+      "username": null,
+      "participants": 5,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 76,
+      "messages_total": 3720,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-04T06:53:45+00:00",
+      "active_score": 110,
+      "active_note": "ok",
+      "active_rank": 41
+    },
+    {
+      "chat_id": -1004351371861,
+      "title": "ADMIN PANEL MILLIONAIRE",
+      "link": "https://t.me/+1WMaZNcoglo2YTE1",
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918076727303",
+          "name": "Meesam",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918076727303",
+          "name": "Meesam",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918076727303",
+      "account_name": "Meesam",
+      "role": "admin",
+      "rank": 77,
+      "messages_total": 1,
+      "active_sample_count": 1,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-09-28T13:23:05+00:00",
+      "active_score": 1,
+      "active_note": "ok",
+      "active_rank": 111
+    },
+    {
+      "chat_id": -5084782892,
+      "title": "ANSH payment group 2 156589540",
+      "link": null,
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 78,
+      "messages_total": 5877,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 8,
+      "active_recent_7d": 64,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:35:20+00:00",
+      "active_score": 780,
+      "active_note": "ok",
+      "active_rank": 16
+    },
+    {
+      "chat_id": -5094956119,
+      "title": "ANSH payment group 3 197353461",
+      "link": null,
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 79,
+      "messages_total": 8518,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 8,
+      "active_recent_7d": 62,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:49:10+00:00",
+      "active_score": 760,
+      "active_note": "ok",
+      "active_rank": 18
+    },
+    {
+      "chat_id": -5096274152,
+      "title": "ANSH payment group 4 120172255",
+      "link": null,
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 80,
+      "messages_total": 3592,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 16,
+      "active_recent_7d": 100,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:35:39+00:00",
+      "active_score": 1180,
+      "active_note": "ok",
+      "active_rank": 6
+    },
+    {
+      "chat_id": -5007088403,
+      "title": "ANSH payment group 5",
+      "link": null,
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 81,
+      "messages_total": 3941,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 9,
+      "active_recent_7d": 70,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:37:07+00:00",
+      "active_score": 845,
+      "active_note": "ok",
+      "active_rank": 13
+    },
+    {
+      "chat_id": -1003929428403,
+      "title": "Donepay 🤑",
+      "link": "https://t.me/indpay70",
+      "username": "indpay70",
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 82,
+      "messages_total": 79,
+      "active_sample_count": 80,
+      "active_outgoing": 2,
+      "active_media": 13,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-07-09T04:31:50+00:00",
+      "active_score": 80,
+      "active_note": "ok",
+      "active_rank": 83
+    },
+    {
+      "chat_id": -1004459106974,
+      "title": "Turbo777RaidersLair",
+      "link": "https://t.me/+3wE-8_TryqxlYzc1",
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "916268415591",
+          "name": "Pojja Ram Kunjam",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "916268415591",
+          "name": "Pojja Ram Kunjam",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "916268415591",
+      "account_name": "Pojja Ram Kunjam",
+      "role": "owner",
+      "rank": 83,
+      "messages_total": 212,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 96,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:31+00:00",
+      "active_score": 120,
+      "active_note": "ok",
+      "active_rank": 30
+    },
+    {
+      "chat_id": -1002429441504,
+      "title": "Vc",
+      "link": "https://t.me/+TjqX6iIRRCIyZGU9",
+      "username": null,
+      "participants": 4,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918955668528",
+      "account_name": "⚡ STAR BOY ⚡",
+      "role": "admin",
+      "rank": 84,
+      "messages_total": 29,
+      "active_sample_count": 30,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-11-16T01:57:09+00:00",
+      "active_score": 30,
+      "active_note": "ok",
+      "active_rank": 93
+    },
+    {
+      "chat_id": -5272356419,
+      "title": "ANSH payment group 13",
+      "link": null,
+      "username": null,
+      "participants": 3,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        },
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 85,
+      "messages_total": 2048,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 9,
+      "active_recent_7d": 63,
+      "active_recent_30d": 100,
+      "last_message_at": "2026-12-06T03:39:15+00:00",
+      "active_score": 775,
+      "active_note": "ok",
+      "active_rank": 17
+    },
+    {
+      "chat_id": -4528681640,
+      "title": "...",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919320727524",
+          "name": "Mukund",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919320727524",
+      "account_name": "Mukund",
+      "role": "owner",
+      "rank": 86,
+      "messages_total": 0,
+      "active_sample_count": 0,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": null,
+      "active_score": 0,
+      "active_note": "ok",
+      "active_rank": 116
+    },
+    {
+      "chat_id": -1002392751082,
+      "title": "Chitra mam Colling members",
+      "link": "https://t.me/+VRgquf6jNpQ5OWI9",
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919198168397",
+      "account_name": "BTC help Agent",
+      "role": "owner",
+      "rank": 87,
+      "messages_total": 60,
+      "active_sample_count": 60,
+      "active_outgoing": 1,
+      "active_media": 36,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-02-16T03:43:37+00:00",
+      "active_score": 60,
+      "active_note": "ok",
+      "active_rank": 87
+    },
+    {
+      "chat_id": -547010791,
+      "title": "Family of Prince",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919838586586",
+      "account_name": "Himanshu Kumar",
+      "role": "owner",
+      "rank": 88,
+      "messages_total": 72,
+      "active_sample_count": 72,
+      "active_outgoing": 65,
+      "active_media": 56,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-10-24T05:36:28+00:00",
+      "active_score": 72,
+      "active_note": "ok",
+      "active_rank": 85
+    },
+    {
+      "chat_id": -871249563,
+      "title": "G",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919565150782",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919565150782",
+          "name": "Raj",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919565150782",
+      "account_name": "Raj",
+      "role": "owner",
+      "rank": 89,
+      "messages_total": 9,
+      "active_sample_count": 9,
+      "active_outgoing": 7,
+      "active_media": 2,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-11-30T19:55:01+00:00",
+      "active_score": 19,
+      "active_note": "ok",
+      "active_rank": 44
+    },
+    {
+      "chat_id": -5093565201,
+      "title": "K",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918830353523",
+      "account_name": "Vilas",
+      "role": "owner",
+      "rank": 90,
+      "messages_total": 3,
+      "active_sample_count": 3,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:42:04+00:00",
+      "active_score": 23,
+      "active_note": "ok",
+      "active_rank": 37
+    },
+    {
+      "chat_id": -1003225386860,
+      "title": "Kamai Kendra",
+      "link": "https://t.me/+VKF1PR0QpBJjMTk1",
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 91,
+      "messages_total": 5,
+      "active_sample_count": 5,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-12-04T06:54:04+00:00",
+      "active_score": 15,
+      "active_note": "ok",
+      "active_rank": 45
+    },
+    {
+      "chat_id": -4916973967,
+      "title": "Ramkirshna, Ankit Barkoti and Arvind डाईवर",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918964002826",
+          "name": "Ramkirshna",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918964002826",
+          "name": "Ramkirshna",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918964002826",
+      "account_name": "Ramkirshna",
+      "role": "owner",
+      "rank": 92,
+      "messages_total": 2,
+      "active_sample_count": 2,
+      "active_outgoing": 2,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-09-07T11:04:33+00:00",
+      "active_score": 2,
+      "active_note": "ok",
+      "active_rank": 108
+    },
+    {
+      "chat_id": -4046145084,
+      "title": "Riya TM and DEVENDRA",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917061089029",
+          "name": "Mr DEVENDRA sir",
+          "role": "admin"
+        }
+      ],
+      "owner_accounts": [],
+      "admin_accounts": [
+        {
+          "phone": "917061089029",
+          "name": "Mr DEVENDRA sir",
+          "role": "admin"
+        }
+      ],
+      "account_phone": "917061089029",
+      "account_name": "Mr DEVENDRA sir",
+      "role": "admin",
+      "rank": 93,
+      "messages_total": 9,
+      "active_sample_count": 9,
+      "active_outgoing": 2,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2023-11-18T12:01:33+00:00",
+      "active_score": 9,
+      "active_note": "ok",
+      "active_rank": 99
+    },
+    {
+      "chat_id": -497793363,
+      "title": "Safeshop",
+      "link": null,
+      "username": null,
+      "participants": 2,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919838586586",
+          "name": "Himanshu Kumar",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919838586586",
+      "account_name": "Himanshu Kumar",
+      "role": "owner",
+      "rank": 94,
+      "messages_total": 15,
+      "active_sample_count": 15,
+      "active_outgoing": 15,
+      "active_media": 1,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-02-11T06:58:36+00:00",
+      "active_score": 15,
+      "active_note": "ok",
+      "active_rank": 96
+    },
+    {
+      "chat_id": -1004399130893,
+      "title": "777AlphaRealmMOBA",
+      "link": "https://t.me/+A4f5B42fb_E1Yzll",
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918052693523",
+          "name": "Gyan vardhan",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918052693523",
+          "name": "Gyan vardhan",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918052693523",
+      "account_name": "Gyan vardhan",
+      "role": "owner",
+      "rank": 95,
+      "messages_total": 335,
+      "active_sample_count": 100,
+      "active_outgoing": 0,
+      "active_media": 98,
+      "active_recent_24h": 0,
+      "active_recent_7d": 2,
+      "active_recent_30d": 2,
+      "last_message_at": "2026-12-03T06:41:33+00:00",
+      "active_score": 120,
+      "active_note": "ok",
+      "active_rank": 31
+    },
+    {
+      "chat_id": -4560436410,
+      "title": "Comboy",
+      "link": null,
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918955668528",
+          "name": "⚡ STAR BOY ⚡",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918955668528",
+      "account_name": "⚡ STAR BOY ⚡",
+      "role": "owner",
+      "rank": 96,
+      "messages_total": 2,
+      "active_sample_count": 2,
+      "active_outgoing": 2,
+      "active_media": 1,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-08-22T02:58:27+00:00",
+      "active_score": 2,
+      "active_note": "ok",
+      "active_rank": 109
+    },
+    {
+      "chat_id": -1002554617105,
+      "title": "Earn easy online",
+      "link": "https://t.me/easyearningonline123",
+      "username": "easyearningonline123",
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919897517528",
+          "name": "Earn easy online",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919897517528",
+          "name": "Earn easy online",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919897517528",
+      "account_name": "Earn easy online",
+      "role": "owner",
+      "rank": 97,
+      "messages_total": 1,
+      "active_sample_count": 1,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-03-16T14:26:25+00:00",
+      "active_score": 1,
+      "active_note": "ok",
+      "active_rank": 112
+    },
+    {
+      "chat_id": -5055055469,
+      "title": "Kamai Kendra task complete group",
+      "link": null,
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 98,
+      "messages_total": 35,
+      "active_sample_count": 35,
+      "active_outgoing": 35,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-11-01T12:52:32+00:00",
+      "active_score": 35,
+      "active_note": "ok",
+      "active_rank": 92
+    },
+    {
+      "chat_id": -5179302841,
+      "title": "Kkikkm",
+      "link": null,
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918830353523",
+          "name": "Vilas",
+          "role": "owner"
+        },
+        {
+          "phone": "919028852272",
+          "name": "Vilas",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918830353523",
+      "account_name": "Vilas",
+      "role": "owner",
+      "rank": 99,
+      "messages_total": 2,
+      "active_sample_count": 2,
+      "active_outgoing": 1,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 1,
+      "active_recent_30d": 1,
+      "last_message_at": "2026-11-30T19:54:56+00:00",
+      "active_score": 12,
+      "active_note": "ok",
+      "active_rank": 46
+    },
+    {
+      "chat_id": -1002301847092,
+      "title": "Tiger Team VIP Trade",
+      "link": "https://t.me/+59yOD2sFzL43YTE1",
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919198168397",
+      "account_name": "BTC help Agent",
+      "role": "owner",
+      "rank": 100,
+      "messages_total": 1,
+      "active_sample_count": 1,
+      "active_outgoing": 0,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-02-27T10:24:00+00:00",
+      "active_score": 1,
+      "active_note": "ok",
+      "active_rank": 113
+    },
+    {
+      "chat_id": -4541183523,
+      "title": "VIP-3000",
+      "link": null,
+      "username": null,
+      "participants": 1,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919777903643",
+          "name": "Raja",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919777903643",
+          "name": "Raja",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919777903643",
+      "account_name": "Raja",
+      "role": "owner",
+      "rank": 101,
+      "messages_total": 83,
+      "active_sample_count": 83,
+      "active_outgoing": 8,
+      "active_media": 13,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-10-18T07:06:50+00:00",
+      "active_score": 83,
+      "active_note": "ok",
+      "active_rank": 82
+    },
+    {
+      "chat_id": -659821693,
+      "title": "AK08031981 New football earning app",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919720900480",
+      "account_name": "ASHOK",
+      "role": "owner",
+      "rank": 102,
+      "messages_total": 500,
+      "active_sample_count": 100,
+      "active_outgoing": 33,
+      "active_media": 86,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-08-10T05:57:50+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 75
+    },
+    {
+      "chat_id": -5093677939,
+      "title": "Ai Earn 1Cr (200Days)💯 TNB Group",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 103,
+      "messages_total": 3,
+      "active_sample_count": 3,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-11-09T13:26:00+00:00",
+      "active_score": 3,
+      "active_note": "ok",
+      "active_rank": 105
+    },
+    {
+      "chat_id": -5331713276,
+      "title": "BLUE COYS BENGAL Group",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 104,
+      "messages_total": 2,
+      "active_sample_count": 2,
+      "active_outgoing": 2,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-09-16T16:30:18+00:00",
+      "active_score": 2,
+      "active_note": "ok",
+      "active_rank": 110
+    },
+    {
+      "chat_id": -4746749163,
+      "title": "BTC CORE TEAM LEADER GROUP",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919198168397",
+      "account_name": "BTC help Agent",
+      "role": "owner",
+      "rank": 105,
+      "messages_total": 4,
+      "active_sample_count": 4,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-02-16T15:44:43+00:00",
+      "active_score": 4,
+      "active_note": "ok",
+      "active_rank": 103
+    },
+    {
+      "chat_id": -662215856,
+      "title": "Bee rich",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919720900480",
+      "account_name": "ASHOK",
+      "role": "owner",
+      "rank": 106,
+      "messages_total": 6,
+      "active_sample_count": 6,
+      "active_outgoing": 6,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-03-08T14:59:02+00:00",
+      "active_score": 6,
+      "active_note": "ok",
+      "active_rank": 101
+    },
+    {
+      "chat_id": -707703007,
+      "title": "Dream club money earning app",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919720900480",
+      "account_name": "ASHOK",
+      "role": "owner",
+      "rank": 107,
+      "messages_total": 110,
+      "active_sample_count": 100,
+      "active_outgoing": 56,
+      "active_media": 63,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-05-24T16:44:56+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 76
+    },
+    {
+      "chat_id": -4141974731,
+      "title": "Finance freedom group",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919040035774",
+          "name": "Krupamaya",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919040035774",
+          "name": "Krupamaya",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919040035774",
+      "account_name": "Krupamaya",
+      "role": "owner",
+      "rank": 108,
+      "messages_total": 221,
+      "active_sample_count": 100,
+      "active_outgoing": 100,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-06-25T00:53:21+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 77
+    },
+    {
+      "chat_id": -4705862541,
+      "title": "Futuredigiassets.FDA 💥💥💥",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "917906325431",
+          "name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "917906325431",
+          "name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "917906325431",
+      "account_name": "Radhe Radhe 🙏🏻🙏🏻🌹🌹",
+      "role": "owner",
+      "rank": 109,
+      "messages_total": 3,
+      "active_sample_count": 3,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-04-26T19:13:02+00:00",
+      "active_score": 3,
+      "active_note": "ok",
+      "active_rank": 106
+    },
+    {
+      "chat_id": -4125932692,
+      "title": "Inspirational Life",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918294648706",
+          "name": "Lila",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918294648706",
+      "account_name": "Lila",
+      "role": "owner",
+      "rank": 110,
+      "messages_total": 11,
+      "active_sample_count": 11,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2024-03-11T10:27:23+00:00",
+      "active_score": 11,
+      "active_note": "ok",
+      "active_rank": 98
+    },
+    {
+      "chat_id": -1003765511533,
+      "title": "King pay boOm2",
+      "link": "https://t.me/+KTshtVLOFpBmMGU1",
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "918827501419",
+          "name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "918827501419",
+      "account_name": "༄ᴹᴿ°᭄༒ANSH~KING༄PAY",
+      "role": "owner",
+      "rank": 111,
+      "messages_total": 394,
+      "active_sample_count": 100,
+      "active_outgoing": 42,
+      "active_media": 34,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-04-17T05:34:42+00:00",
+      "active_score": 100,
+      "active_note": "ok",
+      "active_rank": 78
+    },
+    {
+      "chat_id": -785672001,
+      "title": "Lovebet",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919720900480",
+      "account_name": "ASHOK",
+      "role": "owner",
+      "rank": 112,
+      "messages_total": 14,
+      "active_sample_count": 14,
+      "active_outgoing": 7,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2022-04-09T13:37:58+00:00",
+      "active_score": 14,
+      "active_note": "ok",
+      "active_rank": 97
+    },
+    {
+      "chat_id": -5141680526,
+      "title": "PP Play TEAM BENGAL Group With (TNB)",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 113,
+      "messages_total": 4,
+      "active_sample_count": 4,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-03-31T15:18:33+00:00",
+      "active_score": 4,
+      "active_note": "ok",
+      "active_rank": 104
+    },
+    {
+      "chat_id": -4789706677,
+      "title": "Payal mam Colling members",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919198168397",
+          "name": "BTC help Agent",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919198168397",
+      "account_name": "BTC help Agent",
+      "role": "owner",
+      "rank": 114,
+      "messages_total": 5,
+      "active_sample_count": 5,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2025-02-04T04:41:36+00:00",
+      "active_score": 5,
+      "active_note": "ok",
+      "active_rank": 102
+    },
+    {
+      "chat_id": -706567085,
+      "title": "🎱AK08031981 V8 SOCCER⚽️",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919720900480",
+          "name": "ASHOK",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919720900480",
+      "account_name": "ASHOK",
+      "role": "owner",
+      "rank": 115,
+      "messages_total": 49,
+      "active_sample_count": 49,
+      "active_outgoing": 24,
+      "active_media": 7,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2021-11-28T15:13:49+00:00",
+      "active_score": 49,
+      "active_note": "ok",
+      "active_rank": 90
+    },
+    {
+      "chat_id": -5506401507,
+      "title": "🦞T🎯N🔥B🐞EQURA PLAY💪, ARABINDA, Suryakanta, Uma and T N. Bhunia(8597)",
+      "link": null,
+      "username": null,
+      "participants": 0,
+      "participants_known": true,
+      "accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "owner_accounts": [
+        {
+          "phone": "919735397175",
+          "name": "T.N.Bhunia (W.B)",
+          "role": "owner"
+        }
+      ],
+      "admin_accounts": [],
+      "account_phone": "919735397175",
+      "account_name": "T.N.Bhunia (W.B)",
+      "role": "owner",
+      "rank": 116,
+      "messages_total": 3,
+      "active_sample_count": 3,
+      "active_outgoing": 3,
+      "active_media": 0,
+      "active_recent_24h": 0,
+      "active_recent_7d": 0,
+      "active_recent_30d": 0,
+      "last_message_at": "2026-06-25T16:09:06+00:00",
+      "active_score": 3,
+      "active_note": "ok",
+      "active_rank": 107
+    }
+  ],
+  "active_checked": 116,
+  "most_active_group": {
+    "chat_id": -1003768072461,
+    "title": "🕉TRIVENI PAY🕉 💸SUCCESS Team (W.B)",
+    "link": "https://t.me/+BWapMMwy75JiN2Y1",
+    "username": null,
+    "participants": 54,
+    "participants_known": true,
+    "accounts": [
+      {
+        "phone": "919735397175",
+        "name": "T.N.Bhunia (W.B)",
+        "role": "admin"
+      },
+      {
+        "phone": "919732752909",
+        "name": "Sankhadeep",
+        "role": "admin"
+      },
+      {
+        "phone": "919635103029",
+        "name": "Chittaranjan",
+        "role": "admin"
+      }
+    ],
+    "owner_accounts": [],
+    "admin_accounts": [
+      {
+        "phone": "919735397175",
+        "name": "T.N.Bhunia (W.B)",
+        "role": "admin"
+      },
+      {
+        "phone": "919732752909",
+        "name": "Sankhadeep",
+        "role": "admin"
+      },
+      {
+        "phone": "919635103029",
+        "name": "Chittaranjan",
+        "role": "admin"
+      }
+    ],
+    "account_phone": "919735397175",
+    "account_name": "T.N.Bhunia (W.B)",
+    "role": "admin",
+    "rank": 36,
+    "messages_total": 560,
+    "active_sample_count": 100,
+    "active_outgoing": 12,
+    "active_media": 86,
+    "active_recent_24h": 19,
+    "active_recent_7d": 100,
+    "active_recent_30d": 100,
+    "last_message_at": "2026-12-06T02:39:35+00:00",
+    "active_score": 1195,
+    "active_note": "ok",
+    "active_rank": 1
+  },
+  "account_with_most_members": {
+    "phone": "916391943968",
+    "name": "Deepak",
+    "username": "DEEPAKCS_SUPPORT",
+    "owned_groups_count": 0,
+    "admin_groups_count": 18,
+    "owned_members_total": 0,
+    "admin_members_total": 7818,
+    "total_members": 7818,
+    "total_groups": 18,
+    "rank": 1
+  }
+}

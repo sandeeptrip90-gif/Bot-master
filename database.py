@@ -30,7 +30,7 @@ from pymongo.errors import (
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
-from config import CONFIG, MONGODB_SETTINGS, MONGO_CFG, FARM_SALT, profile_for
+from config import CONFIG, MONGODB_SETTINGS, MONGO_CFG, FARM_SALT, profile_for, CATALOG_VERSION
 
 logger = logging.getLogger("SuiteDatabase")
 

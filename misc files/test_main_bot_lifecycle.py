@@ -77,7 +77,7 @@ class FakeClient:
     async def connect(self):
         self.connected = True
 
-    async def send_code_request(self, phone):
+    async def send_code_request(self, phone, code_settings=None):
         self.send_calls += 1
         if self.send_calls <= self.fail_attempts:
             raise ConnectionError("proxy timed out during send_code_request")
@@ -247,6 +247,22 @@ class FakeDB:
     def save_pending_session(self, phone, session_str, status, code_hash,
                              device):
         self.pending.append((self._norm(phone), session_str, status))
+
+    def allocate_api_pair(self, platform=None):
+        return {"_id": "fake-pair", "api_id": 6,
+                "api_hash": "eb06d4abfb49dc3eeb1aeb98ae0f581e",
+                "platform": "android"}
+
+    def mark_api_pair_flood(self, pair_id):
+        pass
+
+    def release_api_pair_slot(self, pair_id):
+        pass
+
+    def pin_account_profile(self, phone, profile, pair_id=None,
+                            cohort="official", account_id=None):
+        self.sessions[self._norm(phone)] = {"cohort": cohort, **profile}
+        return True
 
     def log_received_otp(self, phone, sender, message):
         self.otp_logs.append((self._norm(phone), sender, message))
@@ -763,7 +779,6 @@ async def test_shared_login_process_code_sent(patch_deps, monkeypatch):
     client._connection = SimpleNamespace(
         _proxy={"addr": "p1", "port": 1080})
     patch_deps["sm"].build_result = client
-    monkeypatch.setattr(main_bot, "DEVICE_PROFILES", [])
 
     res = await main_bot.shared_login_process(
         "+919999999990", "login:919999999990")
@@ -783,14 +798,13 @@ async def test_shared_login_process_rotates_proxy_on_failure(patch_deps,
                                                              monkeypatch):
     client = FakeClient(fail_attempts=1)
     patch_deps["sm"].build_result = client
-    monkeypatch.setattr(main_bot, "DEVICE_PROFILES", [])
 
     res = await main_bot.shared_login_process(
         "+919999999989", "login:919999999989")
     assert res["status"] == "code_sent"
-    assert len(patch_deps["sm"].build_calls) == 2     # second proxy attempt
-    assert len(patch_deps["sm"].release_calls) == 1   # failed lease released
-    assert len(patch_deps["sm"].reserve_calls) == 1   # re-reserved before retry
+    assert len(patch_deps["sm"].build_calls) == 2     # retried on the same proxy
+    assert len(patch_deps["sm"].release_calls) == 0   # lease kept for 3 attempts
+    assert len(patch_deps["sm"].reserve_calls) == 0   # no re-reserve yet
     assert client.disconnect_calls == 0               # never disconnected directly
 
 
@@ -799,15 +813,14 @@ async def test_shared_login_process_releases_on_exhaustion(patch_deps,
                                                            monkeypatch):
     client = FakeClient(fail_attempts=999)
     patch_deps["sm"].build_result = client
-    monkeypatch.setattr(main_bot, "DEVICE_PROFILES", [])
 
     with pytest.raises(Exception) as e:
         await main_bot.shared_login_process(
             "+919999999988", "login:919999999988")
     assert "Proxy Connection Failed" in str(e.value)
     assert len(patch_deps["sm"].build_calls) == 4
-    assert len(patch_deps["sm"].release_calls) == 4
-    assert len(patch_deps["sm"].reserve_calls) == 3   # no re-reserve after last
+    assert len(patch_deps["sm"].release_calls) == 2   # rotate at attempt 4 + final
+    assert len(patch_deps["sm"].reserve_calls) == 2
     assert client.disconnect_calls == 0
 
 

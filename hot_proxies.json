@@ -1,30 +1,84 @@
 [
   {
     "proxy_type": "http",
-    "addr": "43.160.222.70",
-    "host": "43.160.222.70",
-    "port": 3128,
+    "addr": "103.245.204.42",
+    "host": "103.245.204.42",
+    "port": 8080,
     "username": null,
     "password": null,
-    "latency_ms": 269.7
+    "latency_ms": 454.6
   },
   {
     "proxy_type": "http",
-    "addr": "134.185.85.16",
-    "host": "134.185.85.16",
-    "port": 3128,
+    "addr": "20.235.56.94",
+    "host": "20.235.56.94",
+    "port": 8080,
     "username": null,
     "password": null,
-    "latency_ms": 281.8
+    "latency_ms": 487.8
   },
   {
     "proxy_type": "http",
-    "addr": "8.215.25.3",
-    "host": "8.215.25.3",
-    "port": 2081,
+    "addr": "43.99.60.244",
+    "host": "43.99.60.244",
+    "port": 8089,
     "username": null,
     "password": null,
-    "latency_ms": 316.4
+    "latency_ms": 607.3
+  },
+  {
+    "proxy_type": "http",
+    "addr": "43.246.208.159",
+    "host": "43.246.208.159",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 644.8
+  },
+  {
+    "proxy_type": "http",
+    "addr": "47.52.223.161",
+    "host": "47.52.223.161",
+    "port": 5872,
+    "username": null,
+    "password": null,
+    "latency_ms": 727.9
+  },
+  {
+    "proxy_type": "http",
+    "addr": "43.155.62.157",
+    "host": "43.155.62.157",
+    "port": 443,
+    "username": null,
+    "password": null,
+    "latency_ms": 990.7
+  },
+  {
+    "proxy_type": "http",
+    "addr": "103.130.61.61",
+    "host": "103.130.61.61",
+    "port": 8081,
+    "username": null,
+    "password": null,
+    "latency_ms": 1010.0
+  },
+  {
+    "proxy_type": "http",
+    "addr": "103.244.243.155",
+    "host": "103.244.243.155",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 1053.4
+  },
+  {
+    "proxy_type": "http",
+    "addr": "34.105.252.3",
+    "host": "34.105.252.3",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 1151.4
   },
   {
     "proxy_type": "http",
@@ -33,133 +87,79 @@
     "port": 80,
     "username": null,
     "password": null,
-    "latency_ms": 376.3
+    "latency_ms": 1484.2
   },
   {
     "proxy_type": "http",
-    "addr": "165.154.7.156",
-    "host": "165.154.7.156",
-    "port": 8888,
+    "addr": "212.92.204.54",
+    "host": "212.92.204.54",
+    "port": 80,
     "username": null,
     "password": null,
-    "latency_ms": 489.2
+    "latency_ms": 1541.2
   },
   {
     "proxy_type": "http",
-    "addr": "13.233.81.236",
-    "host": "13.233.81.236",
-    "port": 8088,
+    "addr": "99.56.147.242",
+    "host": "99.56.147.242",
+    "port": 56250,
     "username": null,
     "password": null,
-    "latency_ms": 493.7
+    "latency_ms": 1569.2
   },
   {
     "proxy_type": "http",
-    "addr": "38.60.195.122",
-    "host": "38.60.195.122",
-    "port": 18080,
+    "addr": "43.161.205.36",
+    "host": "43.161.205.36",
+    "port": 80,
     "username": null,
     "password": null,
-    "latency_ms": 495.2
+    "latency_ms": 1643.6
   },
   {
     "proxy_type": "http",
-    "addr": "8.215.25.3",
-    "host": "8.215.25.3",
-    "port": 2080,
+    "addr": "203.86.122.227",
+    "host": "203.86.122.227",
+    "port": 3128,
     "username": null,
     "password": null,
-    "latency_ms": 496.6
+    "latency_ms": 1653.8
   },
   {
     "proxy_type": "http",
-    "addr": "41.216.191.85",
-    "host": "41.216.191.85",
+    "addr": "8.219.97.248",
+    "host": "8.219.97.248",
+    "port": 80,
+    "username": null,
+    "password": null,
+    "latency_ms": 1794.9
+  },
+  {
+    "proxy_type": "http",
+    "addr": "185.247.141.86",
+    "host": "185.247.141.86",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 1795.5
+  },
+  {
+    "proxy_type": "http",
+    "addr": "103.165.41.114",
+    "host": "103.165.41.114",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 1872.2
+  },
+  {
+    "proxy_type": "http",
+    "addr": "103.52.144.49",
+    "host": "103.52.144.49",
     "port": 8080,
     "username": null,
     "password": null,
-    "latency_ms": 503.4
-  },
-  {
-    "proxy_type": "http",
-    "addr": "8.216.40.169",
-    "host": "8.216.40.169",
-    "port": 7890,
-    "username": null,
-    "password": null,
-    "latency_ms": 558.7
-  },
-  {
-    "proxy_type": "http",
-    "addr": "45.125.64.215",
-    "host": "45.125.64.215",
-    "port": 443,
-    "username": null,
-    "password": null,
-    "latency_ms": 644.4
-  },
-  {
-    "proxy_type": "http",
-    "addr": "103.237.102.191",
-    "host": "103.237.102.191",
-    "port": 11111,
-    "username": null,
-    "password": null,
-    "latency_ms": 833.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "154.36.146.23",
-    "host": "154.36.146.23",
-    "port": 10000,
-    "username": null,
-    "password": null,
-    "latency_ms": 893.8
-  },
-  {
-    "proxy_type": "http",
-    "addr": "95.81.107.187",
-    "host": "95.81.107.187",
-    "port": 3128,
-    "username": null,
-    "password": null,
-    "latency_ms": 926.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "130.110.103.245",
-    "host": "130.110.103.245",
-    "port": 3128,
-    "username": null,
-    "password": null,
-    "latency_ms": 1017.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "164.52.11.194",
-    "host": "164.52.11.194",
-    "port": 18080,
-    "username": null,
-    "password": null,
-    "latency_ms": 1092.1
-  },
-  {
-    "proxy_type": "http",
-    "addr": "47.79.33.142",
-    "host": "47.79.33.142",
-    "port": 3128,
-    "username": null,
-    "password": null,
-    "latency_ms": 1200.3
-  },
-  {
-    "proxy_type": "http",
-    "addr": "158.220.93.104",
-    "host": "158.220.93.104",
-    "port": 3128,
-    "username": null,
-    "password": null,
-    "latency_ms": 1221.3
+    "latency_ms": 2013.2
   },
   {
     "proxy_type": "http",
@@ -168,97 +168,7 @@
     "port": 8888,
     "username": null,
     "password": null,
-    "latency_ms": 1242.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "69.87.216.54",
-    "host": "69.87.216.54",
-    "port": 7989,
-    "username": null,
-    "password": null,
-    "latency_ms": 1259.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "103.203.234.217",
-    "host": "103.203.234.217",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 1267.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "184.75.221.82",
-    "host": "184.75.221.82",
-    "port": 3118,
-    "username": null,
-    "password": null,
-    "latency_ms": 1318.1
-  },
-  {
-    "proxy_type": "http",
-    "addr": "3.211.120.181",
-    "host": "3.211.120.181",
-    "port": 443,
-    "username": null,
-    "password": null,
-    "latency_ms": 1364.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "14.225.240.23",
-    "host": "14.225.240.23",
-    "port": 8562,
-    "username": null,
-    "password": null,
-    "latency_ms": 1501.1
-  },
-  {
-    "proxy_type": "http",
-    "addr": "8.221.106.175",
-    "host": "8.221.106.175",
-    "port": 7000,
-    "username": null,
-    "password": null,
-    "latency_ms": 1501.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "103.79.183.109",
-    "host": "103.79.183.109",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 1681.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "116.90.234.106",
-    "host": "116.90.234.106",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 1722.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "192.119.102.215",
-    "host": "192.119.102.215",
-    "port": 1314,
-    "username": null,
-    "password": null,
-    "latency_ms": 1743.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8085,
-    "username": null,
-    "password": null,
-    "latency_ms": 1947.8
+    "latency_ms": 2116.9
   },
   {
     "proxy_type": "http",
@@ -267,70 +177,16 @@
     "port": 8081,
     "username": null,
     "password": null,
-    "latency_ms": 1967.1
+    "latency_ms": 2340.5
   },
   {
     "proxy_type": "http",
-    "addr": "101.205.144.70",
-    "host": "101.205.144.70",
-    "port": 7890,
+    "addr": "164.52.11.194",
+    "host": "164.52.11.194",
+    "port": 18080,
     "username": null,
     "password": null,
-    "latency_ms": 1969.3
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8087,
-    "username": null,
-    "password": null,
-    "latency_ms": 1977.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8082,
-    "username": null,
-    "password": null,
-    "latency_ms": 1996.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8090,
-    "username": null,
-    "password": null,
-    "latency_ms": 2016.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8084,
-    "username": null,
-    "password": null,
-    "latency_ms": 2100.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "112.216.54.226",
-    "host": "112.216.54.226",
-    "port": 12121,
-    "username": null,
-    "password": null,
-    "latency_ms": 2125.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "102.244.78.61",
-    "host": "102.244.78.61",
-    "port": 8083,
-    "username": null,
-    "password": null,
-    "latency_ms": 2130.0
+    "latency_ms": 2380.3
   },
   {
     "proxy_type": "http",
@@ -339,258 +195,159 @@
     "port": 8089,
     "username": null,
     "password": null,
-    "latency_ms": 2178.7
+    "latency_ms": 2402.3
   },
   {
     "proxy_type": "http",
-    "addr": "121.46.226.221",
-    "host": "121.46.226.221",
-    "port": 10808,
+    "addr": "173.212.207.102",
+    "host": "173.212.207.102",
+    "port": 1214,
     "username": null,
     "password": null,
-    "latency_ms": 2269.6
+    "latency_ms": 2480.5
+  },
+  {
+    "proxy_type": "http",
+    "addr": "103.192.81.54",
+    "host": "103.192.81.54",
+    "port": 8080,
+    "username": null,
+    "password": null,
+    "latency_ms": 2556.1
+  },
+  {
+    "proxy_type": "http",
+    "addr": "62.60.186.155",
+    "host": "62.60.186.155",
+    "port": 8080,
+    "username": null,
+    "password": null,
+    "latency_ms": 2566.7
   },
   {
     "proxy_type": "http",
     "addr": "102.244.78.61",
     "host": "102.244.78.61",
-    "port": 8086,
+    "port": 8084,
     "username": null,
     "password": null,
-    "latency_ms": 2302.1
+    "latency_ms": 2642.4
   },
   {
     "proxy_type": "http",
-    "addr": "147.15.126.122",
-    "host": "147.15.126.122",
-    "port": 28080,
-    "username": null,
-    "password": null,
-    "latency_ms": 2397.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "45.65.226.170",
-    "host": "45.65.226.170",
+    "addr": "200.59.191.27",
+    "host": "200.59.191.27",
     "port": 999,
     "username": null,
     "password": null,
-    "latency_ms": 2495.1
+    "latency_ms": 3029.6
   },
   {
     "proxy_type": "http",
-    "addr": "140.238.32.108",
-    "host": "140.238.32.108",
-    "port": 3128,
+    "addr": "103.88.234.239",
+    "host": "103.88.234.239",
+    "port": 40011,
     "username": null,
     "password": null,
-    "latency_ms": 2498.4
+    "latency_ms": 3084.7
   },
   {
     "proxy_type": "http",
-    "addr": "45.43.60.220",
-    "host": "45.43.60.220",
+    "addr": "102.244.78.61",
+    "host": "102.244.78.61",
+    "port": 8090,
+    "username": null,
+    "password": null,
+    "latency_ms": 3190.0
+  },
+  {
+    "proxy_type": "http",
+    "addr": "43.160.245.155",
+    "host": "43.160.245.155",
     "port": 8080,
     "username": null,
     "password": null,
-    "latency_ms": 2500.9
+    "latency_ms": 3681.4
   },
   {
     "proxy_type": "http",
-    "addr": "81.90.158.110",
-    "host": "81.90.158.110",
-    "port": 3128,
+    "addr": "163.223.117.211",
+    "host": "163.223.117.211",
+    "port": 7777,
     "username": null,
     "password": null,
-    "latency_ms": 2519.7
+    "latency_ms": 3809.8
   },
   {
     "proxy_type": "http",
-    "addr": "46.99.135.237",
-    "host": "46.99.135.237",
-    "port": 8080,
+    "addr": "201.163.73.93",
+    "host": "201.163.73.93",
+    "port": 55443,
     "username": null,
     "password": null,
-    "latency_ms": 2539.9
+    "latency_ms": 4003.6
   },
   {
     "proxy_type": "http",
-    "addr": "195.62.50.239",
-    "host": "195.62.50.239",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 2617.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "179.60.189.81",
-    "host": "179.60.189.81",
-    "port": 999,
-    "username": null,
-    "password": null,
-    "latency_ms": 2694.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "23.227.193.139",
-    "host": "23.227.193.139",
-    "port": 808,
-    "username": null,
-    "password": null,
-    "latency_ms": 2701.5
-  },
-  {
-    "proxy_type": "http",
-    "addr": "157.173.115.35",
-    "host": "157.173.115.35",
-    "port": 1081,
-    "username": null,
-    "password": null,
-    "latency_ms": 2712.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "195.158.8.123",
-    "host": "195.158.8.123",
-    "port": 3128,
-    "username": null,
-    "password": null,
-    "latency_ms": 2729.6
-  },
-  {
-    "proxy_type": "http",
-    "addr": "47.236.86.147",
-    "host": "47.236.86.147",
-    "port": 443,
-    "username": null,
-    "password": null,
-    "latency_ms": 2739.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "9.154.247.138",
-    "host": "9.154.247.138",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 2792.6
-  },
-  {
-    "proxy_type": "http",
-    "addr": "154.18.255.49",
-    "host": "154.18.255.49",
-    "port": 1111,
-    "username": null,
-    "password": null,
-    "latency_ms": 3055.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "113.161.93.6",
-    "host": "113.161.93.6",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 3720.8
-  },
-  {
-    "proxy_type": "http",
-    "addr": "193.43.159.96",
-    "host": "193.43.159.96",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 3890.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "103.204.211.48",
-    "host": "103.204.211.48",
-    "port": 32255,
-    "username": null,
-    "password": null,
-    "latency_ms": 4472.9
-  },
-  {
-    "proxy_type": "http",
-    "addr": "205.164.192.115",
-    "host": "205.164.192.115",
-    "port": 999,
-    "username": null,
-    "password": null,
-    "latency_ms": 4567.7
-  },
-  {
-    "proxy_type": "http",
-    "addr": "194.87.197.21",
-    "host": "194.87.197.21",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 4732.6
-  },
-  {
-    "proxy_type": "http",
-    "addr": "177.39.79.4",
-    "host": "177.39.79.4",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 5050.1
-  },
-  {
-    "proxy_type": "http",
-    "addr": "160.22.45.50",
-    "host": "160.22.45.50",
-    "port": 8080,
-    "username": null,
-    "password": null,
-    "latency_ms": 5130.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "154.59.56.74",
-    "host": "154.59.56.74",
-    "port": 999,
-    "username": null,
-    "password": null,
-    "latency_ms": 5179.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "176.97.210.116",
-    "host": "176.97.210.116",
-    "port": 1010,
-    "username": null,
-    "password": null,
-    "latency_ms": 6198.2
-  },
-  {
-    "proxy_type": "http",
-    "addr": "103.166.33.88",
-    "host": "103.166.33.88",
-    "port": 8088,
-    "username": null,
-    "password": null,
-    "latency_ms": 6373.7
-  },
-  {
-    "proxy_type": "http",
-    "addr": "38.156.13.228",
-    "host": "38.156.13.228",
-    "port": 999,
-    "username": null,
-    "password": null,
-    "latency_ms": 9362.0
-  },
-  {
-    "proxy_type": "http",
-    "addr": "213.199.53.16",
-    "host": "213.199.53.16",
+    "addr": "103.81.86.170",
+    "host": "103.81.86.170",
     "port": 8888,
     "username": null,
     "password": null,
-    "latency_ms": 12421.5
+    "latency_ms": 4165.4
+  },
+  {
+    "proxy_type": "http",
+    "addr": "93.188.80.28",
+    "host": "93.188.80.28",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 4193.0
+  },
+  {
+    "proxy_type": "http",
+    "addr": "36.82.228.249",
+    "host": "36.82.228.249",
+    "port": 80,
+    "username": null,
+    "password": null,
+    "latency_ms": 5027.2
+  },
+  {
+    "proxy_type": "http",
+    "addr": "14.225.240.23",
+    "host": "14.225.240.23",
+    "port": 8562,
+    "username": null,
+    "password": null,
+    "latency_ms": 5086.8
+  },
+  {
+    "proxy_type": "http",
+    "addr": "91.208.42.2",
+    "host": "91.208.42.2",
+    "port": 7890,
+    "username": null,
+    "password": null,
+    "latency_ms": 5843.5
+  },
+  {
+    "proxy_type": "http",
+    "addr": "198.244.254.77",
+    "host": "198.244.254.77",
+    "port": 3128,
+    "username": null,
+    "password": null,
+    "latency_ms": 6346.6
+  },
+  {
+    "proxy_type": "http",
+    "addr": "181.119.84.122",
+    "host": "181.119.84.122",
+    "port": 8080,
+    "username": null,
+    "password": null,
+    "latency_ms": 6978.0
   }
 ]

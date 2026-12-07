@@ -9,6 +9,7 @@ import re
 import time
 import asyncio
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 import random
@@ -23,7 +24,7 @@ from telethon.tl.functions.messages import ImportChatInviteRequest, GetHistoryRe
 from telethon.errors import FloodWaitError, ChatAdminRequiredError, UserAlreadyParticipantError
 from telethon.tl.functions.phone import GetGroupParticipantsRequest
 
-from config import CONFIG, DEVICE_PROFILES
+from config import CONFIG
 from resource_manager import (
     ProxyManager,
     ProxyLeaseManager,
@@ -38,6 +39,11 @@ from resource_manager import (
 )
 
 logger = logging.getLogger("SuiteScraper")
+
+# A leased proxy can pass its pool probe and still be dead by the time an
+# account connects (expired credentials, dropped public proxy, ...). Bound the
+# connect and retry on a fresh lease instead of failing the whole scrape.
+SCRAPER_CONNECT_ATTEMPTS = 3
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -134,6 +140,26 @@ class MemberScraper:
 
     async def _bind_and_join(self, client: TelegramClient, link_str: str) -> Any:
         """Enforces safe auto-joining mechanics for target group verification."""
+        clean = str(link_str).replace("<", "").replace(">", "").replace('"', '').replace("'", "").strip()
+        # Handle numeric Telegram chat/group IDs (e.g. -1002041017418)
+        if re.fullmatch(r"-?\d+", clean):
+            print(f"  🔄 Resolving numeric chat id: {clean}")
+            await asyncio.sleep(random.uniform(0.5, 1.5))
+            candidates = [int(clean)]
+            if clean.startswith("-100"):
+                candidates.append(int(clean[4:]))
+            for cand in candidates:
+                try:
+                    return await client.get_entity(cand)
+                except Exception as e:
+                    print(f"  ⚠️ get_entity({cand}) failed: {str(e)[:80]}")
+            try:
+                from telethon.tl.types import PeerChannel
+                return await client.get_entity(PeerChannel(int(clean[4:]) if clean.startswith("-100") else int(clean)))
+            except Exception as e:
+                print(f"  ⚠️ PeerChannel resolve failed: {str(e)[:80]}")
+            # Fall through to normal handling if resolution failed
+
         is_private, token = self.resolve_group_link(link_str)
         print(f"  🔄 Processing entity. Private detection flag: {is_private} | Node string: {token}")
         await asyncio.sleep(random.uniform(1.5, 3.0)) 
@@ -154,24 +180,85 @@ class MemberScraper:
             return await client.get_entity(link_str.replace("<", "").replace(">", "").replace('"', '').replace("'", "").strip())
         return await client.get_entity(token)
 
+    @asynccontextmanager
+    async def _connected_lease(self, phone: str, module: str):
+        """Lease a session and connect it, rotating proxies on transport errors.
+
+        Telethon raises ``ConnectionError`` from ``connect()`` when the leased
+        proxy cannot reach Telegram. Rest that proxy, clear the account
+        cooldown and retry with the next lease so one bad proxy cannot take a
+        scrape down.
+        """
+        last_exc: Optional[Exception] = None
+        # If the routed provider (e.g. a paid gateway with expired credentials)
+        # cannot carry traffic, retry through the free pool instead of burning
+        # every attempt on the same dead provider.
+        fallback_provider: Optional[str] = None
+        lease_manager = getattr(self.session_manager, "proxy_lease_manager", None)
+        if lease_manager is not None:
+            try:
+                if ("free" in getattr(lease_manager, "proxy_managers", {})
+                        and lease_manager.usable_available_count("free") > 0):
+                    fallback_provider = "free"
+            except Exception:
+                fallback_provider = None
+        for attempt in range(1, SCRAPER_CONNECT_ATTEMPTS + 1):
+            provider_name = fallback_provider if attempt > 1 else None
+            cm = self.session_manager.acquire(
+                phone,
+                module=module,
+                auto_release=True,
+                proxy_provider_name=provider_name,
+            )
+            lease = await cm.__aenter__()
+            if lease is None or lease.client is None:
+                await cm.__aexit__(None, None, None)
+                if attempt < SCRAPER_CONNECT_ATTEMPTS:
+                    await asyncio.sleep(1.0 * attempt)
+                    continue
+                yield None
+                return
+            try:
+                if not lease.client.is_connected():
+                    await lease.client.connect()
+            except Exception as exc:
+                last_exc = exc
+                lease.proxy_should_cooldown = True
+                lease.proxy_cooldown_reason = f"{module}_connect_failed"
+                logger.warning(
+                    "SCRAPER_PROXY_CONNECT_FAILED | phone=%s | module=%s | attempt=%s/%s | proxy=%s | error=%s",
+                    phone, module, attempt, SCRAPER_CONNECT_ATTEMPTS,
+                    lease.proxy_url or "-", exc,
+                )
+                await cm.__aexit__(None, None, None)
+                clear_cooldown = getattr(self.session_manager, "clear_account_cooldown", None)
+                if callable(clear_cooldown):
+                    await clear_cooldown(phone)
+                if attempt >= SCRAPER_CONNECT_ATTEMPTS:
+                    raise
+                await asyncio.sleep(min(1.5 * attempt, 5.0))
+                continue
+
+            try:
+                yield lease
+            finally:
+                await cm.__aexit__(None, None, None)
+            return
+
+        raise last_exc or ConnectionError(f"Could not connect +{phone} after {SCRAPER_CONNECT_ATTEMPTS} attempts")
+
     async def scrape_standard_pool(self, account_doc: Dict, group_link: str, mode: str) -> int:
         """Executes standard lookup operations with active filters (all, 24h, weekly)."""
         phone = str(account_doc.get("phone", ""))
 
         session_str = account_doc.get("session_string") or account_doc.get("session")
-        device = account_doc.get("device_metadata") or random.choice(DEVICE_PROFILES)
+        device = account_doc.get("device_metadata") or {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"}
 
-        async with self.session_manager.acquire(
-            phone,
-            module="scraper_standard",
-            auto_release=True,
-        ) as lease:
+        async with self._connected_lease(phone, "scraper_standard") as lease:
             if not lease:
                 return 0
             client = lease.client
             try:
-                if not client.is_connected():
-                    await client.connect()
                 entity = await self._bind_and_join(client, group_link)
                 group_title = getattr(entity, 'title', 'Scraped Group')
 
@@ -222,19 +309,13 @@ class MemberScraper:
         phone = str(account_doc.get("phone", ""))
 
         session_str = account_doc.get("session_string") or account_doc.get("session")
-        device = account_doc.get("device_metadata") or random.choice(DEVICE_PROFILES)
+        device = account_doc.get("device_metadata") or {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"}
 
-        async with self.session_manager.acquire(
-            phone,
-            module="scraper_hidden",
-            auto_release=True,
-        ) as lease:
+        async with self._connected_lease(phone, "scraper_hidden") as lease:
             if not lease:
                 return 0
             client = lease.client
             try:
-                if not client.is_connected():
-                    await client.connect()
                 entity = await self._bind_and_join(client, group_link)
                 group_title = getattr(entity, 'title', 'Hidden Scraped Group')
 
@@ -336,19 +417,13 @@ class MemberScraper:
         phone = str(account_doc.get("phone", ""))
 
         session_str = account_doc.get("session_string") or account_doc.get("session")
-        device = account_doc.get("device_metadata") or random.choice(DEVICE_PROFILES)
+        device = account_doc.get("device_metadata") or {"device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"}
 
-        async with self.session_manager.acquire(
-            phone,
-            module="scraper_voicechat",
-            auto_release=True,
-        ) as lease:
+        async with self._connected_lease(phone, "scraper_voicechat") as lease:
             if not lease:
                 return 0
             client = lease.client
             try:
-                if not client.is_connected():
-                    await client.connect()
                 entity = await self._bind_and_join(client, group_link)
                 group_title = getattr(entity, 'title', 'VC Scraped Group')
 
