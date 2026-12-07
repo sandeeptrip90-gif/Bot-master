@@ -156,6 +156,12 @@ CONFIG: Dict[str, Any] = {
     "CONNECTION_TIMEOUT": _env_float("CONNECTION_TIMEOUT", 15.0),
     "API_REQUEST_RETRIES": _env_int("API_RETRIES", 3, 1, 10),
 
+    # ── API PAIR ROTATION ──────────────────────────────────────────────
+    "API_PAIR_PLATFORMS": ("android", "desktop", "ios", "macos"),
+    "API_PAIR_ACCOUNT_CAP": 300,
+    "API_PAIR_DAILY_CAP": 400,
+    "FARM_SALT": "farm-a-2026",
+
     # ── Anti-Ban / Rate-Limiting ──
     "ACCOUNT_LAUNCH_DELAY": (8, 15),
     "HUMAN_ADD_INTERVAL": (25, 45),
@@ -170,37 +176,45 @@ CONFIG: Dict[str, Any] = {
     "FREE_PROXY_MODULES": frozenset(
         {m.strip() for m in (_env_str("FREE_PROXY_MODULES", "auditor,adder,dmsender")).split(",") if m.strip()}
     ),
+    # ── Bucket / Window Scheduler Config ──
+    "TARGET_COUNTRIES": _env_str("TARGET_COUNTRIES", "IN,BD,ID,PK,US,GB"),
+    "BUCKET_TARGET_LIVE": _env_int("BUCKET_TARGET_LIVE", 8, 2, 40),
+    "BUCKET_ACCOUNTS_PER_PROXY": _env_int("BUCKET_ACCOUNTS_PER_PROXY", 3, 1, 5),
+    "BUCKET_COOLDOWN_MIN_SECONDS": _env_float("BUCKET_COOLDOWN_MIN_SECONDS", 900.0),
+    "BUCKET_COOLDOWN_MAX_SECONDS": _env_float("BUCKET_COOLDOWN_MAX_SECONDS", 1800.0),
+    "PROXY_LEASE_STALE_TTL": _env_float("PROXY_LEASE_STALE_TTL", 1800.0),
+    "SESSION_WINDOW_MIN_SECONDS": _env_int("SESSION_WINDOW_MIN_SECONDS", 1080),
+    "SESSION_WINDOW_MAX_SECONDS": _env_int("SESSION_WINDOW_MAX_SECONDS", 1680),
+    "PROXY_ACCOUNTS_PER_PROXY": _env_int("PROXY_ACCOUNTS_PER_PROXY", 3, 1, 5),
+    "ASN_ENRICH_BATCH": _env_int("ASN_ENRICH_BATCH", 100, 10, 500),
+    "ASN_ENRICH_RPM": _env_int("ASN_ENRICH_RPM", 40, 10, 200),
+    "ALLOW_HOSTING": _env_bool("ALLOW_HOSTING", False),
+    # ── Free Proxy Sources (bucket-aware) ──
     "FREE_PROXY_REFRESH_HOURS": _env_int("FREE_PROXY_REFRESH_HOURS", 12, 1, 168),
     "FREE_PROXY_TIMEOUT_SECONDS": _env_int("FREE_PROXY_TIMEOUT_SECONDS", 8, 1, 30),
-    # Socket connect/read timeout used when probing public proxies through to Telegram DC.
     "FREE_PROXY_TEST_TIMEOUT_SECONDS": _env_int("FREE_PROXY_TEST_TIMEOUT_SECONDS", 5, 1, 30),
     "FREE_PROXY_TEST_WORKERS": _env_int("FREE_PROXY_TEST_WORKERS", 100, 10, 500),
     "FREE_PROXY_FETCH_WORKERS": _env_int("FREE_PROXY_FETCH_WORKERS", 10, 1, 50),
     "FREE_PROXY_HOT_CACHE": _env_str("FREE_PROXY_HOT_CACHE", "hot_proxies.json"),
     "FREE_PROXY_SOURCES": _env_str(
         "FREE_PROXY_SOURCES",
+        # --- country-parameterised, expanded per TARGET_COUNTRIES ({cc} = ISO-2) ---
+        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=socks5&country={cc},"
+        "https://www.proxy-list.download/api/v1/get?type=socks5&country={cc},"
+        "https://proxylist.geonode.com/api/proxy-list?limit=200&protocols=socks5&country={cc},"
+        "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/countries/{cc}/data.txt,"
+        # --- re-validated every 30 min ---
+        "https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/all.txt,"
+        # --- geolocation-annotated ---
+        "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_geolocation/socks5.txt,"
+        # --- high-volume SOCKS5 mirrors ---
+        "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt,"
+        "https://raw.githubusercontent.com/zloi-user/hideip.me/main/socks5.txt,"
+        "https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/socks5.txt,"
+        "https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt,"
+        # --- HTTP fallback (2 only) ---
         "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt,"
-        "https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks4.txt,"
-        "https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks5.txt,"
-        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt,"
-        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-socks4.txt,"
-        "https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-socks5.txt,"
-        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt,"
-        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks4.txt,"
-        "https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks5.txt,"
-        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt,"
-        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/SOCKS4_RAW.txt,"
-        "https://raw.githubusercontent.com/roosterkid/openproxylist/main/SOCKS5_RAW.txt,"
-        "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt,"
-        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=10000&country=all,"
-        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=socks4&timeout=10000&country=all,"
-        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=socks5&timeout=10000&country=all,"
-        "https://api.openproxylist.xyz/http.txt,"
-        "https://api.openproxylist.xyz/socks4.txt,"
-        "https://api.openproxylist.xyz/socks5.txt,"
-        "https://www.proxy-list.download/api/v1/get?type=http,"
-        "https://www.proxy-list.download/api/v1/get?type=socks4,"
-        "https://www.proxy-list.download/api/v1/get?type=socks5",
+        "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&country={cc}",
     ),
 
     # Sticky-session slots on the Decodo gateway. Scan does not grow this —
@@ -441,99 +455,233 @@ def log_config_summary() -> None:
 
 
 # ────────────────────────────────────────────────────────────────
-# 7. DEVICE PROFILES (unchanged — already robust and diverse)
+# ────────────────────────────────────────────────────────────────
+# 7. DETERMINISTIC DEVICE IDENTITY + API PAIR CATALOGS
+#    (merged from fingerprint.py and catalogs.py — never randomize at call time)
 # ────────────────────────────────────────────────────────────────
 
-DEVICE_PROFILES = [
-    # 💻 WINDOWS ENTERPRISE WORKSTATION ARRAYS
-    {"device_model": "Dell OptiPlex 7010", "system_version": "Windows 11 Pro 23H2", "app_version": "5.1.0"},
-    {"device_model": "HP EliteDesk 800 G9", "system_version": "Windows 11 Enterprise", "app_version": "5.0.4"},
-    {"device_model": "Lenovo ThinkCentre M90q", "system_version": "Windows 11 Pro", "app_version": "5.1.2"},
-    {"device_model": "Microsoft Surface Laptop 6", "system_version": "Windows 11 Home", "app_version": "5.0.0"},
-    {"device_model": "ASUS ExpertBook B9", "system_version": "Windows 11 Pro", "app_version": "5.1.1"},
-    {"device_model": "Acer TravelMate P6", "system_version": "Windows 11 Pro", "app_version": "5.0.8"},
-    {"device_model": "MSI Prestige 16", "system_version": "Windows 11 Pro", "app_version": "5.1.3"},
-    {"device_model": "Dell Latitude 7440", "system_version": "Windows 11 Enterprise", "app_version": "5.1.4"},
-    {"device_model": "HP ZBook Fury", "system_version": "Windows 11 Workstation", "app_version": "5.1.5"},
-    {"device_model": "Lenovo ThinkPad X1 Carbon Gen 12", "system_version": "Windows 11 Pro", "app_version": "5.1.2"},
+import hashlib
 
-    # 🍏 APPLE macOS SEQUOIA & SONOMA MATRIX CONTROLLERS
-    {"device_model": "MacBook Pro M3 Max", "system_version": "macOS 15.0 Sequoia", "app_version": "5.2.1"},
-    {"device_model": "MacBook Air M2", "system_version": "macOS 14.5 Sonoma", "app_version": "5.1.0"},
-    {"device_model": "Mac Studio Core", "system_version": "macOS 14.6.1 Sonoma", "app_version": "5.0.2"},
-    {"device_model": "iMac 24-inch", "system_version": "macOS 15.1 Sequoia", "app_version": "5.2.4"},
+FARM_SALT = "farm-a-2026"          # change per farm, keep stable forever
+CATALOG_VERSION = 1
 
-    # 🐧 LINUX DEBIAN / REDHAT PRODUCTION DEPLOYMENTS
-    {"device_model": "Ubuntu Desktop", "system_version": "Linux 24.04 LTS", "app_version": "5.0.0"},
-    {"device_model": "Fedora Workstation", "system_version": "Linux Kernel 6.8", "app_version": "4.16.5"},
-    {"device_model": "RedHat Enterprise", "system_version": "RHEL 9.4 Node", "app_version": "4.15.2"},
-    {"device_model": "Debian GNU/Linux", "system_version": "Debian 12 Bookworm", "app_version": "5.1.1"},
+LANG_PACK = {"android": "android", "desktop": "tdesktop", "ios": "ios", "macos": "macos"}
 
-    # 🤖 ANDROID EXTENDED BRAND MATRIX
-    {"device_model": "Samsung Galaxy S24 Ultra", "system_version": "Android 14", "app_version": "11.2.4"},
-    {"device_model": "Samsung Galaxy Z Fold 6", "system_version": "Android 14", "app_version": "11.2.1"},
-    {"device_model": "Google Pixel 9 Pro XL", "system_version": "Android 15", "app_version": "11.3.0"},
-    {"device_model": "OnePlus 12", "system_version": "Android 14", "app_version": "11.1.8"},
+TZ = {"91": 19800, "880": 21600, "62": 25200, "92": 18000,
+      "1": -18000, "44": 0, "7": 10800, "20": 7200, "234": 3600,
+      "84": 25200, "63": 28800, "60": 28800, "66": 25200}
 
-    # 🔴 REDMI & XIAOMI SERIES
-    {"device_model": "Redmi Note 13 Pro+ 5G", "system_version": "Android 14 (HyperOS)", "app_version": "11.0.6"},
-    {"device_model": "Redmi Note 12 Pro", "system_version": "Android 13", "app_version": "10.5.2"},
-    {"device_model": "Redmi 13C", "system_version": "Android 14", "app_version": "11.0.1"},
-    {"device_model": "Xiaomi 14 Ultra", "system_version": "Android 14", "app_version": "11.0.5"},
+LANG = {"91": ("hi", "en-IN"), "880": ("bn", "bn-BD"), "62": ("id", "id-ID"),
+        "92": ("ur", "ur-PK"), "1": ("en", "en-US"), "44": ("en", "en-GB"),
+        "7": ("ru", "ru-RU"), "20": ("ar", "ar-EG"), "234": ("en", "en-NG"),
+        "84": ("vi", "vi-VN"), "63": ("tl", "fil-PH"), "60": ("ms", "ms-MY"),
+        "66": ("th", "th-TH")}
 
-    # 🟡 POCO PERFORMANCE ENGINES
-    {"device_model": "Poco F6 Pro", "system_version": "Android 14", "app_version": "11.1.2"},
-    {"device_model": "Poco X6 Pro 5G", "system_version": "Android 14", "app_version": "11.0.9"},
-    {"device_model": "Poco M6 Pro", "system_version": "Android 13", "app_version": "10.4.5"},
-
-    # 🟠 REALME DYNAMIC LAYERS
-    {"device_model": "Realme GT 6", "system_version": "Android 14", "app_version": "11.1.5"},
-    {"device_model": "Realme 12 Pro+ 5G", "system_version": "Android 14", "app_version": "11.0.8"},
-    {"device_model": "Realme Narzo 70 Pro", "system_version": "Android 14", "app_version": "11.0.3"},
-    {"device_model": "Realme C67", "system_version": "Android 14", "app_version": "11.0.1"},
-
-    # 🔵 VIVO FLAGSHIPS & SLOTS
-    {"device_model": "Vivo X100 Pro", "system_version": "Android 14", "app_version": "11.1.8"},
-    {"device_model": "Vivo V30 Pro", "system_version": "Android 14", "app_version": "11.0.7"},
-    {"device_model": "Vivo T3 5G", "system_version": "Android 14", "app_version": "11.0.4"},
-    {"device_model": "Vivo Y200 Pro", "system_version": "Android 14", "app_version": "11.0.2"},
-
-    # 🟢 OPPO SMARTPHONE MODULES
-    {"device_model": "Oppo Find X7 Ultra", "system_version": "Android 14", "app_version": "11.1.6"},
-    {"device_model": "Oppo Reno 12 Pro", "system_version": "Android 14", "app_version": "11.1.1"},
-    {"device_model": "Oppo F27 Pro+ 5G", "system_version": "Android 14", "app_version": "11.0.5"},
-    {"device_model": "Oppo A3 Pro", "system_version": "Android 14", "app_version": "11.0.2"},
-
-    # 🛡️ HONOR SECURITY PLATFORMS
-    {"device_model": "Honor Magic 6 Pro", "system_version": "Android 14", "app_version": "11.1.7"},
-    {"device_model": "Honor 200 Pro", "system_version": "Android 14", "app_version": "11.0.9"},
-    {"device_model": "Honor X9b", "system_version": "Android 13", "app_version": "10.6.1"},
-
-    # ⚡ INFINIX HIGH-SPEED NODES
-    {"device_model": "Infinix GT 20 Pro", "system_version": "Android 14", "app_version": "11.0.8"},
-    {"device_model": "Infinix Note 40 Pro+ 5G", "system_version": "Android 14", "app_version": "11.0.5"},
-    {"device_model": "Infinix Zero 30", "system_version": "Android 13", "app_version": "10.5.1"},
-    {"device_model": "Infinix Smart 8", "system_version": "Android 13", "app_version": "10.2.0"},
-
-    # 🇮🇳 MICROMAX LEGACY & RECENT ENTRIES
-    {"device_model": "Micromax In Note 2", "system_version": "Android 12", "app_version": "9.8.4"},
-    {"device_model": "Micromax In 2c", "system_version": "Android 11", "app_version": "9.2.1"},
-    {"device_model": "Micromax In 1b", "system_version": "Android 10", "app_version": "8.9.5"},
-
-    # 🍏 APPLE iOS HIGH-FIDELITY MOBILE PLATFORMS
-    {"device_model": "iPhone 16 Pro Max", "system_version": "iOS 18.0", "app_version": "11.4.0"},
-    {"device_model": "iPhone 16 Pro", "system_version": "iOS 18.0", "app_version": "11.4.0"},
-    {"device_model": "iPhone 15 Pro Max", "system_version": "iOS 17.5.1", "app_version": "11.3.1"},
-    {"device_model": "iPhone 15 Pro", "system_version": "iOS 17.5", "app_version": "11.3.0"},
-    {"device_model": "iPhone 15", "system_version": "iOS 17.5", "app_version": "11.3.0"},
-    {"device_model": "iPhone 14 Plus", "system_version": "iOS 17.4", "app_version": "11.2.0"},
-    {"device_model": "iPhone 14 Pro", "system_version": "iOS 17.4", "app_version": "11.2.2"},
-    {"device_model": "iPad Pro M4", "system_version": "iPadOS 17.6", "app_version": "11.2.5"},
-    {"device_model": "iPad Air M2", "system_version": "iPadOS 17.5", "app_version": "11.2.4"},
-]
+COUNTRY_PROFILE = {
+    "91":  {"platform": {"android": 92, "desktop": 8},   "tier": {"low": 55, "mid": 35, "high": 10}},
+    "880": {"platform": {"android": 94, "desktop": 6},   "tier": {"low": 60, "mid": 32, "high": 8}},
+    "92":  {"platform": {"android": 90, "desktop": 10},  "tier": {"low": 58, "mid": 32, "high": 10}},
+    "62":  {"platform": {"android": 88, "desktop": 12},  "tier": {"low": 50, "mid": 38, "high": 12}},
+    "1":   {"platform": {"android": 52, "desktop": 30, "ios": 15, "macos": 3},
+            "tier": {"low": 15, "mid": 45, "high": 40}},
+    "44":  {"platform": {"android": 45, "desktop": 25, "ios": 25, "macos": 5},
+            "tier": {"low": 18, "mid": 44, "high": 38}},
+    "_":   {"platform": {"android": 70, "desktop": 22, "ios": 6, "macos": 2},
+            "tier": {"low": 35, "mid": 45, "high": 20}},
+}
 
 
-# ────────────────────────────────────────────────────────────────
+def _n(seed: str, slot: str) -> int:
+    return int(hashlib.sha1(f"{seed}|{slot}|{CATALOG_VERSION}".encode()).hexdigest(), 16) % 10**12
+
+
+def country_key(phone: str) -> str:
+    """Return the 1-3 digit calling-code prefix, longest match against TZ/LANG keys, '_' on miss."""
+    if not phone:
+        return "_"
+    digits = "".join(ch for ch in str(phone).lstrip("+") if ch.isdigit())
+    for length in (3, 2, 1):
+        if len(digits) >= length:
+            key = digits[:length]
+            if key in TZ:
+                return key
+    return "_"
+
+
+def _pick(catalog: List, n: int):
+    total = sum(w for w, _, _ in catalog)
+    acc = 0
+    for w, model, sysver in catalog:
+        acc += w * (10**12 // total)
+        if n < acc:
+            return model, sysver
+    return catalog[-1][1], catalog[-1][2]
+
+
+def _draw(weighted: dict, n: int, span: int):
+    total = sum(weighted.values())
+    acc = 0
+    for key, w in weighted.items():
+        acc += w * (span // total)
+        if n < acc:
+            return key
+    return next(iter(weighted))
+
+
+APP_VER = {
+    "android": {"low": "11.2.4 (5400)", "mid": "13.0.3 (7183)", "high": "13.1.1 (7302)"},
+    "desktop": {"low": "7.3.1 x64",     "mid": "7.3.1 x64",       "high": "7.3.1 x64"},
+    "ios":     {"low": "11.9",          "mid": "13.0",            "high": "13.0"},
+    "macos":   {"low": "11.9",          "mid": "13.0",            "high": "13.0"},
+}
+
+CATALOGS = {
+"android": {
+ "low": [
+  (22,"Infinix X6525","SDK 34"),(20,"Tecno KJ5","SDK 34"),(19,"Redmi A3","SDK 34"),
+  (18,"Redmi 13C","SDK 34"),(17,"Realme C53","SDK 33"),(16,"Samsung SM-A055F","SDK 34"),
+  (15,"vivo V2234","SDK 33"),(14,"OPPO CPH2599","SDK 34"),(13,"Lava Z33","SDK 33"),
+  (12,"Nokia C32","SDK 33"),(11,"Micromax E7544","SDK 31"),(11,"Moto g24","SDK 34"),
+  (10,"Infinix X6837","SDK 33"),(10,"Tecno LH7n","SDK 34"),(9,"Redmi 12C","SDK 32"),
+  (9,"Realme C55","SDK 33"),(8,"Samsung SM-A155F","SDK 34"),(8,"vivo Y17s","SDK 33"),
+  (7,"OPPO A18","SDK 33"),(7,"Honor X5 Plus","SDK 33"),(6,"Nokia G22","SDK 33"),
+  (6,"Moto e14","SDK 34"),(5,"Infinix Hot 40i","SDK 34"),(5,"Tecno Spark 20C","SDK 33"),
+  (5,"Redmi 9A","SDK 29"),(4,"Samsung SM-A047F","SDK 31"),(4,"vivo Y02","SDK 32"),
+  (4,"OPPO A17","SDK 31"),(3,"Micromax In 2c","SDK 30"),(3,"Lava Blaze 2","SDK 33"),
+  (3,"Nokia C12","SDK 31"),(2,"Infinix Smart 8","SDK 33"),(2,"Tecno Pop 8","SDK 33"),
+  (2,"Redmi A2+","SDK 31"),
+ ],
+ "mid": [
+  (20,"Redmi Note 13 Pro","SDK 34"),(18,"Poco X6 5G","SDK 34"),(17,"Realme 12 Pro+ 5G","SDK 34"),
+  (16,"Samsung SM-A556E","SDK 34"),(15,"vivo V2311","SDK 34"),(14,"Moto g84 5G","SDK 33"),
+  (13,"Honor X9b","SDK 33"),(13,"OPPO CPH2525","SDK 34"),(12,"iQOO Z9s","SDK 34"),
+  (12,"Redmi Note 12 5G","SDK 33"),(11,"Poco M6 Pro","SDK 33"),(11,"Samsung SM-A356E","SDK 34"),
+  (10,"Realme 11 5G","SDK 33"),(10,"vivo T3 5G","SDK 34"),(9,"Moto G54","SDK 33"),
+  (9,"Honor 200 Lite","SDK 34"),(8,"OPPO Reno 11F","SDK 34"),(8,"iQOO Z6 Lite","SDK 32"),
+  (7,"Redmi Note 11","SDK 31"),(7,"Poco X5","SDK 33"),(7,"Samsung SM-M346B","SDK 34"),
+  (6,"Realme Narzo 70 Pro","SDK 34"),(6,"vivo Y200 Pro","SDK 34"),(6,"Moto Edge 40 Neo","SDK 34"),
+  (5,"Honor X7b","SDK 34"),(5,"OPPO F25 Pro","SDK 34"),(5,"iQOO Z7","SDK 33"),
+  (4,"Redmi Note 10 Pro","SDK 30"),(4,"Poco F5","SDK 33"),(4,"Samsung SM-A346E","SDK 34"),
+  (4,"Realme 10","SDK 33"),(3,"vivo V2225","SDK 33"),(3,"Moto G73","SDK 33"),
+  (3,"Honor 90 Lite","SDK 33"),(3,"OPPO A98","SDK 33"),(2,"iQOO Neo 7","SDK 33"),
+  (2,"Redmi Note 9","SDK 29"),(2,"Poco M5","SDK 32"),(2,"Samsung SM-A336E","SDK 33"),
+ ],
+ "high": [
+  (20,"Samsung SM-S928B","SDK 34"),(16,"Samsung SM-S921B","SDK 34"),
+  (14,"Pixel 8 Pro","SDK 34"),(13,"OnePlus CPH2581","SDK 34"),
+  (12,"Xiaomi 23127PN0CG","SDK 34"),(11,"vivo V2324","SDK 34"),
+  (10,"OPPO CPH2609","SDK 34"),(9,"iQOO I2220","SDK 34"),
+  (9,"Honor BVL-N49","SDK 34"),(8,"Samsung SM-S918B","SDK 33"),
+  (7,"Pixel 7a","SDK 34"),(7,"OnePlus CPH2449","SDK 33"),
+  (6,"Xiaomi 2210132G","SDK 33"),(6,"vivo V2250","SDK 33"),
+  (5,"OPPO PGZ110","SDK 34"),(5,"iQOO PD2309","SDK 34"),
+  (4,"Honor PGT-N19","SDK 34"),(4,"Samsung SM-F946B","SDK 34"),
+  (4,"Pixel 9","SDK 35"),(3,"OnePlus CPH2583","SDK 34"),
+  (3,"Xiaomi 2405CPX3DG","SDK 34"),(3,"vivo V2339","SDK 34"),
+  (2,"OPPO CPH2551","SDK 34"),(2,"Sony XQ-DQ72","SDK 34"),
+  (2,"Asus ASUS_AI2205","SDK 34"),(1,"Nothing A065","SDK 34"),
+ ],
+},
+"desktop": {
+ "low": [
+  (30,"Vostro 3520","Windows 10 x64"),(26,"Aspire 5 A515","Windows 10 x64"),
+  (22,"IdeaPad Slim 3","Windows 10 x64"),(20,"ProBook 450 G9","Windows 10 x64"),
+  (18,"Vivobook 15 X1504","Windows 11 x64"),(16,"Inspiron 15 3520","Windows 11 x64"),
+  (14,"ThinkPad E14 Gen 5","Windows 11 x64"),(12,"Latitude 5540","Windows 11 x64"),
+  (10,"OptiPlex 7010","Windows 11 x64"),(9,"ProDesk 400 G9","Windows 11 x64"),
+  (8,"B450M DS3H","Windows 11 x64"),(7,"ThinkCentre M70q","Windows 11 x64"),
+  (6,"Ubuntu 24.04 x64","Ubuntu 24.04 x64"),(5,"Ubuntu 22.04 x64","Ubuntu 22.04 x64"),
+  (4,"Linux Mint 22 x64","Linux Mint 22 x64"),(3,"Fedora 41 x64","Fedora 41 x64"),
+  (3,"Debian 12 x64","Debian 12 x64"),(2,"Arch Linux x64","Arch Linux x64"),
+  (2,"Pop!_OS 24.04 x64","Pop!_OS 24.04 x64"),(2,"openSUSE Tumbleweed x64","openSUSE Tumbleweed x64"),
+ ],
+ "mid": [
+  (26,"EliteBook 840 G10","Windows 11 x64"),(22,"ThinkPad T14 Gen 4","Windows 11 x64"),
+  (20,"Zenbook 14","Windows 11 x64"),(18,"Prestige 15","Windows 11 x64"),
+  (16,"Surface Laptop 5","Windows 11 x64"),(14,"Surface Pro 9","Windows 11 x64"),
+  (12,"Nitro V15","Windows 11 x64"),(10,"IdeaPad Pro 5","Windows 11 x64"),
+  (9,"Vivobook Pro 15","Windows 11 x64"),(8,"Latitude 7440","Windows 11 x64"),
+  (7,"ProBook 440 G10","Windows 11 x64"),(6,"B650M Aorus","Windows 11 x64"),
+  (5,"XPS 13 9315","Windows 11 x64"),(4,"Ubuntu 24.04 x64","Ubuntu 24.04 x64"),
+  (3,"Fedora 41 x64","Fedora 41 x64"),(3,"Arch Linux x64","Arch Linux x64"),
+  (2,"Debian 12 x64","Debian 12 x64"),(2,"Ubuntu 22.04 x64","Ubuntu 22.04 x64"),
+ ],
+ "high": [
+  (24,"XPS 15 9530","Windows 11 x64"),(20,"ThinkPad X1 Carbon Gen 12","Windows 11 x64"),
+  (16,"MacBook Pro 14","macOS 26.7.1"),(14,"MacBook Air M3","macOS 26.7.1"),
+  (12,"Mac mini M2","macOS 15.6"),(10,"iMac 24","macOS 15.6"),
+  (9,"Zephyrus G14","Windows 11 x64"),(8,"Blade 15","Windows 11 x64"),
+  (7,"Mac Studio","macOS 15.6"),(6,"MacBook Pro 16","macOS 14.7.1"),
+  (5,"Precision 5680","Windows 11 x64"),(4,"ZBook Fury G10","Windows 11 x64"),
+  (3,"Ubuntu 24.04 x64","Ubuntu 24.04 x64"),(2,"Arch Linux x64","Arch Linux x64"),
+ ],
+},
+"ios": {
+ "low": [
+  (24,"iPhone 11","17.5.1"),(20,"iPhone XR","17.5.1"),(16,"iPhone SE (3rd gen)","17.5.1"),
+  (14,"iPhone 12 mini","17.5.1"),(12,"iPhone 11 Pro","16.7.8"),(10,"iPhone SE (2nd gen)","16.7.8"),
+  (8,"iPhone X","16.7.8"),(6,"iPad 9th gen","17.5.1"),
+ ],
+ "mid": [
+  (22,"iPhone 13","17.5.1"),(20,"iPhone 14","17.5.1"),(16,"iPhone 13 mini","17.5.1"),
+  (14,"iPhone 12","17.5.1"),(12,"iPhone 15","17.5.1"),(10,"iPad Air 5","17.5.1"),
+  (6,"iPhone 13 Pro","16.7.8"),
+ ],
+ "high": [
+  (24,"iPhone 15 Pro Max","17.5.1"),(20,"iPhone 16 Pro Max","18.0"),
+  (16,"iPhone 16 Pro","18.0"),(14,"iPhone 15 Pro","17.5.1"),
+  (12,"iPhone 16","18.0"),(8,"iPad Pro 11 M4","17.6"),(6,"iPhone 14 Pro Max","17.4"),
+ ],
+},
+"macos": {
+ "low":  [(30,"MacBook Air","14.6"),(20,"MacBook Pro","14.6"),(14,"iMac","14.6"),
+          (10,"Mac mini","13.6"),(6,"MacBook Air","13.6")],
+ "mid":  [(30,"MacBook Air","15.6"),(24,"MacBook Pro","15.6"),(14,"iMac","15.6"),
+          (12,"Mac mini","15.6"),(8,"Mac Studio","14.7.1")],
+ "high": [(34,"MacBook Pro","26.7.1"),(26,"MacBook Air","26.7.1"),(16,"Mac Studio","15.6"),
+          (12,"Mac mini","15.6"),(8,"iMac","15.6")],
+},
+}
+
+
+def profile_for(account: dict, pair: dict) -> dict:
+    """Build a deterministic, immutable device profile from an account seed + API pair.
+
+    The platform is ALWAYS taken from the API pair (pair["platform"]).
+    No fallback to COUNTRY_PROFILE - the pair determines the platform.
+    """
+    seed = account["fp_seed"]
+    cc = country_key(account["phone"])
+
+    platform = pair["platform"]
+    tier = _draw(COUNTRY_PROFILE.get(cc, COUNTRY_PROFILE["_"])["tier"], _n(seed, "tier"), 10**12)
+    model, sysver = _pick(CATALOGS[platform][tier], _n(seed, "dev"))
+    lang_code, system_lang_code = LANG.get(cc, ("en", "en-US"))
+
+    return {
+        "api_id": pair["api_id"],
+        "api_hash": pair["api_hash"],
+        "platform": platform,
+        "lang_pack": LANG_PACK[platform],
+        "device_model": model,
+        "system_version": sysver,
+        "app_version": APP_VER[platform][tier],
+        "lang_code": lang_code,
+        "system_lang_code": system_lang_code,
+        "tz_offset": TZ.get(cc, 0),
+        "fp_version": CATALOG_VERSION,
+    }
+
+
+def compute_session_fingerprint(session_str: str, api_id: int) -> str:
+    """Compute a deterministic session fingerprint from session string and api_id.
+
+    Returns first 16 chars of SHA256(session_str:api_id).
+    """
+    import hashlib
+    return hashlib.sha256(f"{session_str}:{api_id}".encode()).hexdigest()[:16]
+
+
 # 8. AUTO-RUN VALIDATION ON IMPORT
 # ────────────────────────────────────────────────────────────────
 

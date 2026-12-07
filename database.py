@@ -30,7 +30,7 @@ from pymongo.errors import (
 from pymongo.read_preferences import ReadPreference
 from pymongo.write_concern import WriteConcern
 
-from config import CONFIG, DEVICE_PROFILES, MONGODB_SETTINGS, MONGO_CFG
+from config import CONFIG, MONGODB_SETTINGS, MONGO_CFG, FARM_SALT, profile_for
 
 logger = logging.getLogger("SuiteDatabase")
 
@@ -44,7 +44,9 @@ CACHE_TTL_SECONDS = 30         # Status bar / stats cache
 MAX_PROJECTION_FIELDS = {      # Always fetch only what's needed
     "phone": 1, "status": 1, "session": 1, "session_string": 1,
     "device_model": 1, "system_version": 1, "app_version": 1,
-    "api_id": 1, "api_hash": 1, "device_metadata": 1,
+    "api_id": 1, "api_hash": 1, "platform": 1, "lang_pack": 1,
+    "lang_code": 1, "system_lang_code": 1, "tz_offset": 1, "fp_version": 1,
+    "device_metadata": 1,
     "last_updated": 1, "last_checked_time": 1, "timestamp": 1,
     "authenticated_at": 1, "first_name": 1, "username": 1,
     "account_sequence_index": 1, "dc_id": 1, "is_restricted": 1,
@@ -342,6 +344,7 @@ class SuiteDatabase:
             self.processed_history = self.src_db[MONGODB_SETTINGS["PROCESSED_MEMBERS_COLLECTION"]]
             self.telemetry = self.src_db[MONGODB_SETTINGS["TELEMETRY_LOGS_COLLECTION"]]
             self.suite_settings = self.src_db[MONGODB_SETTINGS["SUITE_SETTINGS_COLLECTION"]]
+            self.api_pairs = self.src_db["api_pairs"]
             
             # Verify connection
             self.client.admin.command('ping')
@@ -396,6 +399,7 @@ class SuiteDatabase:
                 MONGODB_SETTINGS["PROCESSED_MEMBERS_COLLECTION"],
                 MONGODB_SETTINGS["TELEMETRY_LOGS_COLLECTION"],
                 MONGODB_SETTINGS["SUITE_SETTINGS_COLLECTION"],
+                "api_pairs",
             ]
             
             for col_name in required_collections:
@@ -408,6 +412,13 @@ class SuiteDatabase:
             self._create_index_if_missing(self.src_accounts, [
                 ("phone", ASCENDING),
             ], unique=True, name="idx_phone_unique")
+            self._create_index_if_missing(self.src_accounts, [
+                ("fp_seed", ASCENDING),
+            ], unique=True, sparse=True, name="idx_fp_seed_unique")
+            self._create_index_if_missing(self.api_pairs, [
+                ("status", ASCENDING),
+                ("platform", ASCENDING),
+            ], name="idx_api_pairs_status_platform")
             
             # Status-based queries (active session listing, filtering)
             self._create_index_if_missing(self.src_accounts, [
@@ -1021,7 +1032,10 @@ class SuiteDatabase:
         # Preserve existing device profile if one exists
         existing = self.src_accounts.find_one(
             {"phone": clean_phone},
-            {"device_model": 1, "system_version": 1, "app_version": 1, "account_sequence_index": 1}
+            {"device_model": 1, "system_version": 1, "app_version": 1,
+             "api_id": 1, "api_hash": 1, "platform": 1, "lang_pack": 1,
+             "lang_code": 1, "system_lang_code": 1, "tz_offset": 1, "fp_version": 1,
+             "account_sequence_index": 1}
         )
 
         if existing and existing.get("device_model"):
@@ -1029,12 +1043,28 @@ class SuiteDatabase:
                 "device_model": existing.get("device_model"),
                 "system_version": existing.get("system_version"),
                 "app_version": existing.get("app_version"),
+                "api_id": existing.get("api_id"),
+                "api_hash": existing.get("api_hash"),
+                "platform": existing.get("platform"),
+                "lang_pack": existing.get("lang_pack"),
+                "lang_code": existing.get("lang_code"),
+                "system_lang_code": existing.get("system_lang_code"),
+                "tz_offset": existing.get("tz_offset"),
+                "fp_version": existing.get("fp_version"),
             }
         else:
             final_device = device or {
                 "device_model": "PC 64bit",
                 "system_version": "Windows 11",
-                "app_version": "4.8.4"
+                "app_version": "4.8.4",
+                "api_id": CONFIG["API_ID"],
+                "api_hash": CONFIG["API_HASH"],
+                "platform": "desktop",
+                "lang_pack": "tdesktop",
+                "lang_code": "en",
+                "system_lang_code": "en-US",
+                "tz_offset": 0,
+                "fp_version": CATALOG_VERSION,
             }
 
         usable = self._coerce_session_key(
@@ -1051,6 +1081,14 @@ class SuiteDatabase:
             "device_model": final_device["device_model"],
             "system_version": final_device["system_version"],
             "app_version": final_device["app_version"],
+            "api_id": final_device["api_id"],
+            "api_hash": final_device["api_hash"],
+            "platform": final_device["platform"],
+            "lang_pack": final_device["lang_pack"],
+            "lang_code": final_device["lang_code"],
+            "system_lang_code": final_device["system_lang_code"],
+            "tz_offset": final_device["tz_offset"],
+            "fp_version": final_device["fp_version"],
             "device_metadata": final_device,
             "account_sequence_index": (
                 existing.get("account_sequence_index", 1) if existing else 1
@@ -1094,8 +1132,11 @@ class SuiteDatabase:
             return
 
         if not isinstance(device, dict) or not device:
-            device = random.choice(DEVICE_PROFILES) if DEVICE_PROFILES else {
-                "device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4"
+            device = {
+                "device_model": "PC 64bit", "system_version": "Windows 11", "app_version": "4.8.4",
+                "api_id": CONFIG["API_ID"], "api_hash": CONFIG["API_HASH"],
+                "platform": "desktop", "lang_pack": "tdesktop",
+                "lang_code": "en", "system_lang_code": "en-US", "tz_offset": 0, "fp_version": CATALOG_VERSION,
             }
 
         self._check_open()
@@ -1113,6 +1154,14 @@ class SuiteDatabase:
             "device_model": device.get("device_model", "PC 64bit"),
             "system_version": device.get("system_version", "Windows 11"),
             "app_version": device.get("app_version", "4.8.4"),
+            "api_id": device.get("api_id", CONFIG["API_ID"]),
+            "api_hash": device.get("api_hash", CONFIG["API_HASH"]),
+            "platform": device.get("platform", "desktop"),
+            "lang_pack": device.get("lang_pack", "tdesktop"),
+            "lang_code": device.get("lang_code", "en"),
+            "system_lang_code": device.get("system_lang_code", "en-US"),
+            "tz_offset": device.get("tz_offset", 0),
+            "fp_version": device.get("fp_version", CATALOG_VERSION),
             "device_metadata": device,
             "has_2fa": bool(two_fa_password),
             "last_updated": datetime.now(timezone.utc),
@@ -1584,53 +1633,205 @@ class SuiteDatabase:
         return await self._run_sync(self.set_setting, key, value)
 
     # ────────────────────────────────────────────────────────────────
-    # 7c. DEVICE PROFILE SHUFFLE
+    # 7b. DETERMINISTIC DEVICE PROFILE MIGRATION + API PAIRS
     # ────────────────────────────────────────────────────────────────
 
-    def shuffle_account_device_profiles(self) -> int:
-        """Assign a random DEVICE_PROFILES entry to every account.
+    def migrate_device_profiles(self) -> int:
+        """One-shot, idempotent: backfill fp_seed/cohort on legacy accounts.
 
-        No network calls — only MongoDB updates. Existing profiles are
-        overwritten. Returns number of accounts updated.
+        Legacy rows keep fp_version=0, lang_pack=None, api_pair_id=None and their
+        existing device fields. Nothing is re-rolled and sessions are untouched.
         """
-        from config import DEVICE_PROFILES
-
-        if not DEVICE_PROFILES:
-            logger.warning("shuffle_account_device_profiles: no DEVICE_PROFILES configured")
-            return 0
-
         self._check_open()
         updated = 0
         try:
-            cursor = self.src_accounts.find({}, {"phone": 1})
-            for doc in cursor:
-                phone = str(doc.get("phone", "")).strip()
-                if not phone:
+            cursor = self.src_accounts.find({"fp_seed": {"$exists": False}})
+            for acc in cursor:
+                acc_id = acc.get("_id")
+                if acc_id is None:
                     continue
-                profile = dict(random.choice(DEVICE_PROFILES))
-                payload = {
-                    "device_model": profile["device_model"],
-                    "system_version": profile["system_version"],
-                    "app_version": profile["app_version"],
-                    "device_metadata": {
-                        "device_model": profile["device_model"],
-                        "system_version": profile["system_version"],
-                        "app_version": profile["app_version"],
-                    },
-                }
-                self.src_accounts.update_one(
-                    {"phone": phone},
-                    {"$set": payload},
-                )
-                self._session_cache.invalidate(f"session:{phone}")
+                self.src_accounts.update_one({"_id": acc_id}, {"$set": {
+                    "fp_seed": f"{FARM_SALT}:{acc_id}",
+                    "fp_version": 0,
+                    "cohort": "legacy",
+                    "lang_pack": None,
+                    "api_pair_id": None,
+                    "device_model": acc.get("device_model") or "Desktop",
+                    "system_version": acc.get("system_version") or "Windows 10 x64",
+                    "app_version": acc.get("app_version") or "7.3.1 x64",
+                    "lang_code": "en",
+                    "system_lang_code": "en-US",
+                    "tz_offset": 0,
+                }})
+                self._session_cache.invalidate(f"session:{acc.get('phone', '')}")
                 updated += 1
-            logger.info(f"shuffle_account_device_profiles: updated {updated} accounts")
+            logger.info(f"migrate_device_profiles: backfilled {updated} accounts")
         except Exception as e:
-            logger.error(f"shuffle_account_device_profiles failed: {e}")
+            logger.error(f"migrate_device_profiles failed: {e}")
         return updated
 
+    def seed_api_pairs(self) -> int:
+        """Seed official API pairs. Idempotent (keyed by api_id).
+
+        Each platform has its own API pairs. The platform determines which
+        device catalog is used (android, desktop, ios, macos).
+        """
+        self._check_open()
+        pairs = [
+            # Android pairs
+            ("android", 6,      "eb06d4abfb49dc3eeb1aeb98ae0f581e", 400),
+            ("android", 21724,  "3e0cb5efcd52300aec5994fdfc5bdc16", 150),
+            ("android", 17349,  "344583e45741fc457fe18662242d79d2", 300),
+            # Desktop pairs (tdesktop)
+            ("desktop", 2040,   "b18441a1ff607e10a989891a5462e627", 400),
+            ("desktop", 21724,  "3e0cb5efcd52300aec5994fdfc5bdc16", 150),
+            # iOS pairs
+            ("ios", 6,          "eb06d4abfb49dc3eeb1aeb98ae0f581e", 400),
+            ("ios", 17349,      "344583e45741fc457fe18662242d79d2", 300),
+            # macOS pairs
+            ("macos", 2040,     "b18441a1ff607e10a989891a5462e627", 400),
+            ("macos", 17349,    "344583e45741fc457fe18662242d79d2", 300),
+        ]
+        created = 0
+        try:
+            for platform, api_id, api_hash, daily_cap in pairs:
+                if self.api_pairs.find_one({"api_id": api_id, "platform": platform}):
+                    continue
+                lang_pack_map = {"android": "android", "desktop": "tdesktop",
+                                  "ios": "ios", "macos": "macos"}
+                self.api_pairs.insert_one({
+                    "api_id": api_id,
+                    "api_hash": api_hash,
+                    "platform": platform,
+                    "lang_pack": lang_pack_map[platform],
+                    "status": "active",
+                    "signups_today": 0,
+                    "daily_cap": daily_cap,
+                    "account_count": 0,
+                    "cooldown_until": None,
+                    "last_used_at": None,
+                })
+                created += 1
+            logger.info(f"seed_api_pairs: created {created} new rows")
+        except Exception as e:
+            logger.error(f"seed_api_pairs failed: {e}")
+        return created
+
+    def allocate_api_pair(self, platform: Optional[str] = None) -> Optional[dict]:
+        """Round-robin allocate an official pair with per-pair caps.
+
+        One pair per 300 accounts, signups_today capped at 400 (150 for
+        Telegram X / api_id 21724). Pairs in cooldown are skipped. Returns None
+        when no pair is available — caller must fail/re-queue, never fall back
+        to CONFIG["API_ID"].
+        """
+        self._check_open()
+        account_cap = int(CONFIG.get("API_PAIR_ACCOUNT_CAP", 300))
+        default_daily_cap = int(CONFIG.get("API_PAIR_DAILY_CAP", 400))
+        allowed = tuple(CONFIG.get("API_PAIR_PLATFORMS", ("android", "desktop")))
+        query = {"status": "active"}
+        if platform:
+            query["platform"] = platform
+        else:
+            query["platform"] = {"$in": allowed}
+        try:
+            candidates = list(self.api_pairs.find(query).sort("last_used_at", 1))
+            from datetime import datetime, timezone
+            now = datetime.now(timezone.utc)
+            for pair in candidates:
+                if pair.get("cooldown_until") and pair["cooldown_until"] > now:
+                    continue
+                if int(pair.get("account_count") or 0) >= account_cap:
+                    continue
+                cap = int(pair.get("daily_cap") or default_daily_cap)
+                if int(pair.get("signups_today") or 0) >= cap:
+                    continue
+                self.api_pairs.update_one({"_id": pair["_id"]}, {"$set": {
+                    "signups_today": int(pair.get("signups_today") or 0) + 1,
+                    "account_count": int(pair.get("account_count") or 0) + 1,
+                    "last_used_at": now,
+                }})
+                return pair
+        except Exception as e:
+            logger.error(f"allocate_api_pair failed: {e}")
+        return None
+
+    def mark_api_pair_flood(self, pair_id) -> None:
+        """Put a pair into 24h cooldown after ApiIdPublishedFloodError."""
+        self._check_open()
+        try:
+            from datetime import datetime, timedelta, timezone
+            self.api_pairs.update_one({"_id": pair_id}, {"$set": {
+                "status": "cooldown",
+                "cooldown_until": datetime.now(timezone.utc) + timedelta(hours=24),
+            }})
+        except Exception as e:
+            logger.error(f"mark_api_pair_flood failed: {e}")
+
+    def release_api_pair_slot(self, pair_id) -> None:
+        """Undo a slot reservation when signup fails before persisting."""
+        self._check_open()
+        try:
+            self.api_pairs.update_one({"_id": pair_id}, {"$inc": {
+                "signups_today": -1, "account_count": -1,
+            }})
+        except Exception as e:
+            logger.error(f"release_api_pair_slot failed: {e}")
+
+    def pin_account_profile(self, phone: str, profile: dict, pair_id=None, cohort="official", account_id=None) -> bool:
+        """Persist the full pinned profile BEFORE any SendCodeRequest.
+
+        fp_seed is always derived from the account _id, never the phone.
+        """
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return False
+        self._check_open()
+        seed = profile.get("fp_seed")
+        if not seed:
+            aid = account_id
+            if aid is None:
+                row = self.src_accounts.find_one({"phone": clean_phone}, {"_id": 1})
+                aid = row["_id"] if row else None
+            if aid is None:
+                from bson import ObjectId
+                aid = ObjectId()
+            seed = f"{FARM_SALT}:{aid}"
+        payload = {
+            "fp_seed": seed,
+            "fp_version": int(profile.get("fp_version") or 0),
+            "platform": profile.get("platform"),
+            "api_pair_id": pair_id,
+            "lang_pack": profile.get("lang_pack"),
+            "api_id": profile.get("api_id"),
+            "api_hash": profile.get("api_hash"),
+            "device_model": profile.get("device_model"),
+            "system_version": profile.get("system_version"),
+            "app_version": profile.get("app_version"),
+            "lang_code": profile.get("lang_code", "en"),
+            "system_lang_code": profile.get("system_lang_code", "en-US"),
+            "tz_offset": int(profile.get("tz_offset") or 0),
+            "cohort": cohort,
+        }
+        if account_id is not None:
+            payload["_id"] = account_id
+        try:
+            self.src_accounts.update_one({"phone": clean_phone}, {"$set": payload}, upsert=True)
+            self._session_cache.invalidate(f"session:{clean_phone}")
+            return True
+        except Exception as e:
+            logger.error(f"pin_account_profile failed for {clean_phone}: {e}")
+            return False
+
+    def shuffle_account_device_profiles(self) -> int:
+        """Deprecated: device profiles are immutable; this is a no-op."""
+        logger.warning("shuffle_account_device_profiles is disabled: device profiles are immutable")
+        return 0
+
     async def shuffle_account_device_profiles_async(self) -> int:
-        return await self._run_sync(self.shuffle_account_device_profiles)
+        """Async wrapper kept for backward compatibility; still a no-op."""
+        return await asyncio.to_thread(self.shuffle_account_device_profiles)
+
 
     def mark_account_failed(
         self, phone: str, error_msg: str, spam_until: Optional[datetime] = None
@@ -1904,6 +2105,18 @@ class SuiteDatabase:
         except Exception:
             return False
     
+    # ────────────────────────────────────────────────────────────────
+    # 7c. DEVICE PROFILE SHUFFLE
+    # ────────────────────────────────────────────────────────────────
+
+    def shuffle_account_device_profiles(self) -> int:
+        """Deprecated: device profiles are immutable and seeded at signup.
+
+        Kept as a no-op so older callers do not crash; it never re-rolls a device.
+        """
+        logger.warning("shuffle_account_device_profiles is disabled: device profiles are immutable")
+        return 0
+
     # ────────────────────────────────────────────────────────────
     # 8. OTP LOGGING & RETRIEVAL
     # ────────────────────────────────────────────────────────────

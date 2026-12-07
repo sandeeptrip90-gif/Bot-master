@@ -35,7 +35,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from config import CONFIG, DEVICE_PROFILES
+from config import CONFIG, profile_for
 from database import SuiteDatabase, is_spam_park_active, is_module_rest_active
 from exception_classifier import ErrorCategory, classify_exception
 

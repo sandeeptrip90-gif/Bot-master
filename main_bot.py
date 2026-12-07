@@ -11,7 +11,7 @@ from enum import Enum, auto
 import uvicorn
 from telethon import TelegramClient, events, Button
 from telethon.sessions import StringSession
-from telethon.tl.types import User, InputPeerChannel, InputPeerUser
+from telethon.tl.types import User, InputPeerChannel, InputPeerUser, CodeSettings
 from telethon.tl.functions.channels import InviteToChannelRequest, JoinChannelRequest
 from telethon.tl.functions.messages import (
     DeleteHistoryRequest, CheckChatInviteRequest, ImportChatInviteRequest,
@@ -26,7 +26,8 @@ import gc
 import httpx
 import subprocess
 
-from config import CONFIG, DEVICE_PROFILES
+from config import CONFIG, profile_for, FARM_SALT, APP_VER, LANG_PACK, TZ, LANG
+from bson import ObjectId
 from database import (
     SuiteDatabase,
     RECOVERABLE_HEALTH_STATUSES,
@@ -45,6 +46,8 @@ from resource_manager import (
     SessionLifecycleState,
     SessionLease,
     register_auditor_hooks,
+    resolve_account_device,
+    compute_session_fingerprint,
 )
 from exception_classifier import (
     ErrorCategory,
@@ -970,16 +973,6 @@ def safe_session_str(record: dict) -> Optional[str]:
     return None
 
 
-def get_device_profile(record: dict) -> dict:
-    """Extract device profile from record with fallback."""
-    meta = record.get("device_metadata") or {}
-    return {
-        "device_model": meta.get("device_model") or record.get("device_model", "PC 64bit"),
-        "system_version": meta.get("system_version") or record.get("system_version", "Windows 11"),
-        "app_version": meta.get("app_version") or record.get("app_version", "4.8.4"),
-    }
-
-
 def until_eta(until: Any, now: Optional[datetime] = None) -> str:
     """Remaining park time for console labels (`18h`, `40m`, `due`)."""
     if not until:
@@ -1485,26 +1478,72 @@ def _login_proxy_label(client: TelegramClient) -> str:
 
 
 async def shared_login_process(phone: str, login_owner: str) -> dict:
+    """Request a login code for `phone`.
+
+    NEW accounts: allocate an official API pair, build the deterministic profile
+    and PERSIST it (cohort="official") before SendCodeRequest. No fallback to
+    CONFIG API_ID is allowed — if no pair is available the signup fails and is
+    re-queued by the caller.
+
+    LEGACY accounts: read the pinned fields verbatim; never re-roll, never send
+    lang_pack with the custom pair.
+    """
     clean_phone = normalize_phone(phone)
     existing = db.get_session_by_phone(clean_phone)
+    is_new_signup = not existing or str(existing.get("cohort") or "") != "official"
 
-    device = get_device_profile(existing) if existing and existing.get("device_model") else (
-        random.choice(DEVICE_PROFILES) if DEVICE_PROFILES else {}
-    )
+    pair = None
+    account_id = existing.get("_id") if existing else None
+
+    if is_new_signup:
+        from bson import ObjectId
+        account_id = account_id or ObjectId()
+        account = {
+            "_id": account_id,
+            "phone": clean_phone,
+            "fp_seed": f"{FARM_SALT}:{account_id}",
+        }
+        # Allocate -> profile -> PERSIST, in that order, before any code request.
+        for _attempt in range(8):
+            pair = db.allocate_api_pair()
+            if not pair:
+                raise Exception("No official API pair available — signup re-queued")
+            profile = profile_for(account, pair)
+            if db.pin_account_profile(
+                clean_phone, profile,
+                pair_id=pair.get("_id"), cohort="official", account_id=account_id,
+            ):
+                break
+            db.release_api_pair_slot(pair.get("_id"))
+            pair = None
+        else:
+            raise Exception("Could not pin account profile — signup re-queued")
+    else:
+        profile = resolve_account_device(existing)
+        pair = {
+            "_id": existing.get("api_pair_id"),
+            "api_id": existing.get("api_id"),
+            "api_hash": existing.get("api_hash"),
+            "platform": existing.get("platform"),
+        }
 
     max_attempts = 4
     last_error = None
 
     for attempt in range(1, max_attempts + 1):
-        # build_login_client acquires a ProxyLeaseManager lease when proxy=None
-        # and registers the client under the login reservation.
+        # build_login_client keeps an existing lease/client for the same
+        # reservation, so attempts 1-3 reuse the SAME proxy. Only after the
+        # third failure do we release + re-reserve to rotate the proxy lease.
+        if attempt == max_attempts:
+            await session_manager.release_login(clean_phone, login_owner)
+            if not await session_manager.reserve_login(clean_phone, login_owner):
+                raise Exception("Login reservation lost during proxy rotation — phone is owned by another module. Try again later.")
+
         client = await session_manager.build_login_client(
             clean_phone,
             login_owner,
             session_str=StringSession().save(),
-            api_id=CONFIG["API_ID"],
-            api_hash=CONFIG["API_HASH"],
-            device=device,
+            device=profile,
             proxy=None,
         )
 
@@ -1519,7 +1558,10 @@ async def shared_login_process(phone: str, login_owner: str) -> dict:
             async def _proxy_req():
                 if not client.is_connected():
                     await asyncio.wait_for(client.connect(), timeout=20.0)
-                return await asyncio.wait_for(client.send_code_request(phone), timeout=20.0)
+                return await asyncio.wait_for(
+                    client.send_code_request(phone, code_settings=CodeSettings(allow_app_hash=True)),
+                    timeout=20.0,
+                )
 
             send_code_result = await _proxy_req()
             code_hash = send_code_result.phone_code_hash
@@ -1529,7 +1571,7 @@ async def shared_login_process(phone: str, login_owner: str) -> dict:
                 client.session.save(),
                 AccountStatus.PENDING,
                 code_hash,
-                device,
+                profile,
             )
 
             return {
@@ -1537,18 +1579,46 @@ async def shared_login_process(phone: str, login_owner: str) -> dict:
                 "phone": phone,
                 "db_clean_phone": clean_phone,
                 "code_hash": code_hash,
-                "device": device,
+                "device": profile,
                 "client": client,
                 "proxy_used": _login_proxy_label(client),
             }
+        except ApiIdPublishedFloodError as e:
+            last_error = e
+            # Pair is flooded: retire it for 24h, undo this slot, take the next
+            # pair and re-pin a fresh profile. Same proxy lease is retained.
+            if pair and pair.get("_id") is not None:
+                db.mark_api_pair_flood(pair["_id"])
+                db.release_api_pair_slot(pair["_id"])
+            if not is_new_signup:
+                raise
+            next_pair = db.allocate_api_pair()
+            if not next_pair:
+                raise Exception("All official API pairs are in cooldown — signup re-queued")
+            account = {
+                "_id": account_id, "phone": clean_phone,
+                "fp_seed": f"{FARM_SALT}:{account_id}",
+            }
+            profile = profile_for(account, next_pair)
+            if not db.pin_account_profile(
+                clean_phone, profile,
+                pair_id=next_pair.get("_id"), cohort="official", account_id=account_id,
+            ):
+                db.release_api_pair_slot(next_pair.get("_id"))
+                raise Exception("Could not pin replacement profile — signup re-queued")
+            pair = next_pair
+            await session_manager.release_login(clean_phone, login_owner)
+            if not await session_manager.reserve_login(clean_phone, login_owner):
+                raise Exception("Login reservation lost during API pair rotation")
+            logger.warning(f"ApiIdPublishedFloodError on +{clean_phone}; rotated to next official pair")
+            continue
         except Exception as e:
             last_error = e
-            # Release the failed lease so the next attempt can pull a fresh proxy.
-            await session_manager.release_login(clean_phone, login_owner)
-            if attempt < max_attempts:
+            if attempt == max_attempts:
+                await session_manager.release_login(clean_phone, login_owner)
                 if not await session_manager.reserve_login(clean_phone, login_owner):
                     raise Exception("Login reservation lost during proxy rotation — phone is owned by another module. Try again later.")
-            logger.warning(f"Login proxy attempt {attempt}/{max_attempts} failed. Rotating to next proxy lease...")
+            logger.warning(f"Login proxy attempt {attempt}/{max_attempts} failed. {'Rotating proxy lease' if attempt == max_attempts else 'Retrying on same proxy'}...")
             continue
 
     logger.error(f"Strict Proxy Policy: Exhausted all {max_attempts} attempts. Last error: {str(last_error)}")
@@ -2297,13 +2367,11 @@ async def verify_handler(event) -> None:
             await session_manager.release_login(db_clean_phone, login_owner)
             await event.reply("❌ **Error:** No active login state found for this phone. Run `/login` first.")
             return
-        device = get_device_profile(record)
+        device = resolve_account_device(record)
         client = await session_manager.build_login_client(
             db_clean_phone,
             login_owner,
             session_str=safe_session_str(record),
-            api_id=CONFIG["API_ID"],
-            api_hash=CONFIG["API_HASH"],
             device=device,
             proxy=record.get("proxy"),
         )
@@ -2380,13 +2448,11 @@ async def verify_2fa_handler(event) -> None:
             await session_manager.release_login(db_clean_phone, login_owner)
             await event.reply("❌ **Error:** No session data located for this index.")
             return
-        device = get_device_profile(record)
+        device = resolve_account_device(record)
         client = await session_manager.build_login_client(
             db_clean_phone,
             login_owner,
             session_str=safe_session_str(record),
-            api_id=CONFIG["API_ID"],
-            api_hash=CONFIG["API_HASH"],
             device=device,
             proxy=record.get("proxy"),
         )
@@ -4106,6 +4172,14 @@ async def lifespan(app: FastAPI):
     global _shutdown_done
     _shutdown_done = False
 
+    # 0. One-shot, idempotent schema backfill + official API pair seeding.
+    #    Legacy accounts keep fp_version=0 and no lang_pack; nothing is re-rolled.
+    try:
+        await asyncio.to_thread(db.seed_api_pairs)
+        await asyncio.to_thread(db.migrate_device_profiles)
+    except Exception as e:
+        logger.error(f"Device profile migration / API pair seeding failed: {e}")
+
     # 1. Initialize and start Telethon Bot on Uvicorn's active event loop
     logger.info("Starting Telethon Bot on active Uvicorn event loop...")
     real_bot = bot.initialize(StringSession(), CONFIG["API_ID"], CONFIG["API_HASH"])
@@ -4415,14 +4489,12 @@ class _AuthBotAdapter:
     def create_user_client(self, phone: str):
         clean_phone = normalize_phone(phone)
         existing = db.get_session_by_phone(clean_phone) or {}
-        device = get_device_profile(existing) if existing else (
-            random.choice(DEVICE_PROFILES) if DEVICE_PROFILES else {}
-        )
+        if not existing:
+            raise ValueError(f"No existing account record for {phone}. Use /login to create one.")
+        device = resolve_account_device(existing)
         return session_manager.create_client(
             session_str=StringSession().save(),
-            api_id=CONFIG["API_ID"],
-            api_hash=CONFIG["API_HASH"],
-            device=device,
+            profile=device,
             proxy=None,
         )
 
@@ -4436,7 +4508,7 @@ class _AuthBotAdapter:
             clean_phone,
             client.session.save(),
             AccountStatus.ACTIVE,
-            get_device_profile(existing),
+            resolve_account_device(existing),
             two_fa_password=None,
         )
 
@@ -4447,7 +4519,7 @@ class _AuthBotAdapter:
             clean_phone,
             existing.get("session_string") or existing.get("session") or StringSession().save(),
             AccountStatus.ACTIVE,
-            get_device_profile(existing),
+            resolve_account_device(existing),
             two_fa_password=password,
         )
 
