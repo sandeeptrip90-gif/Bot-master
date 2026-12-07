@@ -44,6 +44,7 @@ from telethon.tl.functions.account import (
     UpdateProfileRequest,
     UpdatePasswordSettingsRequest,
     GetPasswordSettingsRequest,
+    GetPasswordRequest,
     VerifyEmailRequest,
     SendVerifyEmailCodeRequest,
     CancelPasswordEmailRequest,
@@ -2120,6 +2121,54 @@ async def api_console_update_photo(phone: str, file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
 
 
+@console_router.get("/api/console/profile/{phone}/status")
+async def api_console_get_profile_status(phone: str):
+    """Get 2FA and email status for an account (no password needed)."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/status", operation_id, "get_status", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/status", operation_id, "get_status", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            # GetPasswordRequest doesn't need current password, returns basic status
+            pwd = await client(GetPasswordRequest())
+            
+            has_2fa = bool(getattr(pwd, "has_password", False))
+            email_unconfirmed = getattr(pwd, "email_unconfirmed_pattern", "") or ""
+            email_verified = getattr(pwd, "login_email_pattern", "") or ""
+            pending_reset_date = getattr(pwd, "pending_reset_date", 0) or 0
+            has_recovery = bool(getattr(pwd, "has_recovery", False))
+
+        _audit_log("/api/console/profile/status", operation_id, "get_status", clean_phone, "success", time.time() - start)
+        return {
+            "status": "success",
+            "has_2fa": has_2fa,
+            "email_unconfirmed": email_unconfirmed,
+            "email_verified": email_verified,
+            "pending_reset_date": pending_reset_date,
+            "has_recovery": has_recovery,
+        }
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/status", operation_id, "get_status", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/status", operation_id, "get_status", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to get profile status for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
 @console_router.post("/api/console/profile/{phone}/2fa")
 async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
     """Enable/disable/change 2FA password."""
@@ -2155,9 +2204,9 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
             elif action == "change":
                 await client(UpdatePasswordSettingsRequest(password=current_password, new_password=new_password))
             
-            # Check current 2FA status via GetPasswordSettingsRequest
-            settings = await client(GetPasswordSettingsRequest())
-            has_2fa = bool(getattr(settings, "has_password", False))
+            # Get updated status via GetPasswordRequest (no password needed)
+            pwd = await client(GetPasswordRequest())
+            has_2fa = bool(getattr(pwd, "has_password", False))
             
             # Update DB
             if hasattr(_db, "source_accounts") and _db.source_accounts:
@@ -2167,7 +2216,7 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
                 )
 
         _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "success", time.time() - start)
-        return {"status": "success", "action": action, "has_2fa": action != "disable"}
+        return {"status": "success", "action": action, "has_2fa": has_2fa}
     except HTTPException:
         raise
     except FloodWaitError as e:
@@ -2185,7 +2234,7 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
 
 @console_router.post("/api/console/profile/{phone}/email")
 async def api_console_manage_email(phone: str, payload: dict = Body(...)):
-    """Add/remove/verify email for 2FA recovery."""
+    """Add/verify/remove email for 2FA recovery."""
     operation_id = uuid.uuid4().hex
     start = time.time()
     global _db
@@ -2198,14 +2247,14 @@ async def api_console_manage_email(phone: str, payload: dict = Body(...)):
         _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error_session_missing", time.time() - start)
         raise HTTPException(status_code=404, detail="Session not found")
 
-    action = payload.get("action")  # "add", "remove", "verify"
+    action = payload.get("action")  # "add", "verify", "remove", "resend"
     email = payload.get("email", "").strip().lower()
     password = payload.get("password", "")
     code = payload.get("code", "")
 
-    if action not in ("add", "remove", "verify"):
-        raise HTTPException(status_code=400, detail="Invalid action. Use: add, remove, verify")
-    if action in ("add", "verify") and not email:
+    if action not in ("add", "verify", "remove", "resend"):
+        raise HTTPException(status_code=400, detail="Invalid action. Use: add, verify, remove, resend")
+    if action in ("add", "verify", "resend") and not email:
         raise HTTPException(status_code=400, detail="Email required")
     if action in ("add", "remove") and not password:
         raise HTTPException(status_code=400, detail="2FA password required")
@@ -2214,18 +2263,41 @@ async def api_console_manage_email(phone: str, payload: dict = Body(...)):
         async with managed_web_session(clean_phone) as (client, _):
             if action == "add":
                 await client(SendVerifyEmailCodeRequest(email=email, password=password))
-                # Note: Telegram sends verification code to email
             elif action == "verify":
                 await client(VerifyEmailRequest(email=email, password=password, code=code))
             elif action == "remove":
                 await client(CancelPasswordEmailRequest(password=password))
+            elif action == "resend":
+                await client(ResendPasswordEmailRequest(password=password))
             
-            # Check if email is set via GetPasswordSettingsRequest
-            settings = await client(GetPasswordSettingsRequest())
-            email_set = bool(getattr(settings, "email", "") or getattr(settings, "email_unconfirmed", ""))
+            # Get updated status
+            pwd = await client(GetPasswordRequest())
+            email_unconfirmed = getattr(pwd, "email_unconfirmed_pattern", "") or ""
+            email_verified = getattr(pwd, "login_email_pattern", "") or ""
+            has_recovery = bool(getattr(pwd, "has_recovery", False))
 
         _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "success", time.time() - start)
-        return {"status": "success", "action": action, "email": email if email_set else ""}
+        return {
+            "status": "success", 
+            "action": action, 
+            "email_unconfirmed": email_unconfirmed,
+            "email_verified": email_verified,
+            "has_recovery": has_recovery,
+        }
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except Exception as e:
+        # Check for specific error types
+        err_str = str(e).lower()
+        if "email" in err_str and "unconfirmed" in err_str:
+            raise HTTPException(status_code=400, detail="Email verification code expired or invalid")
+        if "password" in err_str and "hash" in err_str:
+            raise HTTPException(status_code=400, detail="Current 2FA password is incorrect")
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to manage email for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
     except HTTPException:
         raise
     except FloodWaitError as e:

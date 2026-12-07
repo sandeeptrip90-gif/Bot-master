@@ -268,8 +268,6 @@ export const api = {
     serialize(phone, () => request("/api/console/pin-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), pin: Boolean(pin) }) })),
   pollVoteMessage: (phone, chatId, msgId, option = 1) =>
     serialize(phone, () => request("/api/console/poll-vote-message", { method: "POST", body: JSON.stringify({ phone, chat_id: String(chatId), msg_id: parseInt(msgId, 10), option: parseInt(option, 10) || 1 }) })),
-  getSessions: (phone) =>
-    serialize(phone, () => request(`/api/console/profile/${phone}/sessions`)),
   uploadFile: (phone, chatId, file, caption = "") =>
     serialize(phone, () => {
       const body = new FormData();
@@ -395,10 +393,14 @@ export const api = {
     body.append("file", file);
     return request(`/api/console/profile/${phone}/photo`, { method: "POST", body });
   },
+  getProfileStatus: (phone) =>
+    request(`/api/console/profile/${phone}/status`),
   toggle2FA: (phone, payload) =>
     request(`/api/console/profile/${phone}/2fa`, { method: "POST", body: JSON.stringify(payload) }),
   manageEmail: (phone, payload) =>
     request(`/api/console/profile/${phone}/email`, { method: "POST", body: JSON.stringify(payload) }),
+  getSessions: (phone) =>
+    request(`/api/console/profile/${phone}/sessions`),
   terminateSession: (phone, payload) =>
     request(`/api/console/profile/${phone}/sessions/terminate`, { method: "POST", body: JSON.stringify(payload) }),
 

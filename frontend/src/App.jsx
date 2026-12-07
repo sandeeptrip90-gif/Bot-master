@@ -252,6 +252,7 @@ function ProfileOverlay({ account, onClose, api }) {
   const [profile, setProfile] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [toast, setToast] = useState(null);
+  const [status, setStatus] = useState(null); // { has_2fa, email_unconfirmed, email_verified, pending_reset_date, has_recovery }
 
   // Form states
   const [editData, setEditData] = useState({ first_name: "", last_name: "", about: "" });
@@ -271,6 +272,7 @@ function ProfileOverlay({ account, onClose, api }) {
   useEffect(() => {
     if (account?.phone) {
       loadProfile();
+      loadStatus();
       loadSessions();
     }
   }, [account?.phone]);
@@ -290,6 +292,16 @@ function ProfileOverlay({ account, onClose, api }) {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadStatus = async () => {
+    if (!account?.phone) return;
+    try {
+      const res = await api.getProfileStatus(account.phone);
+      if (isOk(res)) setStatus(res);
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -368,6 +380,7 @@ function ProfileOverlay({ account, onClose, api }) {
           setTwofaCurrentPassword("");
           setTwofaNewPassword("");
         }
+        loadStatus();
         loadProfile();
       } else showToast(failReason(res), "error");
     } catch (e) {
@@ -395,6 +408,7 @@ function ProfileOverlay({ account, onClose, api }) {
           setEmailPassword("");
           setEmailCode("");
         }
+        loadStatus();
         loadProfile();
       } else showToast(failReason(res), "error");
     } catch (e) {
@@ -423,6 +437,13 @@ function ProfileOverlay({ account, onClose, api }) {
   };
 
   if (!account?.phone) return null;
+
+  // Determine available actions based on current status
+  const has2FA = status?.has_2fa === true;
+  const hasVerifiedEmail = status?.email_verified && status.email_verified.length > 0;
+  const hasUnconfirmedEmail = status?.email_unconfirmed && status.email_unconfirmed.length > 0;
+  const hasRecovery = status?.has_recovery === true;
+  const pendingReset = status?.pending_reset_date && status.pending_reset_date > 0;
 
   const tabs = [
     { id: "profile", label: "Profile", icon: "👤" },
@@ -510,73 +531,128 @@ function ProfileOverlay({ account, onClose, api }) {
                 <h3>Two-Factor Authentication</h3>
                 <p className="section-desc">Secure your account with an additional password.</p>
                 
-                <div className="form-group">
-                  <label>
-                    <select value={twofaAction} onChange={(e) => setTwofaAction(e.target.value)}>
-                      <option value="enable">Enable 2FA</option>
-                      <option value="disable">Disable 2FA</option>
-                      <option value="change">Change 2FA Password</option>
-                    </select>
-                  </label>
+                {/* Status Display */}
+                <div className="status-display">
+                  <div className={`status-badge ${has2FA ? "enabled" : "disabled"}`}>
+                    {has2FA ? "🔒 Enabled" : "🔓 Disabled"}
+                  </div>
+                  {has2FA && <span className="status-hint">2FA password is required for sensitive actions</span>}
+                  {!has2FA && <span className="status-hint">Enable 2FA to protect your account</span>}
+                  {pendingReset && <span className="status-hint warning">⚠️ Password reset pending - will auto-disable on {new Date(pendingReset * 1000).toLocaleDateString()}</span>}
                 </div>
 
-                {(twofaAction === "disable" || twofaAction === "change") && (
-                  <div className="form-group">
-                    <label>Current 2FA Password</label>
-                    <input type="password" value={twofaCurrentPassword} onChange={(e) => setTwofaCurrentPassword(e.target.value)} placeholder="Enter current 2FA password" required />
-                  </div>
-                )}
+                {/* Actions based on current state */}
+                {has2FA ? (
+                  <>
+                    <div className="form-group">
+                      <label>Action</label>
+                      <select value={twofaAction} onChange={(e) => setTwofaAction(e.target.value)}>
+                        <option value="change">Change 2FA Password</option>
+                        <option value="disable">Disable 2FA</option>
+                      </select>
+                    </div>
 
-                {(twofaAction === "enable" || twofaAction === "change") && (
-                  <div className="form-group">
-                    <label>New 2FA Password</label>
-                    <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Enter new 2FA password" required />
-                  </div>
-                )}
+                    <div className="form-group">
+                      <label>Current 2FA Password</label>
+                      <input type="password" value={twofaCurrentPassword} onChange={(e) => setTwofaCurrentPassword(e.target.value)} placeholder="Enter current 2FA password" required />
+                    </div>
 
-                <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
-                  {twofaLoading ? "Processing..." : ` ${twofaAction.charAt(0).toUpperCase() + twofaAction.slice(1)} 2FA`}
-                </button>
+                    {(twofaAction === "change") && (
+                      <div className="form-group">
+                        <label>New 2FA Password</label>
+                        <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Enter new 2FA password" required />
+                      </div>
+                    )}
+
+                    <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
+                      {twofaLoading ? "Processing..." : ` ${twofaAction.charAt(0).toUpperCase() + twofaAction.slice(1)} 2FA`}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
+                      {twofaLoading ? "Enabling..." : " Enable 2FA"}
+                    </button>
+                    {twofaAction !== "enable" && setTwofaAction("enable")}
+                  </>
+                )}
               </div>
 
               <div className="section-card">
                 <h3>Email for Recovery</h3>
                 <p className="section-desc">Add an email to recover your 2FA password if forgotten.</p>
                 
-                <div className="form-group">
-                  <label>
-                    <select value={emailAction} onChange={(e) => setEmailAction(e.target.value)}>
-                      <option value="add">Add Email</option>
-                      <option value="verify">Verify Email</option>
-                      <option value="remove">Remove Email</option>
-                    </select>
-                  </label>
+                {/* Email Status Display */}
+                <div className="status-display">
+                  {hasVerifiedEmail && (
+                    <div className="status-badge verified">
+                      ✅ Verified: {status.email_verified}
+                    </div>
+                  )}
+                  {hasUnconfirmedEmail && !hasVerifiedEmail && (
+                    <div className="status-badge pending">
+                      ⏳ Pending verification: {status.email_unconfirmed}
+                    </div>
+                  )}
+                  {!hasVerifiedEmail && !hasUnconfirmedEmail && (
+                    <div className="status-badge disabled">
+                      📭 No recovery email set
+                    </div>
+                  )}
+                  {hasVerifiedEmail && <span className="status-hint">This email can be used to recover your 2FA password</span>}
+                  {hasUnconfirmedEmail && !hasVerifiedEmail && <span className="status-hint">Check your email for the verification code</span>}
+                  {!hasVerifiedEmail && !hasUnconfirmedEmail && <span className="status-hint">Add an email to enable password recovery</span>}
                 </div>
 
-                {(emailAction === "add" || emailAction === "verify") && (
-                  <div className="form-group">
-                    <label>Email</label>
-                    <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} placeholder="your@email.com" required />
-                  </div>
+                {/* Actions based on current state */}
+                {!hasVerifiedEmail && !hasUnconfirmedEmail && (
+                  <>
+                    <div className="form-group">
+                      <label>Email</label>
+                      <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} placeholder="your@email.com" required />
+                    </div>
+                    <div className="form-group">
+                      <label>2FA Password</label>
+                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password (required)" required />
+                    </div>
+                    <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
+                      {emailLoading ? "Adding..." : " Add Email"}
+                    </button>
+                  </>
                 )}
 
-                {(emailAction === "add" || emailAction === "remove") && (
-                  <div className="form-group">
-                    <label>2FA Password</label>
-                    <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
-                  </div>
+                {hasUnconfirmedEmail && !hasVerifiedEmail && (
+                  <>
+                    <div className="form-group">
+                      <label>Verification Code</label>
+                      <input type="text" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="Code sent to email" required />
+                    </div>
+                    <div className="form-group">
+                      <label>2FA Password</label>
+                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
+                    </div>
+                    <div className="form-actions">
+                      <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
+                        {emailLoading ? "Verifying..." : " Verify Email"}
+                      </button>
+                      <button className="btn secondary" type="button" onClick={() => { setEmailAction("resend"); handleEmail(); }} disabled={emailLoading}>
+                        Resend Code
+                      </button>
+                    </div>
+                  </>
                 )}
 
-                {emailAction === "verify" && (
-                  <div className="form-group">
-                    <label>Verification Code</label>
-                    <input type="text" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="Code sent to email" required />
-                  </div>
+                {hasVerifiedEmail && (
+                  <>
+                    <div className="form-group">
+                      <label>2FA Password</label>
+                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
+                    </div>
+                    <button className="btn danger" onClick={() => { setEmailAction("remove"); handleEmail(); }} disabled={emailLoading}>
+                      {emailLoading ? "Removing..." : " Remove Email"}
+                    </button>
+                  </>
                 )}
-
-                <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
-                  {emailLoading ? "Processing..." : ` ${emailAction.charAt(0).toUpperCase() + emailAction.slice(1)} Email`}
-                </button>
               </div>
             </div>
           )}
