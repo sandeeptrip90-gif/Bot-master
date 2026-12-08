@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Enterprise DM sender engine."""
+"""Enterprise DM sender engine with contact-first approach."""
 
 import os
 import time
 import asyncio
 import logging
 import random
+import hashlib
 from collections import deque
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List, Tuple, Set
 
 from telethon import TelegramClient, events
 from telethon.tl.types import DocumentAttributeAudio
+from telethon.tl.functions.contacts import ImportContactsRequest, DeleteContactsRequest
+from telethon.tl.types import InputPhoneContact, InputUser
+from telethon.tl.functions.messages import ForwardMessagesRequest
 from telethon.errors import (
     FloodWaitError, PeerFloodError, SessionRevokedError, AuthKeyDuplicatedError,
 )
@@ -19,6 +23,14 @@ try:
     from telethon.errors import UserBannedInChannelError
 except ImportError:
     UserBannedInChannelError = None
+try:
+    from telethon.errors import FloodPremiumWaitError
+except ImportError:
+    FloodPremiumWaitError = None
+try:
+    from telethon.errors import UsersTooMuchError
+except ImportError:
+    UsersTooMuchError = None
 
 from config import CONFIG
 from database import is_spam_park_active, is_module_rest_active
@@ -38,6 +50,7 @@ from resource_manager import (
     PROXY_ACQUIRE_TIMEOUT,
 )
 from exception_classifier import ErrorCategory, classify_exception
+from flood import on_peer_flood, spambot_check, appeal_if_stage2
 
 logger = logging.getLogger("DMSenderEngine")
 
@@ -54,6 +67,23 @@ TERMINAL_STATUSES = frozenset({
     "permanently_failed",
     "quarantined",
 })
+
+
+# ────────────────────────────────────────────────────────────────
+# DM VARIANT & CONTACT-FIRST HELPERS
+# ────────────────────────────────────────────────────────────────
+DM_SUFFIXES = ["", " 🙂", "\n\n—", " 👍", "\n\nDM for details", " ✨"]
+
+
+def variant_text(base_text: str, fp_seed: str, idx: int) -> str:
+    """Deterministic text variant per account+target."""
+    n = int(hashlib.sha256(f"{fp_seed}:{idx}".encode()).hexdigest(), 16)
+    return base_text + DM_SUFFIXES[n % len(DM_SUFFIXES)]
+
+
+def make_client_id(base: int, index: int) -> int:
+    """Monotonic client_id per account: (timestamp % 2**31) + batch_index."""
+    return (base + index) & 0x7FFFFFFF
 
 
 class _WizardStateStore(dict):
@@ -1049,6 +1079,236 @@ class EnterpriseDMSender:
                         return doc
                 return None
 
+    async def _dynamic_rolling_worker(
+        self, target_list: list, final_text: Optional[str], media_path: str,
+        limit: int, ui_callback, candidate_accounts: list
+    ):
+        ready, skipped_n = partition_dm_targets(list(target_list or []))
+        targets = list(ready[:limit] if limit > 0 else ready)
+        candidate_accounts = self._filter_eligible_accounts(candidate_accounts)
+        self.stats["total_targets"] = len(targets) + skipped_n
+        self.stats["skipped"] = skipped_n
+        self.resting = []
+        self.batch_reports = []
+        self._batch_index = 0
+        if skipped_n:
+            logger.warning(
+                "DM_SKIP_NO_USERNAME | skipped=%s | queued=%s | scraper hashes cannot DM from other accounts",
+                skipped_n, len(targets),
+            )
+        self._emit("target_queue_created",
+                   detail=f"targets={len(targets)}, skipped={skipped_n}, accounts={len(candidate_accounts)}")
+        if not targets:
+            await ui_callback(
+                "❌ **Campaign Aborted:** Koi DM-ready target nahi mila. "
+                "Hidden username / sirf scraper hash se doosre account DM nahi kar sakte. "
+                "Jin users ke paas `@username` ho unhe scrape karke dubara try karein."
+            )
+            return
+
+        BATCH_SIZE = max(1, int(CONFIG.get("DM_BATCH_SIZE", 10)))
+        MAX_CONCURRENT_BATCHES = max(1, min(2, int(CONFIG.get("DM_MAX_CONCURRENT_BATCHES", 2))))
+        MEMBERS_PER_ACCOUNT = max(1, int(CONFIG.get("DM_MEMBERS_PER_ACCOUNT", 30)))
+        LIVE_CAP = BATCH_SIZE * MAX_CONCURRENT_BATCHES
+        SHORT_FLOOD_WAIT = max(1, int(CONFIG.get("DM_SHORT_FLOOD_WAIT", 30)))
+        if self._account_launch_delay_override is not None:
+            ACCOUNT_LAUNCH_DELAY = self._account_launch_delay_override
+        else:
+            ACCOUNT_LAUNCH_DELAY = _interval_pair("DM_ACCOUNT_LAUNCH_DELAY", (8.0, 15.0))
+
+        n_targets = len(targets)
+        accounts_needed = plan_dm_accounts(
+            n_targets, len(candidate_accounts), MEMBERS_PER_ACCOUNT,
+        )
+        try:
+            _configured_limit = int(CONFIG.get("DM_MAX_WORKERS", 20))
+        except (TypeError, ValueError):
+            _configured_limit = 20
+        _configured_limit = min(_configured_limit, LIVE_CAP)
+        try:
+            _available_proxies = await self._get_available_proxies()
+        except Exception:
+            _available_proxies = 0
+        try:
+            _session_capacity = await self._get_session_capacity(_configured_limit)
+        except Exception:
+            _session_capacity = _configured_limit
+
+        if accounts_needed <= 0:
+            MAX_LIVE_ACCOUNTS = 0
+        elif _available_proxies > 0:
+            MAX_LIVE_ACCOUNTS = max(
+                1,
+                min(accounts_needed, _configured_limit, _available_proxies, _session_capacity),
+            )
+        else:
+            MAX_LIVE_ACCOUNTS = max(1, min(accounts_needed, _configured_limit, _session_capacity))
+
+        work_accounts = list(candidate_accounts[:accounts_needed])
+        spare_accounts: deque = deque(candidate_accounts[accounts_needed:])
+        remaining_q: deque = deque(work_accounts)
+        batches_required = (
+            (accounts_needed + BATCH_SIZE - 1) // BATCH_SIZE if accounts_needed else 0
+        )
+        self.stats["accounts_used"] = accounts_needed
+        self._campaign_metrics = {
+            "eligible_accounts": len(candidate_accounts),
+            "accounts_needed": accounts_needed,
+            "unused_spares": len(spare_accounts),
+            "batches_required": batches_required,
+            "available_proxies": _available_proxies,
+            "available_session_capacity": _session_capacity,
+            "effective_worker_capacity": MAX_LIVE_ACCOUNTS,
+            "target_count": n_targets,
+            "queued": n_targets,
+            "inflight": 0,
+            "completed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "cancelled": 0,
+            "unprocessed": 0,
+        }
+        self._emit(
+            "worker_started",
+            detail=(
+                f"effective_capacity={MAX_LIVE_ACCOUNTS} "
+                f"(needed={accounts_needed}/{len(candidate_accounts)}, "
+                f"spares={len(spare_accounts)}, batches={batches_required}, "
+                f"proxies={_available_proxies})"
+            ),
+        )
+        await ui_callback(
+            f"🚀 **DM Engine Started (contact-first, media cache, variants)**\n"
+            f"Targets: `{n_targets}` · Skipped no-username: `{skipped_n}` · "
+            f"Accounts needed: `{accounts_needed}` / "
+            f"`{len(candidate_accounts)}` · Unused: `{len(spare_accounts)}`\n"
+            f"Batch size `{BATCH_SIZE}` · max parallel `{MAX_CONCURRENT_BATCHES}` · "
+            f"live cap `{MAX_LIVE_ACCOUNTS}`"
+        )
+
+        target_queue: asyncio.Queue = asyncio.Queue()
+        for t in targets:
+            target_queue.put_nowait(t)
+        counter = {"queued": n_targets, "inflight": 0}
+        queue_lock = asyncio.Lock()
+        blocked_phones: Set[str] = set()
+        self._active_workers = []
+        self._batch_tasks: List[asyncio.Task] = []
+        accounts_in_flight = 0
+        in_flight_lock = asyncio.Lock()
+
+        def _phone_key(value: Any) -> str:
+            if isinstance(value, dict):
+                value = value.get("clean_phone") or value.get("phone") or ""
+            return str(value).strip().replace(" ", "").replace("+", "")
+
+        def _is_blocked(doc_or_phone: Any) -> bool:
+            key = _phone_key(doc_or_phone)
+            return bool(key) and key in blocked_phones
+
+        async def _block_for_run(phone: str) -> None:
+            key = _phone_key(phone)
+            if not key:
+                return
+            async with queue_lock:
+                blocked_phones.add(key)
+                kept_rem = deque(d for d in remaining_q if _phone_key(d) != key)
+                remaining_q.clear()
+                remaining_q.extend(kept_rem)
+                kept_sp = deque(d for d in spare_accounts if _phone_key(d) != key)
+                spare_accounts.clear()
+                spare_accounts.extend(kept_sp)
+
+        async def _rest_account_24h(phone: str, err_name: str) -> None:
+            await _block_for_run(phone)
+            hours = float(CONFIG.get("SPAM_RECHECK_HOURS", 24.0) or 24.0)
+            await self._park_module_rest(phone, err_name, hours)
+            until_str = (datetime.now() + timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M")
+            display = f"+{phone} unavailable (24h DM rest) until {until_str} · {err_name}"
+            self.resting.append(display)
+            logger.warning("DM_REST_24H | %s", display)
+            try:
+                await ui_callback(
+                    f"⏸️ Account +{phone} unavailable for DM · 24h rest · "
+                    f"{err_name} · until {until_str}"
+                )
+            except Exception:
+                pass
+
+        def _note_target_fail(reason: str = "unknown") -> None:
+            self.stats["failed"] += 1
+            self._bump_fail_reason(reason)
+            if self._campaign_metrics is not None:
+                self._campaign_metrics["failed"] += 1
+
+        def _requeue(target: Any) -> None:
+            target_queue.put_nowait(target)
+            counter["queued"] += 1
+            if self._campaign_metrics is not None:
+                self._campaign_metrics["queued"] = counter["queued"]
+
+        async def _pending_accounts() -> bool:
+            async with queue_lock:
+                return any(not _is_blocked(d) for d in remaining_q) or any(
+                    not _is_blocked(d) for d in spare_accounts
+                )
+
+        async def _pop_wave(max_n: int) -> List[dict]:
+            async with queue_lock:
+                wave: List[dict] = []
+                while len(wave) < max_n:
+                    doc = None
+                    if remaining_q:
+                        doc = remaining_q.popleft()
+                    else:
+                        break
+                    if _is_blocked(doc):
+                        continue
+                    wave.append(doc)
+                return wave
+
+        async def _take_replacement() -> Optional[dict]:
+            async with queue_lock:
+                while spare_accounts:
+                    doc = spare_accounts.popleft()
+                    if not _is_blocked(doc):
+                        return doc
+                while remaining_q:
+                    doc = remaining_q.popleft()
+                    if not _is_blocked(doc):
+                        return doc
+                return None
+
+        # ── Media Cache Channel ──────────────────────────────────────
+        cache_channel_id = CONFIG.get("MEDIA_CACHE_CHANNEL_ID", 0)
+        media_msg = None
+        if media_path and os.path.exists(str(media_path)) and cache_channel_id:
+            try:
+                # Use first available account to upload to cache channel
+                first_account = work_accounts[0] if work_accounts else None
+                if first_account:
+                    fp_seed = first_account.get("fp_seed", "") or f"{CONFIG.get('FARM_SALT', 'farm-a-2026')}:{first_account.get('phone', '')}"
+                    async with self.session_manager.acquire(
+                        first_account["phone"].replace("+", ""),
+                        module="dmsender",
+                        worker_id=f"dm:cache:{first_account['phone']}",
+                        auto_release=True,
+                        timeout=PROXY_ACQUIRE_TIMEOUT,
+                    ) as lease:
+                        if lease and lease.client.is_connected():
+                            cache_client = lease.client
+                            logger.info("DM_MEDIA_CACHE_UPLOAD | uploading to cache channel")
+                            media_msg = await cache_client.send_file(
+                                cache_channel_id,
+                                str(media_path),
+                                caption=final_text,
+                                force_document=False,
+                            )
+                            logger.info("DM_MEDIA_CACHE_UPLOAD | done")
+            except Exception as e:
+                logger.warning(f"DM_MEDIA_CACHE_UPLOAD_FAILED | {e}")
+                media_msg = None
+
         async def run_one_account(account_doc: dict) -> Tuple[int, bool]:
             sent_here = 0
             needs_replace = False
@@ -1060,6 +1320,16 @@ class EnterpriseDMSender:
             clean_phone = phone.replace("+", "")
             if not clean_phone:
                 return 0, True
+
+            # Check daily cap at start
+            day_key = datetime.utcnow().strftime("%Y-%m-%d")
+            if not self.db.check_daily_cap(clean_phone, day_key, "dms"):
+                logger.warning(f"DM_DAILY_CAP_EXCEEDED | {clean_phone}")
+                await _rest_account_24h(clean_phone, "DAILY_CAP")
+                return 0, True
+
+            fp_seed = account_doc.get("fp_seed", "") or f"{CONFIG.get('FARM_SALT', 'farm-a-2026')}:{clean_phone}"
+            target_idx = 0
 
             while self.is_running:
                 if _is_blocked(clean_phone):
@@ -1118,10 +1388,22 @@ class EnterpriseDMSender:
                                 self._set_worker_state(0, "PROCESSING", phone=clean_phone)
                                 result = await self._process_target(
                                     client, target, final_text, media_path,
+                                    media_msg, fp_seed, target_idx,
                                 )
+                                target_idx += 1
                                 self._record_result(0, clean_phone, result)
                                 sent_here += 1
+                                self.db.increment_ops(clean_phone, day_key, dms=1)
                                 await asyncio.sleep(self._human_delay())
+                            except PeerFloodError:
+                                # PeerFlood = stop account, ladder
+                                _requeue(target)  # no attempt consumed
+                                stage = await on_peer_flood(self.db, clean_phone)
+                                if stage >= 2:
+                                    await spambot_check(client)
+                                    await appeal_if_stage2(self.db, client, clean_phone)
+                                needs_replace = True
+                                return sent_here, True
                             except DM_RESTRICTION_ERRORS as fl_err:
                                 err_name = type(fl_err).__name__
                                 if not is_restriction_retry:
@@ -1156,6 +1438,12 @@ class EnterpriseDMSender:
                                     "DM_FLOOD_STOP | account=%s | FloodWait(%ss) | parked this run",
                                     clean_phone, seconds,
                                 )
+                                return sent_here, True
+                            except FloodPremiumWaitError:
+                                _requeue(target)
+                                needs_replace = True
+                                logger.warning("DM_FLOOD_PREMIUM | account=%s | 12h park", clean_phone)
+                                await _rest_account_24h(clean_phone, "FloodPremiumWaitError", 12)
                                 return sent_here, True
                             except AuthKeyDuplicatedError:
                                 await self._handle_terminal_account(
@@ -1395,8 +1683,9 @@ class EnterpriseDMSender:
         self.worker_states.clear()
         return final_msg
 
-    # Single-target send path is _dynamic_rolling_worker / _process_target.
-
+    # ────────────────────────────────────────────────────────────────
+    # CONTACT-FIRST DM SENDER (replaces iter_dm_entities path)
+    # ────────────────────────────────────────────────────────────────
     def _handle_contended_lease(self, clean_phone: str) -> None:
         """Emit a structured waiting signal for a contended session/account."""
         self._emit("res_wait", phone=clean_phone,
@@ -1408,42 +1697,85 @@ class EnterpriseDMSender:
         target: Any,
         final_text: Optional[str],
         media_path: str,
+        media_msg,  # cached media message from cache channel
+        fp_seed: str,
+        target_idx: int,
     ) -> str:
-        """Resolve the entity and deliver the DM payload. Returns "sent"."""
-        entities = list(iter_dm_entities(target))
-        if not entities:
-            raise ValueError("unresolvable_peer: need access_hash or username")
+        """
+        Contact-first DM delivery:
+        1. If target has phone: ImportContacts → get InputUser → send
+        2. If no phone: fallback to username (costs resolveUsername)
+        3. Send typing, delay, then send/forward
+        4. Delete contact after
+        """
+        phone = target.get("phone") if isinstance(target, dict) else None
+        first_name = target.get("first_name", "Friend") if isinstance(target, dict) else "Friend"
+        last_name = target.get("last_name", "") if isinstance(target, dict) else ""
+        username = target.get("username", "") if isinstance(target, dict) else None
 
-        send_kwargs = {"link_preview": False, "parse_mode": None}
-        last_exc: Optional[BaseException] = None
-        for entity in entities:
-            try:
-                if media_path and os.path.exists(str(media_path)):
-                    is_voice = str(media_path).lower().endswith((".ogg", ".mp3", ".m4a"))
-                    attributes = [DocumentAttributeAudio(voice=True)] if is_voice else None
-                    await client.send_file(
-                        entity, str(media_path), caption=final_text,
-                        voice_note=is_voice, attributes=attributes,
-                        parse_mode=None,
+        # Text variant per account+target
+        text = variant_text(final_text or "", fp_seed, target_idx) if final_text else ""
+
+        peer = None
+        imported = False
+        base_cid = make_client_id(int(time.time()) & 0x7FFFFFFF, target_idx)
+
+        try:
+            if phone:
+                # Contact-first path
+                res = await client(ImportContactsRequest([
+                    InputPhoneContact(
+                        client_id=base_cid,
+                        phone=phone,
+                        first_name=first_name[:32],
+                        last_name=last_name[:32],
                     )
-                else:
-                    if final_text is None:
-                        raise ValueError("Cannot send an empty text message.")
-                    await client.send_message(entity, final_text, **send_kwargs)
-                return "sent"
-            except Exception as exc:
-                if type(exc).__name__ not in _PEER_FALLBACK_ERRORS:
-                    raise
-                last_exc = exc
-                logger.info(
-                    "DM_PEER_FALLBACK | err=%s | tried=%s",
-                    type(exc).__name__,
-                    type(entity).__name__,
-                )
-                continue
-        if last_exc is not None:
-            raise last_exc
-        raise ValueError("unresolvable_peer: need access_hash or username")
+                ]))
+                if not res.imported:
+                    raise ValueError(f"ImportContacts failed for {phone}")
+                uid = res.imported[0].user_id
+                hash_by_uid = {u.id: u.access_hash for u in res.users if u.access_hash}
+                if uid not in hash_by_uid:
+                    raise ValueError(f"No access_hash for imported user {uid}")
+                peer = InputUser(uid, hash_by_uid[uid])
+                imported = True
+            elif username:
+                # Fallback: username (costs resolveUsername)
+                peer = await client.get_input_entity(username)
+            else:
+                raise ValueError("Target has no phone or username")
+
+            # Send typing indicator
+            await client.send_typing(peer)
+            await asyncio.sleep(random.uniform(2, 5))
+
+            # Send or forward
+            if media_msg:
+                await client(ForwardMessagesRequest(
+                    from_peer=media_msg.chat_id,
+                    id=[media_msg.id],
+                    to_peer=peer,
+                    random_id=[random.getrandbits(63)],
+                    drop_author=True,
+                ))
+            elif text:
+                await client.send_message(peer, text, link_preview=False, parse_mode=None)
+            else:
+                raise ValueError("No media or text to send")
+
+            return "sent"
+        except Exception as exc:
+            # Check if it's a peer fallback error
+            if type(exc).__name__ in _PEER_FALLBACK_ERRORS:
+                raise
+            raise
+        finally:
+            # Clean up imported contact
+            if imported and phone:
+                try:
+                    await client(DeleteContactsRequest(id=[peer]))
+                except Exception:
+                    pass
 
 
 def setup_dmsender_handlers(bot: TelegramClient, db, proxy_manager=None,

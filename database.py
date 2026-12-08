@@ -2600,4 +2600,123 @@ class SuiteDatabase:
         except AutoReconnect:
             logger.warning("MongoDB already disconnected on close (ignored).")
         except Exception as e:
-            logger.error(f"Error closing MongoDB: {e}")        
+            logger.error(f"Error closing MongoDB: {e}")
+
+    # ────────────────────────────────────────────────────────────────
+    # FLOOD TRACKING & QUARANTINE
+    # ────────────────────────────────────────────────────────────────
+    def get_flood(self, phone: str) -> Dict[str, Any]:
+        """Get flood tracking document for an account."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return {}
+        self._check_open()
+        doc = self.src_accounts.find_one(
+            {"phone": clean_phone},
+            {"flood": 1, "flood.stage": 1, "flood.peer_count_7d": 1, "flood.last_at": 1,
+             "flood.until": 1, "flood.last_appeal_at": 1}
+        )
+        return doc.get("flood", {}) if doc else {}
+
+    def set_flood(self, phone: str, flood_doc: Dict[str, Any]) -> None:
+        """Update flood tracking document for an account."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return
+        self._check_open()
+        self.src_accounts.update_one(
+            {"phone": clean_phone},
+            {"$set": {"flood": flood_doc}},
+        )
+        self._session_cache.invalidate(f"session:{clean_phone}")
+
+    def quarantine(self, phone: str, reason: str) -> None:
+        """Permanently quarantine an account (status -> quarantined)."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return
+        self._check_open()
+        self.src_accounts.update_one(
+            {"phone": clean_phone},
+            {"$set": {
+                "status": "quarantined",
+                "revocation_reason": reason,
+                "last_updated": datetime.now(timezone.utc),
+            }},
+        )
+        self._session_cache.invalidate(f"session:{clean_phone}")
+        self._stats_cache.invalidate("status_bar")
+        logger.warning(f"Account {clean_phone} quarantined: {reason}")
+
+    # ────────────────────────────────────────────────────────────────
+    # OPS DAILY CAPS (per account, per day)
+    # ────────────────────────────────────────────────────────────────
+    def get_ops(self, phone: str, day_key: str) -> Dict[str, int]:
+        """Get daily ops counters for an account."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return {"adds": 0, "dms": 0}
+        self._check_open()
+        doc = self.src_accounts.find_one(
+            {"phone": clean_phone},
+            {f"ops.{day_key}": 1}
+        )
+        return doc.get("ops", {}).get(day_key, {"adds": 0, "dms": 0}) if doc else {"adds": 0, "dms": 0}
+
+    def increment_ops(self, phone: str, day_key: str, adds: int = 0, dms: int = 0) -> Dict[str, int]:
+        """Increment daily ops counters atomically."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return {"adds": 0, "dms": 0}
+        self._check_open()
+        inc = {}
+        if adds:
+            inc[f"ops.{day_key}.adds"] = adds
+        if dms:
+            inc[f"ops.{day_key}.dms"] = dms
+        if not inc:
+            return self.get_ops(phone, day_key)
+        self.src_accounts.update_one(
+            {"phone": clean_phone},
+            {"$inc": inc, "$set": {"last_updated": datetime.now(timezone.utc)}},
+        )
+        return self.get_ops(phone, day_key)
+
+    def check_daily_cap(self, phone: str, day_key: str, cap_type: str) -> bool:
+        """Check if account has remaining capacity for type ('adds' or 'dms')."""
+        caps = {"adds": CONFIG.get("ADDER_DAILY_CAP", 50), "dms": CONFIG.get("DM_DAILY_CAP", 25)}
+        cap = caps.get(cap_type, 999)
+        if cap <= 0:
+            return True
+        ops = self.get_ops(phone, day_key)
+        return ops.get(cap_type, 0) < cap
+
+    # ────────────────────────────────────────────────────────────────
+    # GROUP METADATA (for adder preflight & wall tracking)
+    # ────────────────────────────────────────────────────────────────
+    def upsert_group_meta(self, peer_id: int, data: Dict[str, Any]) -> None:
+        """Insert or update group metadata."""
+        self._check_open()
+        payload = {"peer_id": peer_id, **data, "updated_at": datetime.now(timezone.utc)}
+        self.db.groups.update_one(
+            {"peer_id": peer_id},
+            {"$set": payload, "$setOnInsert": {"created_at": datetime.now(timezone.utc)}},
+            upsert=True,
+        )
+
+    def get_group_meta(self, peer_id: int) -> Optional[Dict[str, Any]]:
+        """Get group metadata."""
+        self._check_open()
+        return self.db.groups.find_one({"peer_id": peer_id})
+
+    def mark_group_wall_hit(self, peer_id: int, invite_link: str = "") -> None:
+        """Mark group as having hit the 200-member wall."""
+        self._check_open()
+        self.db.groups.update_one(
+            {"peer_id": peer_id},
+            {"$set": {
+                "wall_hit_at": datetime.now(timezone.utc),
+                "invite_link": invite_link,
+                "can_add": False,
+            }},
+        )        

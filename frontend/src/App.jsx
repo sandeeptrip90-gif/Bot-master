@@ -253,41 +253,67 @@ function ProfileOverlay({ account, onClose, api }) {
   const [sessions, setSessions] = useState([]);
   const [toast, setToast] = useState(null);
   const [status, setStatus] = useState(null); // { has_2fa, email_unconfirmed, email_verified, pending_reset_date, has_recovery }
+  const [emailSentTo, setEmailSentTo] = useState("");
 
   // Form states
-  const [editData, setEditData] = useState({ first_name: "", last_name: "", about: "" });
+  const [editData, setEditData] = useState({ first_name: "", last_name: "", about: "", username: "" });
   const [photoFile, setPhotoFile] = useState(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const photoInputRef = useRef(null);
   const [twofaAction, setTwofaAction] = useState("enable");
   const [twofaCurrentPassword, setTwofaCurrentPassword] = useState("");
   const [twofaNewPassword, setTwofaNewPassword] = useState("");
+  const [twofaConfirmPassword, setTwofaConfirmPassword] = useState("");
+  const [twofaHint, setTwofaHint] = useState("");
   const [twofaLoading, setTwofaLoading] = useState(false);
-  const [emailAction, setEmailAction] = useState("add");
   const [emailValue, setEmailValue] = useState("");
   const [emailPassword, setEmailPassword] = useState("");
   const [emailCode, setEmailCode] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [privacy, setPrivacy] = useState({});
+  const [privacyLoading, setPrivacyLoading] = useState(false);
+  const [privacySaving, setPrivacySaving] = useState(false);
 
   useEffect(() => {
     if (account?.phone) {
       loadProfile();
       loadStatus();
       loadSessions();
+      loadPrivacy();
     }
   }, [account?.phone]);
+
+  // Keep the 2FA action in sync with the loaded status.
+  useEffect(() => {
+    if (!status) return;
+    if (status.has_2fa && twofaAction === "enable") setTwofaAction("change");
+    if (!status.has_2fa && twofaAction !== "enable") setTwofaAction("enable");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status?.has_2fa]);
 
   const showToast = (message, type = "success") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
 
+  const realUsername = (u) => (u && u !== "No Username Set" ? u : "");
+
   const loadProfile = async () => {
     if (!account?.phone) return;
     setLoading(true);
     try {
       const res = await api.getProfile(account.phone);
-      if (isOk(res)) setProfile(res);
+      if (isOk(res)) {
+        setProfile(res);
+        const parts = String(res.full_name || "").trim().split(/\s+/).filter(Boolean);
+        setEditData({
+          first_name: res.first_name || parts[0] || "",
+          last_name: res.last_name || parts.slice(1).join(" ") || "",
+          about: res.about || "",
+          username: realUsername(res.username),
+        });
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -318,14 +344,35 @@ function ProfileOverlay({ account, onClose, api }) {
     }
   };
 
+  const loadPrivacy = async () => {
+    if (!account?.phone) return;
+    setPrivacyLoading(true);
+    try {
+      const res = await api.getPrivacy(account.phone);
+      if (isOk(res)) setPrivacy(res.privacy || {});
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setPrivacyLoading(false);
+    }
+  };
+
   const handleEditProfile = async () => {
     if (!account?.phone) return;
+    const username = editData.username.trim().replace(/^@/, "");
+    if (username && !/^[a-zA-Z0-9_]{5,32}$/.test(username)) {
+      return showToast("Username must be 5-32 characters: letters, digits and underscores", "error");
+    }
     setLoading(true);
     try {
-      const res = await api.editProfile(account.phone, editData);
+      const res = await api.editProfile(account.phone, {
+        first_name: editData.first_name,
+        last_name: editData.last_name,
+        about: editData.about,
+        username,
+      });
       if (isOk(res)) {
         showToast("Profile updated");
-        setProfile(prev => prev ? { ...prev, full_name: res.full_name, username: res.username, about: res.about } : null);
         loadProfile();
       } else showToast(failReason(res), "error");
     } catch (e) {
@@ -340,7 +387,7 @@ function ProfileOverlay({ account, onClose, api }) {
     if (!file) return;
     if (!file.type.startsWith("image/")) return showToast("Please select an image", "error");
     if (file.size > 5 * 1024 * 1024) return showToast("Image too large (max 5MB)", "error");
-    
+
     setPhotoFile(file);
     setPhotoPreview(URL.createObjectURL(file));
   };
@@ -352,7 +399,6 @@ function ProfileOverlay({ account, onClose, api }) {
       const res = await api.updateProfilePhoto(account.phone, photoFile);
       if (isOk(res)) {
         showToast("Profile photo updated");
-        setProfile(prev => prev ? { ...prev, profile_pic: res.profile_pic } : null);
         setPhotoFile(null);
         setPhotoPreview(null);
         loadProfile();
@@ -366,20 +412,23 @@ function ProfileOverlay({ account, onClose, api }) {
 
   const handle2FA = async () => {
     if (!account?.phone) return;
+    if ((twofaAction === "enable" || twofaAction === "change") && twofaNewPassword !== twofaConfirmPassword) {
+      return showToast("New passwords do not match", "error");
+    }
     setTwofaLoading(true);
     try {
       const payload = {
         action: twofaAction,
         current_password: twofaCurrentPassword,
         new_password: twofaNewPassword,
+        hint: twofaHint,
       };
       const res = await api.toggle2FA(account.phone, payload);
       if (isOk(res)) {
-        showToast(`2FA ${twofaAction}d`);
-        if (twofaAction === "enable" || twofaAction === "change") {
-          setTwofaCurrentPassword("");
-          setTwofaNewPassword("");
-        }
+        showToast(twofaAction === "enable" ? "2FA enabled" : twofaAction === "disable" ? "2FA disabled" : "2FA password changed");
+        setTwofaCurrentPassword("");
+        setTwofaNewPassword("");
+        setTwofaConfirmPassword("");
         loadStatus();
         loadProfile();
       } else showToast(failReason(res), "error");
@@ -390,23 +439,34 @@ function ProfileOverlay({ account, onClose, api }) {
     }
   };
 
-  const handleEmail = async () => {
+  const handleEmail = async (overrideAction) => {
     if (!account?.phone) return;
+    const action = overrideAction || "add";
     setEmailLoading(true);
     try {
-      const payload = {
-        action: emailAction,
-        email: emailValue,
+      const res = await api.manageEmail(account.phone, {
+        action,
+        email: emailValue.trim() || emailSentTo,
         password: emailPassword,
-        code: emailCode,
-      };
-      const res = await api.manageEmail(account.phone, payload);
+        code: emailCode.trim(),
+      });
       if (isOk(res)) {
-        showToast(`Email ${emailAction}d`);
-        if (emailAction === "add" || emailAction === "remove") {
+        if (action === "add") {
+          setEmailSentTo(emailValue.trim());
           setEmailValue("");
           setEmailPassword("");
+          showToast("Verification code sent — check your inbox");
+        } else if (action === "verify") {
           setEmailCode("");
+          setEmailSentTo("");
+          showToast("Recovery email verified");
+        } else if (action === "remove") {
+          setEmailPassword("");
+          showToast("Recovery email removed");
+        } else if (action === "resend") {
+          showToast("Verification code resent");
+        } else {
+          showToast(`Email ${action}d`);
         }
         loadStatus();
         loadProfile();
@@ -427,7 +487,7 @@ function ProfileOverlay({ account, onClose, api }) {
       const res = await api.terminateSession(account.phone, payload);
       if (isOk(res)) {
         showToast(terminateAll ? "All other sessions terminated" : "Session terminated");
-        setSessions(res.sessions || []);
+        loadSessions();
       } else showToast(failReason(res), "error");
     } catch (e) {
       showToast("Failed to terminate session", "error");
@@ -436,222 +496,292 @@ function ProfileOverlay({ account, onClose, api }) {
     }
   };
 
+  const handleSavePrivacy = async () => {
+    if (!account?.phone) return;
+    const toSave = Object.fromEntries(
+      Object.entries(privacy).filter(([, v]) => ["everyone", "contacts", "nobody"].includes(v))
+    );
+    if (Object.keys(toSave).length === 0) {
+      return showToast("Nothing to save — pick Everyone, My contacts or Nobody first", "error");
+    }
+    setPrivacySaving(true);
+    try {
+      const res = await api.setPrivacy(account.phone, toSave);
+      if (isOk(res)) {
+        showToast("Privacy settings saved");
+        setPrivacy((prev) => ({ ...prev, ...(res.privacy || {}) }));
+      } else showToast(failReason(res), "error");
+    } catch (e) {
+      showToast("Failed to save privacy", "error");
+    } finally {
+      setPrivacySaving(false);
+    }
+  };
+
   if (!account?.phone) return null;
 
   // Determine available actions based on current status
   const has2FA = status?.has_2fa === true;
-  const hasVerifiedEmail = status?.email_verified && status.email_verified.length > 0;
-  const hasUnconfirmedEmail = status?.email_unconfirmed && status.email_unconfirmed.length > 0;
-  const hasRecovery = status?.has_recovery === true;
+  const hasVerifiedEmail = Boolean(status?.email_verified);
+  const hasUnconfirmedEmail = Boolean(status?.email_unconfirmed);
   const pendingReset = status?.pending_reset_date && status.pending_reset_date > 0;
+  const displayName = profile?.full_name || account?.first_name || "Loading...";
+  const username = realUsername(profile?.username || account?.username);
+  const fmtDate = (ts) => {
+    if (!ts) return "Unknown";
+    const d = typeof ts === "number" ? new Date(ts * 1000) : new Date(ts);
+    return Number.isNaN(d.getTime()) ? "Unknown" : d.toLocaleString();
+  };
 
   const tabs = [
-    { id: "profile", label: "Profile", icon: "👤" },
-    { id: "verification", label: "Verification", icon: "🔐" },
-    { id: "sessions", label: "Sessions", icon: "📱" },
+    { id: "profile", label: "Profile" },
+    { id: "verification", label: "Verification" },
+    { id: "sessions", label: "Sessions" },
+    { id: "privacy", label: "Privacy" },
+  ];
+  const tabIndex = Math.max(0, tabs.findIndex((t) => t.id === activeTab));
+
+  const PRIVACY_ROWS = [
+    ["phone_number", "Phone number"],
+    ["last_seen", "Last seen & online"],
+    ["profile_photo", "Profile photo"],
+    ["bio", "Bio"],
+    ["birthday", "Birthday"],
+    ["forwards", "Forwarded messages"],
+    ["group_invites", "Who can add me to groups"],
+    ["calls", "Who can call me"],
+    ["call_p2p", "Peer-to-peer calls"],
+    ["voice_messages", "Voice messages"],
   ];
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card profile-overlay" onClick={(e) => e.stopPropagation()}>
-        <div className="overlay-header">
-          <div className="profile-header">
-            <div className="avatar-large" style={{ backgroundImage: profile?.profile_pic ? `url(${profile.profile_pic})` : "none" }}>
-              {profile?.profile_pic ? null : (profile?.full_name || account?.first_name || "?")[0].toUpperCase()}
+    <div className="modal" onClick={onClose}>
+      <div className="modal-card wide profile-card" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-h profile-head-row">
+          <div className="profile-head">
+            <div
+              className="avatar-large"
+              style={profile?.profile_pic ? { backgroundImage: `url(${profile.profile_pic})` } : undefined}
+            >
+              {profile?.profile_pic ? null : displayName.charAt(0).toUpperCase()}
             </div>
-            <div className="profile-info">
-              <h2>{profile?.full_name || account?.first_name || "Loading..."}</h2>
-              <p>@{profile?.username || account?.username || "No Username Set"}</p>
-              <p className="phone">+{profile?.phone || account?.phone}</p>
+            <div className="profile-id">
+              <h3>{displayName}</h3>
+              <p className="profile-sub">
+                {username ? <span className="profile-at">@{username}</span> : <span className="profile-at muted">no username</span>}
+                <span className="profile-dot">·</span>+{profile?.phone || account?.phone}
+              </p>
             </div>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">×</button>
+          <button className="icon-btn profile-close" type="button" onClick={onClose} aria-label="Close">×</button>
         </div>
 
-        {toast && <div className={`toast-inline ${toast.type}`}>{toast.message}</div>}
-
-        <div className="overlay-tabs">
+        <div className="profile-tabs" style={{ "--tab-count": tabs.length }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              className={`tab-btn ${activeTab === tab.id ? "active" : ""}`}
+              type="button"
+              className={activeTab === tab.id ? "active" : ""}
               onClick={() => setActiveTab(tab.id)}
             >
-              <span>{tab.icon}</span> {tab.label}
+              {tab.label}
             </button>
           ))}
+          <i className="profile-tabs-thumb" style={{ transform: `translateX(${tabIndex * 100}%)` }} />
         </div>
 
-        <div className="overlay-content">
+        <div className="modal-b profile-body">
+          {toast && <div className={`toast-inline ${toast.type}`}>{toast.message}</div>}
+
           {/* Profile Tab */}
           {activeTab === "profile" && (
-            <div className="tab-panel">
-              <div className="form-group">
-                <label>Profile Photo</label>
+            <div className="profile-stack">
+              <div className="field">
+                <span>Profile Photo</span>
                 <div className="photo-upload">
-                  <div className="photo-preview" style={{ backgroundImage: photoPreview ? `url(${photoPreview})` : (profile?.profile_pic ? `url(${profile.profile_pic})` : "none") }}>
-                    {photoPreview || profile?.profile_pic ? null : (profile?.full_name || account?.first_name || "?")[0].toUpperCase()}
+                  <div
+                    className="photo-preview"
+                    style={{ backgroundImage: photoPreview ? `url(${photoPreview})` : profile?.profile_pic ? `url(${profile.profile_pic})` : undefined }}
+                  >
+                    {photoPreview || profile?.profile_pic ? null : displayName.charAt(0).toUpperCase()}
                   </div>
                   <div className="photo-actions">
-                    <input type="file" accept="image/*" onChange={handlePhotoUpload} hidden id="photoInput" ref={(r) => window.photoInputRef = r} />
-                    <button className="btn secondary" type="button" onClick={() => window.photoInputRef?.click()}>
+                    <input type="file" accept="image/*" onChange={handlePhotoUpload} hidden ref={photoInputRef} />
+                    <button className="btn ghost" type="button" onClick={() => photoInputRef.current?.click()}>
                       {photoFile ? "Change Photo" : "Upload Photo"}
                     </button>
-                    {photoFile && <button className="btn primary" type="button" onClick={handleSavePhoto} disabled={loading}>Save</button>}
+                    {photoFile && (
+                      <button className="btn primary" type="button" onClick={handleSavePhoto} disabled={loading}>
+                        Save Photo
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group half">
-                  <label>First Name</label>
-                  <input type="text" value={editData.first_name} onChange={(e) => setEditData({...editData, first_name: e.target.value})} placeholder="First name" />
-                </div>
-                <div className="form-group half">
-                  <label>Last Name</label>
-                  <input type="text" value={editData.last_name} onChange={(e) => setEditData({...editData, last_name: e.target.value})} placeholder="Last name" />
-                </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <label className="field">
+                  <span>First Name</span>
+                  <input type="text" value={editData.first_name} onChange={(e) => setEditData({ ...editData, first_name: e.target.value })} placeholder="First name" />
+                </label>
+                <label className="field">
+                  <span>Last Name</span>
+                  <input type="text" value={editData.last_name} onChange={(e) => setEditData({ ...editData, last_name: e.target.value })} placeholder="Last name" />
+                </label>
               </div>
 
-              <div className="form-group">
-                <label>Bio (About)</label>
-                <textarea value={editData.about} onChange={(e) => setEditData({...editData, about: e.target.value})} placeholder="Tell something about yourself" rows={3} />
-              </div>
+              <label className="field">
+                <span>Username</span>
+                <input type="text" value={editData.username} onChange={(e) => setEditData({ ...editData, username: e.target.value.replace(/^@/, "") })} placeholder="username" />
+                <small className="field-hint">5–32 characters: letters, digits, underscores. Leave empty to remove your username.</small>
+              </label>
 
-              <div className="form-actions">
-                <button className="btn primary" onClick={handleEditProfile} disabled={loading}>Save Changes</button>
+              <label className="field">
+                <span>Bio</span>
+                <textarea value={editData.about} onChange={(e) => setEditData({ ...editData, about: e.target.value })} placeholder="Tell something about yourself" rows={3} />
+              </label>
+
+              <div className="profile-actions">
+                <button className="btn primary" type="button" onClick={handleEditProfile} disabled={loading}>
+                  {loading ? "Saving…" : "Save Changes"}
+                </button>
               </div>
             </div>
           )}
 
           {/* Verification Tab */}
           {activeTab === "verification" && (
-            <div className="tab-panel">
-              <div className="section-card">
-                <h3>Two-Factor Authentication</h3>
-                <p className="section-desc">Secure your account with an additional password.</p>
-                
-                {/* Status Display */}
-                <div className="status-display">
-                  <div className={`status-badge ${has2FA ? "enabled" : "disabled"}`}>
-                    {has2FA ? "🔒 Enabled" : "🔓 Disabled"}
-                  </div>
-                  {has2FA && <span className="status-hint">2FA password is required for sensitive actions</span>}
-                  {!has2FA && <span className="status-hint">Enable 2FA to protect your account</span>}
-                  {pendingReset && <span className="status-hint warning">⚠️ Password reset pending - will auto-disable on {new Date(pendingReset * 1000).toLocaleDateString()}</span>}
+            <div className="profile-stack">
+              <div className="card profile-section">
+                <div className="profile-section-head">
+                  <h4>Two-Step Verification</h4>
+                  <em className={`badge ${has2FA ? "active" : "banned"}`}>{has2FA ? "enabled" : "disabled"}</em>
                 </div>
+                <p className="field-hint">
+                  {has2FA
+                    ? "A 2FA password is required in addition to the login code."
+                    : "Not enabled — anyone with your login code could sign in as you."}
+                </p>
+                {pendingReset && (
+                  <p className="field-hint warn">
+                    ⚠️ Password reset pending — 2FA will auto-disable on {new Date(pendingReset * 1000).toLocaleDateString()}.
+                  </p>
+                )}
 
-                {/* Actions based on current state */}
                 {has2FA ? (
                   <>
-                    <div className="form-group">
-                      <label>Action</label>
+                    <label className="field">
+                      <span>Action</span>
                       <select value={twofaAction} onChange={(e) => setTwofaAction(e.target.value)}>
                         <option value="change">Change 2FA Password</option>
-                        <option value="disable">Disable 2FA</option>
+                        <option value="disable">Turn Off 2FA</option>
                       </select>
-                    </div>
-
-                    <div className="form-group">
-                      <label>Current 2FA Password</label>
-                      <input type="password" value={twofaCurrentPassword} onChange={(e) => setTwofaCurrentPassword(e.target.value)} placeholder="Enter current 2FA password" required />
-                    </div>
-
-                    {(twofaAction === "change") && (
-                      <div className="form-group">
-                        <label>New 2FA Password</label>
-                        <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Enter new 2FA password" required />
-                      </div>
+                    </label>
+                    <label className="field">
+                      <span>Current 2FA Password</span>
+                      <input type="password" value={twofaCurrentPassword} onChange={(e) => setTwofaCurrentPassword(e.target.value)} placeholder="Enter current 2FA password" />
+                    </label>
+                    {twofaAction === "change" && (
+                      <>
+                        <label className="field">
+                          <span>New 2FA Password</span>
+                          <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Enter new 2FA password" />
+                        </label>
+                        <label className="field">
+                          <span>Confirm New Password</span>
+                          <input type="password" value={twofaConfirmPassword} onChange={(e) => setTwofaConfirmPassword(e.target.value)} placeholder="Repeat new 2FA password" />
+                        </label>
+                      </>
                     )}
-
-                    <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
-                      {twofaLoading ? "Processing..." : ` ${twofaAction.charAt(0).toUpperCase() + twofaAction.slice(1)} 2FA`}
-                    </button>
+                    <label className="field">
+                      <span>Password Hint (optional)</span>
+                      <input type="text" value={twofaHint} onChange={(e) => setTwofaHint(e.target.value)} placeholder="Shown when logging in" />
+                    </label>
+                    <div className="profile-actions">
+                      <button className="btn primary" type="button" onClick={handle2FA} disabled={twofaLoading}>
+                        {twofaLoading ? "Processing…" : twofaAction === "change" ? "Change Password" : "Turn Off 2FA"}
+                      </button>
+                    </div>
                   </>
                 ) : (
                   <>
-                    <button className="btn primary" onClick={handle2FA} disabled={twofaLoading}>
-                      {twofaLoading ? "Enabling..." : " Enable 2FA"}
-                    </button>
-                    {twofaAction !== "enable" && setTwofaAction("enable")}
+                    <label className="field">
+                      <span>New 2FA Password</span>
+                      <input type="password" value={twofaNewPassword} onChange={(e) => setTwofaNewPassword(e.target.value)} placeholder="Choose a 2FA password" />
+                    </label>
+                    <label className="field">
+                      <span>Confirm New Password</span>
+                      <input type="password" value={twofaConfirmPassword} onChange={(e) => setTwofaConfirmPassword(e.target.value)} placeholder="Repeat the password" />
+                    </label>
+                    <label className="field">
+                      <span>Password Hint (optional)</span>
+                      <input type="text" value={twofaHint} onChange={(e) => setTwofaHint(e.target.value)} placeholder="Shown when logging in" />
+                    </label>
+                    <div className="profile-actions">
+                      <button className="btn primary" type="button" onClick={handle2FA} disabled={twofaLoading}>
+                        {twofaLoading ? "Enabling…" : "Enable 2FA"}
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
 
-              <div className="section-card">
-                <h3>Email for Recovery</h3>
-                <p className="section-desc">Add an email to recover your 2FA password if forgotten.</p>
-                
-                {/* Email Status Display */}
-                <div className="status-display">
-                  {hasVerifiedEmail && (
-                    <div className="status-badge verified">
-                      ✅ Verified: {status.email_verified}
-                    </div>
-                  )}
-                  {hasUnconfirmedEmail && !hasVerifiedEmail && (
-                    <div className="status-badge pending">
-                      ⏳ Pending verification: {status.email_unconfirmed}
-                    </div>
-                  )}
-                  {!hasVerifiedEmail && !hasUnconfirmedEmail && (
-                    <div className="status-badge disabled">
-                      📭 No recovery email set
-                    </div>
-                  )}
-                  {hasVerifiedEmail && <span className="status-hint">This email can be used to recover your 2FA password</span>}
-                  {hasUnconfirmedEmail && !hasVerifiedEmail && <span className="status-hint">Check your email for the verification code</span>}
-                  {!hasVerifiedEmail && !hasUnconfirmedEmail && <span className="status-hint">Add an email to enable password recovery</span>}
+              <div className="card profile-section">
+                <div className="profile-section-head">
+                  <h4>Recovery Email</h4>
+                  {hasVerifiedEmail && <em className="badge active">verified</em>}
+                  {hasUnconfirmedEmail && !hasVerifiedEmail && <em className="badge flood">pending</em>}
+                  {!hasVerifiedEmail && !hasUnconfirmedEmail && <em className="badge banned">not set</em>}
                 </div>
+                <p className="field-hint">
+                  {hasVerifiedEmail
+                    ? `Recovery email: ${status.email_verified} — can be used to reset your 2FA password.`
+                    : hasUnconfirmedEmail
+                      ? `Awaiting verification${emailSentTo ? ` (code sent to ${emailSentTo})` : ""}: ${status.email_unconfirmed}.`
+                      : "No recovery email set — if you forget your 2FA password you cannot recover this account."}
+                </p>
 
-                {/* Actions based on current state */}
                 {!hasVerifiedEmail && !hasUnconfirmedEmail && (
                   <>
-                    <div className="form-group">
-                      <label>Email</label>
-                      <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} placeholder="your@email.com" required />
+                    <label className="field">
+                      <span>Email</span>
+                      <input type="email" value={emailValue} onChange={(e) => setEmailValue(e.target.value)} placeholder="you@example.com" />
+                    </label>
+                    <label className="field">
+                      <span>Current 2FA Password</span>
+                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" />
+                    </label>
+                    <div className="profile-actions">
+                      <button className="btn primary" type="button" onClick={() => handleEmail("add")} disabled={emailLoading}>
+                        {emailLoading ? "Sending…" : "Add Email"}
+                      </button>
                     </div>
-                    <div className="form-group">
-                      <label>2FA Password</label>
-                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password (required)" required />
-                    </div>
-                    <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
-                      {emailLoading ? "Adding..." : " Add Email"}
-                    </button>
                   </>
                 )}
 
                 {hasUnconfirmedEmail && !hasVerifiedEmail && (
                   <>
-                    <div className="form-group">
-                      <label>Verification Code</label>
-                      <input type="text" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="Code sent to email" required />
-                    </div>
-                    <div className="form-group">
-                      <label>2FA Password</label>
-                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
-                    </div>
-                    <div className="form-actions">
-                      <button className="btn primary" onClick={handleEmail} disabled={emailLoading}>
-                        {emailLoading ? "Verifying..." : " Verify Email"}
-                      </button>
-                      <button className="btn secondary" type="button" onClick={() => { setEmailAction("resend"); handleEmail(); }} disabled={emailLoading}>
+                    <label className="field">
+                      <span>Verification Code</span>
+                      <input type="text" value={emailCode} onChange={(e) => setEmailCode(e.target.value)} placeholder="Code sent to your email" />
+                    </label>
+                    <div className="profile-actions">
+                      <button className="btn ghost" type="button" onClick={() => handleEmail("resend")} disabled={emailLoading}>
                         Resend Code
+                      </button>
+                      <button className="btn primary" type="button" onClick={() => handleEmail("verify")} disabled={emailLoading}>
+                        {emailLoading ? "Verifying…" : "Verify Email"}
                       </button>
                     </div>
                   </>
                 )}
 
                 {hasVerifiedEmail && (
-                  <>
-                    <div className="form-group">
-                      <label>2FA Password</label>
-                      <input type="password" value={emailPassword} onChange={(e) => setEmailPassword(e.target.value)} placeholder="Enter 2FA password" required />
-                    </div>
-                    <button className="btn danger" onClick={() => { setEmailAction("remove"); handleEmail(); }} disabled={emailLoading}>
-                      {emailLoading ? "Removing..." : " Remove Email"}
+                  <div className="profile-actions">
+                    <button className="btn danger" type="button" onClick={() => handleEmail("remove")} disabled={emailLoading}>
+                      {emailLoading ? "Removing…" : "Remove Recovery Email"}
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -659,16 +789,18 @@ function ProfileOverlay({ account, onClose, api }) {
 
           {/* Sessions Tab */}
           {activeTab === "sessions" && (
-            <div className="tab-panel">
-              <div className="sessions-header">
-                <h3>Active Sessions</h3>
-                <button className="btn danger small" onClick={() => handleTerminateSession("", true)} disabled={sessionsLoading}>
-                  Terminate All Other Sessions
-                </button>
+            <div className="profile-stack">
+              <div className="profile-section-head">
+                <h4>Active Sessions ({sessions.length})</h4>
+                {sessions.some((s) => !s.current) && (
+                  <button className="btn danger small" type="button" onClick={() => handleTerminateSession("", true)} disabled={sessionsLoading}>
+                    Terminate All Others
+                  </button>
+                )}
               </div>
-              
+
               {sessionsLoading ? (
-                <div className="loading">Loading sessions...</div>
+                <div className="empty">Loading sessions…</div>
               ) : sessions.length === 0 ? (
                 <div className="empty">No active sessions found</div>
               ) : (
@@ -676,15 +808,23 @@ function ProfileOverlay({ account, onClose, api }) {
                   {sessions.map((session, i) => (
                     <div key={session.hash || i} className={`session-row ${session.current ? "current" : ""}`}>
                       <div className="session-info">
-                        <span className="session-device">{session.device || "Unknown Device"}</span>
-                        <span className="session-platform">{session.platform} · {session.app}</span>
-                        <span className="session-meta">{session.ip} · {session.country}</span>
-                        <span className="session-date">Last active: {session.date_active ? new Date(session.date_active * 1000).toLocaleString() : "Unknown"}</span>
-                        {session.current && <span className="current-badge">Current</span>}
+                        <span className="session-device">
+                          {session.current ? "This device" : session.device || "Unknown device"}
+                          {session.current && <em className="badge active">current</em>}
+                        </span>
+                        <span className="session-platform">
+                          {[session.platform, session.system_version].filter(Boolean).join(" · ")}
+                          {session.app ? ` — ${session.app}${session.app_version ? ` ${session.app_version}` : ""}` : ""}
+                        </span>
+                        <span className="session-meta">{[session.ip, session.country].filter(Boolean).join(" · ") || "—"}</span>
+                        <span className="session-date">
+                          {session.current ? "Active now" : `Last active ${fmtDate(session.date_active)}`}
+                        </span>
                       </div>
                       {!session.current && (
-                        <button 
-                          className="btn danger small" 
+                        <button
+                          className="btn danger small"
+                          type="button"
                           onClick={() => handleTerminateSession(session.hash)}
                           disabled={sessionsLoading}
                         >
@@ -695,6 +835,38 @@ function ProfileOverlay({ account, onClose, api }) {
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Privacy Tab */}
+          {activeTab === "privacy" && (
+            <div className="card profile-section">
+              <div className="profile-section-head">
+                <h4>Privacy</h4>
+                {privacyLoading && <small className="field-hint">Loading…</small>}
+              </div>
+              <p className="field-hint">Who can see this information and contact you. Changes apply to the account immediately.</p>
+              {PRIVACY_ROWS.map(([key, label]) => (
+                <div className="privacy-row" key={key}>
+                  <span>{label}</span>
+                  <select
+                    className="bare privacy-select"
+                    value={privacy[key] || "custom"}
+                    onChange={(e) => setPrivacy((prev) => ({ ...prev, [key]: e.target.value }))}
+                    disabled={privacyLoading}
+                  >
+                    <option value="everyone">Everyone</option>
+                    <option value="contacts">My contacts</option>
+                    <option value="nobody">Nobody</option>
+                    <option value="custom">Custom (list-based)</option>
+                  </select>
+                </div>
+              ))}
+              <div className="profile-actions">
+                <button className="btn primary" type="button" onClick={handleSavePrivacy} disabled={privacySaving || privacyLoading}>
+                  {privacySaving ? "Saving…" : "Save Privacy"}
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -1271,6 +1443,7 @@ export default function App() {
         setCtxMenu(null);
         setSelectedIds([]);
         setInfoOpen(false);
+        setProfileOverlay(null);
       }
     };
     window.addEventListener("keydown", onKey);

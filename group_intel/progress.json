@@ -1,14 +1,14 @@
 {
   "phase": "enrichment",
-  "started": "2026-12-06T07:59:20+00:00",
-  "updated": "2026-12-06T08:03:54+00:00",
+  "started": "2026-12-07T21:36:59+00:00",
+  "updated": "2026-12-07T21:40:13+00:00",
   "total": 94,
   "done": 94,
   "ok": 94,
   "failed": 0,
-  "active": 42,
+  "active": 41,
   "with_link": 94,
-  "members": 10861,
+  "members": 10837,
   "current": "ADMIN PANEL MILLIONAIRE",
   "recent": [
     {
@@ -30,6 +30,69 @@
       "photo": "group_intel_photos/-1004309822933.jpg"
     },
     {
+      "title": "Ramkirshna, Ankit Barkoti and Arvind डाईवर",
+      "members": 2,
+      "category": "Other",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "low",
+      "photo": null
+    },
+    {
+      "title": "RINZO PAY EARNING PLATFORM",
+      "members": 10,
+      "category": "Earning/Jobs",
+      "msgs_7d": 2,
+      "link": true,
+      "risk": "high",
+      "photo": "group_intel_photos/-5197003347.jpg"
+    },
+    {
+      "title": "$$$ TRADE WITH LOGIC $$$",
+      "members": 48,
+      "category": "Crypto/Investment",
+      "msgs_7d": 300,
+      "link": true,
+      "risk": "medium",
+      "photo": "group_intel_photos/-1005731763528.jpg"
+    },
+    {
+      "title": "Eonnet Dabank",
+      "members": 13,
+      "category": "Entertainment/Sports",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "low",
+      "photo": null
+    },
+    {
+      "title": "Kumar Electronices",
+      "members": 9,
+      "category": "Other",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "low",
+      "photo": "group_intel_photos/-557236608.jpg"
+    },
+    {
+      "title": "Family of Prince",
+      "members": 2,
+      "category": "Other",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "low",
+      "photo": "group_intel_photos/-547010791.jpg"
+    },
+    {
+      "title": "Prince",
+      "members": 8,
+      "category": "Other",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "low",
+      "photo": "group_intel_photos/-523474799.jpg"
+    },
+    {
       "title": "🌍KASPA🪙POS🌍🤳💸💸",
       "members": 100,
       "category": "Crypto/Investment",
@@ -39,13 +102,13 @@
       "photo": "group_intel_photos/-1004388779060.jpg"
     },
     {
-      "title": "Crypto MLM Leader Ranjit Sarkar",
-      "members": 249,
-      "category": "Crypto/Investment",
+      "title": "Safeshop",
+      "members": 2,
+      "category": "Other",
       "msgs_7d": 0,
       "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-1003385820977.jpg"
+      "risk": "low",
+      "photo": "group_intel_photos/-497793363.jpg"
     },
     {
       "title": "Chitra mam Colling members",
@@ -55,6 +118,15 @@
       "link": true,
       "risk": "low",
       "photo": "group_intel_photos/-1002392751082.jpg"
+    },
+    {
+      "title": "Crypto MLM Leader Ranjit Sarkar",
+      "members": 247,
+      "category": "Crypto/Investment",
+      "msgs_7d": 0,
+      "link": true,
+      "risk": "high",
+      "photo": "group_intel_photos/-1003385820977.jpg"
     },
     {
       "title": "Tiger Team VIP Trade",
@@ -76,9 +148,9 @@
     },
     {
       "title": "New launching company",
-      "members": 204,
+      "members": 203,
       "category": "Earning/Jobs",
-      "msgs_7d": 10,
+      "msgs_7d": 12,
       "link": true,
       "risk": "high",
       "photo": "group_intel_photos/-1003989531101.jpg"
@@ -93,15 +165,6 @@
       "photo": "group_intel_photos/-1002287212145.jpg"
     },
     {
-      "title": "Earn easy online",
-      "members": 1,
-      "category": "Other",
-      "msgs_7d": 0,
-      "link": true,
-      "risk": "low",
-      "photo": null
-    },
-    {
       "title": "SOCIALpe digital carency",
       "members": 40,
       "category": "Earning/Jobs",
@@ -111,26 +174,8 @@
       "photo": null
     },
     {
-      "title": "Sushma021 Online Earning 💥💥💥",
-      "members": 38,
-      "category": "Earning/Jobs",
-      "msgs_7d": 2,
-      "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-1002403501764.jpg"
-    },
-    {
-      "title": "Riya TM and DEVENDRA",
-      "members": 2,
-      "category": "Other",
-      "msgs_7d": 0,
-      "link": true,
-      "risk": "low",
-      "photo": null
-    },
-    {
-      "title": "Ramkirshna, Ankit Barkoti and Arvind डाईवर",
-      "members": 2,
+      "title": "Earn easy online",
+      "members": 1,
       "category": "Other",
       "msgs_7d": 0,
       "link": true,
@@ -145,51 +190,6 @@
       "link": true,
       "risk": "low",
       "photo": "group_intel_photos/-1003818284283.jpg"
-    },
-    {
-      "title": "RINZO PAY EARNING PLATFORM",
-      "members": 10,
-      "category": "Earning/Jobs",
-      "msgs_7d": 2,
-      "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-5197003347.jpg"
-    },
-    {
-      "title": "$$$ TRADE WITH LOGIC $$$",
-      "members": 49,
-      "category": "Crypto/Investment",
-      "msgs_7d": 300,
-      "link": true,
-      "risk": "medium",
-      "photo": "group_intel_photos/-1005731763528.jpg"
-    },
-    {
-      "title": "𝐂𝐑𝐘𝐏𝐓𝐎 🌎 𝐂𝐔𝐑𝐑𝐄𝐍𝐂𝐘 📑 𝐄𝐗𝐂𝐇𝐀𝐍𝐆𝐄 🥇🥇 𝐂𝐎𝐌𝐏𝐀𝐍𝐘 🌏",
-      "members": 427,
-      "category": "Crypto/Investment",
-      "msgs_7d": 0,
-      "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-1003336198453.jpg"
-    },
-    {
-      "title": "GCV CONFIDENCIAL GROUP",
-      "members": 31,
-      "category": "Crypto/Investment",
-      "msgs_7d": 6,
-      "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-1003756736389.jpg"
-    },
-    {
-      "title": "Pi network Business Alliance west zone",
-      "members": 254,
-      "category": "Crypto/Investment",
-      "msgs_7d": 5,
-      "link": true,
-      "risk": "high",
-      "photo": "group_intel_photos/-1003555932880.jpg"
     }
   ],
   "elapsed": ""

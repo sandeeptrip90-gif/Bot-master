@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
 Filename: adder.py
+Batched invites, preflight, wall handling, daily caps, PeerFlood ladder.
 """
 
 import os
@@ -9,24 +10,37 @@ import time
 import asyncio
 import random
 import logging
+import hashlib
 from collections import deque
 from contextlib import asynccontextmanager
 from typing import List, Dict, Optional, Any, Tuple, AsyncIterator, Set
 from datetime import datetime, timedelta
 
 from telethon import TelegramClient
-from telethon.tl.functions.channels import InviteToChannelRequest, JoinChannelRequest
+from telethon.tl.functions.channels import (
+    InviteToChannelRequest, JoinChannelRequest, GetFullChannelRequest,
+    ToggleJoinRequestRequest,
+)
+from telethon.tl.functions.messages import (
+    ImportChatInviteRequest, CheckChatInviteRequest, GetFullChatRequest,
+    ExportChatInviteRequest,
+)
 from telethon.tl.functions.contacts import (
     AddContactRequest, DeleteContactsRequest, ImportContactsRequest,
 )
-from telethon.tl.functions.messages import ImportChatInviteRequest, CheckChatInviteRequest
-from telethon.tl.types import InputPeerChannel, InputPeerUser, InputUser, InputPhoneContact
+from telethon.tl.types import (
+    InputPeerChannel, InputPeerUser, InputUser, InputPhoneContact,
+    InputUserSelf,
+)
 from telethon.errors import (
     UserPrivacyRestrictedError, UserAlreadyParticipantError,
     FloodWaitError, PeerFloodError, UserIdInvalidError, MessageNotModifiedError,
     UserNotMutualContactError,
     AuthKeyUnregisteredError, SessionRevokedError,
     UserDeactivatedError, UserDeactivatedBanError,
+    UsersTooMuchError, ChatWriteForbiddenError,
+    ChatAdminInviteRequiredError, ChatAdminRequiredError,
+    ChannelsTooMuchError,
 )
 from telethon.errors.rpcbaseerrors import RPCError as TelethonRPCError
 
@@ -42,6 +56,10 @@ try:
     from telethon.errors import ChannelPrivateError
 except ImportError:
     ChannelPrivateError = None
+try:
+    from telethon.errors import FloodPremiumWaitError
+except ImportError:
+    FloodPremiumWaitError = None
 
 
 def _invite_error_blob(exc: BaseException) -> str:
@@ -204,12 +222,344 @@ def plan_adder_accounts(
     return min(int(available_accounts), max(1, needed))
 
 
-RESTRICTION_ERRORS = (PeerFloodError,)
+# ────────────────────────────────────────────────────────────────
+# BATCHED ADD & PREFLIGHT HELPERS
+# ────────────────────────────────────────────────────────────────
+BURST = 4
+BURST_PAUSE = (40, 90)
+DEEP_PAUSE_EVERY = 10
+DEEP_PAUSE = (240, 480)
+MAX_INVITE_PER_CALL = 10
+
+
+async def preflight_group(client, peer) -> Dict[str, Any]:
+    """Preflight check for a group before any account starts.
+    Returns: {can_add, member_count, invite_link, is_channel, full_chat}
+    """
+    try:
+        if isinstance(peer, InputPeerChannel):
+            full = await client(GetFullChannelRequest(peer))
+            chat = full.full_chat
+            is_channel = True
+        else:
+            full = await client(GetFullChatRequest(peer))
+            chat = full.full_chat
+            is_channel = False
+
+        member_count = getattr(chat, "participants_count", 0)
+        join_request = getattr(chat, "join_request", False)
+        can_add = not join_request
+
+        return {
+            "can_add": can_add,
+            "member_count": member_count,
+            "invite_link": "",
+            "is_channel": is_channel,
+            "full_chat": chat,
+        }
+    except Exception as e:
+        logger.error(f"Preflight failed for {peer}: {e}")
+        return {"can_add": False, "member_count": 0, "invite_link": "", "is_channel": False, "full_chat": None, "error": str(e)}
+
+
+async def add_batch(client, peer, users: List[Dict[str, Any]], base_cid: int) -> int:
+    """
+    Batch invite up to MAX_INVITE_PER_CALL users via ImportContacts + InviteToChannel.
+    users: list of dicts with phone, first_name, last_name
+    base_cid: monotonic client_id base (int(time.time()) % 2**31)
+    Returns: number of users actually added
+    """
+    if not users:
+        return 0
+
+    contacts = [
+        InputPhoneContact(
+            client_id=base_cid + i,
+            phone=u.get("phone", ""),
+            first_name=u.get("first_name", "") or "Friend",
+            last_name=u.get("last_name", "") or "",
+        )
+        for i, u in enumerate(users)
+    ]
+
+    res = await client(ImportContactsRequest(contacts))
+
+    uid_by_cid = {ic.client_id: ic.user_id for ic in res.imported}
+    hash_by_uid = {u.id: u.access_hash for u in res.users if u.access_hash}
+
+    inputs = []
+    cids = []
+    for i, u in enumerate(users):
+        cid = base_cid + i
+        uid = uid_by_cid.get(cid)
+        if uid and uid in hash_by_uid:
+            inputs.append(InputUser(uid, hash_by_uid[uid]))
+            cids.append(cid)
+
+    if not inputs:
+        # Clean up any imported contacts
+        if res.users:
+            await client(DeleteContactsRequest(
+                id=[InputUser(u.id, u.access_hash) for u in res.users if u.access_hash]
+            ))
+        return 0
+
+    try:
+        upd = await client(InviteToChannelRequest(peer, inputs))
+    except Exception:
+        # Clean up on failure
+        await client(DeleteContactsRequest(
+            id=[InputUser(u.id, u.access_hash) for u in res.users if u.access_hash]
+        ))
+        raise
+
+    added = set()
+    for x in getattr(upd, "updates", []) or []:
+        act = getattr(x, "action", None)
+        if isinstance(act, type).__instancecheck__(act):
+            pass
+        # Handle MessageActionChatAddUser
+        if hasattr(act, "users"):
+            added.update(act.users)
+
+    # Delete imported contacts
+    await client(DeleteContactsRequest(
+        id=[InputUser(u.id, u.access_hash) for u in res.users if u.access_hash]
+    ))
+
+    return len(added)
+
+
+async def handle_wall_hit(client, peer, is_channel: bool, group_meta: Dict) -> str:
+    """Handle 200-member wall: export invite link, toggle approval mode if admin."""
+    try:
+        link_obj = await client(ExportChatInviteRequest(peer))
+        invite_link = getattr(link_obj, "link", "") or ""
+    except Exception as e:
+        logger.error(f"Failed to export invite link: {e}")
+        invite_link = ""
+
+    # If admin, try to enable approval mode (lower friction than link)
+    try:
+        if is_channel:
+            await client(ToggleJoinRequestRequest(peer, enabled=True))
+    except Exception:
+        pass
+
+    group_meta["wall_hit_at"] = time.time()
+    group_meta["invite_link"] = invite_link
+    group_meta["can_add"] = False
+    return invite_link
+
+
+def variant_text(base_text: str, fp_seed: str, idx: int) -> str:
+    """Deterministic text variant per account+target."""
+    suffixes = ["", " 🙂", "\n\n—", " 👍", "\n\nDM for details", " ✨"]
+    n = int(hashlib.sha256(f"{fp_seed}:{idx}".encode()).hexdigest(), 16)
+    return base_text + suffixes[n % len(suffixes)]
+
+
+def make_client_id(base: int, index: int) -> int:
+    """Monotonic client_id per account: (timestamp % 2**31) + batch_index."""
+    return (base + index) & 0x7FFFFFFF
+
+
+# ────────────────────────────────────────────────────────────────
+# BATCHED WORKER (replaces single-invite loop)
+# ────────────────────────────────────────────────────────────────
+async def run_batched_adder_worker(
+    worker_account: Dict,
+    members_queue: asyncio.Queue,
+    db,
+    adder_state,
+    direct_fall: bool,
+    target_peer,
+    group_meta: Dict,
+    fp_seed: str,
+    update_callback,
+) -> Tuple[int, bool]:
+    """
+    Batched adder worker: processes queue in batches of up to MAX_INVITE_PER_CALL.
+    Returns (added_count, needs_replace).
+    """
+    added_here = 0
+    needs_replace = False
+    client = worker_account["client"]
+    clean_phone = worker_account["clean_phone"]
+    fp_seed = fp_seed or ""
+    base_cid_base = int(time.time()) & 0x7FFFFFFF
+    batch_index = 0
+    ops_since_deep_pause = 0
+
+    # Check daily cap at start
+    day_key = datetime.utcnow().strftime("%Y-%m-%d")
+    if not db.check_daily_cap(clean_phone, day_key, "adds"):
+        logger.warning(f"ADDER_DAILY_CAP_EXCEEDED | {clean_phone}")
+        await update_callback(f"⏸️ {clean_phone}: Daily add cap reached")
+        return 0, True
+
+    try:
+        while True:
+            # Check daily cap periodically
+            if added_here > 0 and added_here % 10 == 0:
+                if not db.check_daily_cap(clean_phone, day_key, "adds"):
+                    logger.warning(f"ADDER_DAILY_CAP_EXCEEDED mid-run | {clean_phone}")
+                    break
+
+            # Collect batch
+            batch = []
+            batch_uids = []
+            for _ in range(MAX_INVITE_PER_CALL):
+                try:
+                    member = members_queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+
+                phone = _member_phone(member)
+                if not phone:
+                    logger.warning(f"ADDER_SKIP_NO_PHONE | {clean_phone} | {member.get('user_id')}")
+                    await asyncio.to_thread(
+                        db.log_addition_state, str(member.get("user_id", "")), 
+                        scraper_username(member), "invalid_identity"
+                    )
+                    continue
+
+                batch.append({
+                    "phone": phone,
+                    "first_name": (member.get("first_name") or "Friend")[:32],
+                    "last_name": (member.get("last_name") or "")[:32],
+                })
+                batch_uids.append(str(member.get("user_id", "")))
+
+            if not batch:
+                break
+
+            # Process batch
+            base_cid = make_client_id(base_cid_base, batch_index)
+            batch_index += 1
+
+            try:
+                added = await add_batch(client, target_peer, batch, base_cid)
+                added_here += added
+
+                # Log successes
+                for uid, uname in zip(batch_uids, [scraper_username(m) for m in batch[:len(batch_uids)]]):
+                    await asyncio.to_thread(db.log_addition_state, uid, uname, "success_added")
+
+                if adder_state:
+                    adder_state.completed += added
+                    # Note: api_delay not available in batched mode
+
+                # Check wall hit
+                group_meta["member_count"] = group_meta.get("member_count", 0) + added
+                if group_meta["member_count"] >= 195:
+                    invite_link = await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta)
+                    logger.warning(f"ADDER_WALL_HIT | group={target_peer} | link={invite_link[:50]}...")
+                    await update_callback(f"🧱 200-member wall hit for group. Switched to invite link mode.")
+                    # Requeue remaining batch members if any failed
+                    break
+
+                # Pacing
+                ops_since_deep_pause += 1
+                if ops_since_deep_pause >= DEEP_PAUSE_EVERY:
+                    sleep_time = random.uniform(*DEEP_PAUSE)
+                    logger.info(f"ADDER_DEEP_PAUSE | {clean_phone} | {sleep_time:.0f}s")
+                    if adder_state:
+                        adder_state.total_delay_sum += sleep_time
+                    await asyncio.sleep(sleep_time)
+                    ops_since_deep_pause = 0
+                else:
+                    sleep_time = random.uniform(*BURST_PAUSE)
+                    if adder_state:
+                        adder_state.total_delay_sum += sleep_time
+                    await asyncio.sleep(sleep_time)
+
+            except UsersTooMuchError:
+                # Wall hit
+                invite_link = await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta)
+                logger.warning(f"ADDER_WALL_HIT_EXC | group={target_peer}")
+                # Requeue unprocessed batch members
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                break
+
+            except FloodWaitError as fl_err:
+                seconds = int(getattr(fl_err, "seconds", 0) or 0)
+                # Requeue unprocessed batch members
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                if 0 < seconds <= CONFIG.get("ADDER_SHORT_FLOOD_WAIT", 30):
+                    wait = seconds + random.uniform(1, 5)
+                    logger.warning(f"ADDER_FLOOD_WAIT | {clean_phone} | sleep={wait:.0f}s")
+                    if adder_state:
+                        adder_state.total_delay_sum += wait
+                    await asyncio.sleep(wait)
+                    continue
+                needs_replace = True
+                await _rest_account_24h(clean_phone, f"FloodWait({seconds}s)")
+                break
+
+            except ADDER_ACCOUNT_STOP_ERRORS as fl_err:
+                # PeerFloodError, ChannelsTooMuchError
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                stage = await on_peer_flood(db, clean_phone)
+                if stage >= 2:
+                    await spambot_check(client)
+                    await appeal_if_stage2(db, client, clean_phone)
+                needs_replace = True
+                break
+
+            except ADDER_PAIR_STOP_ERRORS as fl_err:
+                # UserBannedInChannel, ChatWriteForbidden - drop group for this account only
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                if _is_user_banned_in_channel(fl_err):
+                    logger.warning(f"ADDER_USER_BANNED_IN_CHANNEL | {clean_phone} | dropping group")
+                else:
+                    logger.warning(f"ADDER_CHAT_WRITE_FORBIDDEN | {clean_phone} | dropping group")
+                # Account stays eligible, just stop this group
+                break
+
+            except (ChatAdminInviteRequiredError, ChatAdminRequiredError) as e:
+                # Preflight should have caught this, but handle anyway
+                logger.error(f"ADDER_INVITE_FORBIDDEN | {clean_phone} | {type(e).__name__}")
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                needs_replace = True
+                break
+
+            except Exception as e:
+                logger.error(f"ADDER_BATCH_ERROR | {clean_phone} | {type(e).__name__}: {e}")
+                for m in batch[added:]:
+                    await members_queue.put(m)
+                if "CONTACT_ID_INVALID" in str(e).upper():
+                    raise
+                needs_replace = True
+                break
+
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:
+        logger.error(f"ADDER_WORKER_CRASH | {clean_phone} | {type(e).__name__}: {e}")
+        needs_replace = True
+
+    return added_here, needs_replace
+
+
+# ────────────────────────────────────────────────────────────────
+# ERROR TAXONOMY (per implementation prompt)
+# ────────────────────────────────────────────────────────────────
+# Only PeerFloodError and ChannelsTooMuchError park the ACCOUNT
+# UserBannedInChannelError / ChatWriteForbiddenError park only the PAIR
+ADDER_ACCOUNT_STOP_ERRORS = (PeerFloodError, ChannelsTooMuchError)
+ADDER_PAIR_STOP_ERRORS = ()
 if UserBannedInChannelError is not None:
-    RESTRICTION_ERRORS = (PeerFloodError, UserBannedInChannelError)
+    ADDER_PAIR_STOP_ERRORS = (UserBannedInChannelError,)
+if ChatWriteForbiddenError is not None:
+    ADDER_PAIR_STOP_ERRORS = ADDER_PAIR_STOP_ERRORS + (ChatWriteForbiddenError,)
 
-FLOOD_STOP_ERRORS = RESTRICTION_ERRORS
-
+from flood import on_peer_flood, spambot_check, appeal_if_stage2
 from resource_manager import (
     ProxyManager,
     ProxyLeaseManager,
@@ -1931,39 +2281,84 @@ class EnterpriseMemberAdder:
                 return None
 
         async def run_slot(account_doc: dict) -> int:
-            added = 0
-            current: Optional[dict] = account_doc
-            while current is not None and self.is_running:
-                n, needs_replace = await run_one_account(current)
-                added += n
-                if not needs_replace or not self.is_running:
-                    break
-                if self._direct_fall:
-                    # Slot ends; dispatch starts the next leftover live account
-                    # so MAX_LIVE concurrent adders are restored. This phone
-                    # stays on 24h rest and is not reused.
-                    break
-                if members_queue.empty():
-                    break
-                nxt = await _take_replacement()
-                if nxt is None:
-                    break
-                if self._direct_fall:
-                    delay = random.uniform(*ACCOUNT_LAUNCH_DELAY)
-                    if delay > 0:
-                        await asyncio.sleep(delay)
-                logger.info(
-                    "ADDER_ACCOUNT_REPLACE | rested=%s | next=%s | members_left=%s",
-                    str(current.get("phone", "")).strip(),
-                    str(nxt.get("phone", "")).strip(),
-                    members_queue.qsize(),
+            """Run a single account slot with batched adds."""
+            if not self.is_running:
+                return 0
+            
+            # Get a session for this account
+            failure: Dict[str, str] = {}
+            async with account_context(account_doc, failure) as worker_account:
+                if worker_account is None:
+                    # No lease - handle same as before
+                    reason = failure.get("reason", "unknown")
+                    key = str(account_doc.get("phone", "")).strip()
+                    if reason.startswith("chat_stop"):
+                        self.chat_parks += 1
+                        _note_park()
+                        await _block_for_run(key)
+                        return 0
+                    if _is_blocked(key):
+                        return 0
+                    if reason.startswith("failed") or not self.is_running:
+                        if failure.get("dead") == "1" or "unauthorized/dead" in reason.lower():
+                            await _mark_session_failed(key, reason)
+                            self._skip_next_launch_delay = True
+                        return 0
+                    count = account_retry.get(key, 0) + 1
+                    no_proxy = reason == "no_proxy"
+                    max_attempts = NO_PROXY_LEASE_ATTEMPTS if no_proxy else ADDER_LEASE_ATTEMPTS
+                    if count <= max_attempts:
+                        account_retry[key] = count
+                        async with queue_lock:
+                            remaining_q.append(account_doc)
+                    else:
+                        await _block_for_run(key)
+                    return 0
+
+                if self.adder_state:
+                    self.adder_state.active_workers += 1
+
+                # Use new batched worker
+                phone = str(account_doc.get("phone", "")).strip()
+                clean_phone = phone.replace("+", "")
+                fp_seed = account_doc.get("fp_seed", "") or f"{CONFIG.get('FARM_SALT', 'farm-a-2026')}:{clean_phone}"
+
+                # Preflight group check (once per group, cached in group_meta)
+                group_meta = await db.get_group_meta(target_peer)
+                if not group_meta:
+                    group_meta = await preflight_group(worker_account["client"], target_peer)
+                    group_meta["peer_id"] = target_peer.channel_id if hasattr(target_peer, "channel_id") else 0
+                    await db.upsert_group_meta(group_meta["peer_id"], group_meta)
+
+                if not group_meta.get("can_add", True):
+                    logger.warning(f"ADDER_GROUP_CANNOT_ADD | {clean_phone} | group={target_peer}")
+                    self.chat_parks += 1
+                    _note_park()
+                    await _block_for_run(clean_phone)
+                    return 0
+
+                # Check daily cap
+                day_key = datetime.utcnow().strftime("%Y-%m-%d")
+                if not db.check_daily_cap(clean_phone, day_key, "adds"):
+                    logger.warning(f"ADDER_DAILY_CAP_EXCEEDED | {clean_phone}")
+                    await _rest_account_24h(clean_phone, "DAILY_CAP")
+                    return 0
+
+                added, needs_replace = await run_batched_adder_worker(
+                    worker_account=worker_account,
+                    members_queue=members_queue,
+                    db=db,
+                    adder_state=self.adder_state,
+                    direct_fall=self._direct_fall,
+                    target_peer=target_peer,
+                    group_meta=group_meta,
+                    fp_seed=fp_seed,
+                    update_callback=update_callback,
                 )
-                await _emit(
-                    f"🔁 Replaced +{current.get('phone', '')} with "
-                    f"+{nxt.get('phone', '')} (24h rest / stop)"
-                )
-                current = nxt
-            return added
+
+                self.total_added += added
+                logger.info(f"ADDER_SLOT_DONE | {clean_phone} | added={added} | needs_replace={needs_replace}")
+                return added
 
         async def run_batch(wave: List[dict], label: str) -> None:
             logger.info(

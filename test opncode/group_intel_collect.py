@@ -243,6 +243,8 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--accent);font-size:12px
 ul{margin:6px 0 6px 20px;padding:0}li{margin:3px 0}
 .error{color:var(--red)}.ok{color:var(--green)}.muted{color:var(--muted)}
 .pill-row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.accounts-toggle{padding:3px 9px;font-size:11px;border-radius:999px;color:var(--accent);border-color:#0c4a6e}
+.accounts-box{max-height:180px;overflow:auto;padding:6px;background:#0f172a;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 .category-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
 .category-card .top{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .category-card .name{font-weight:700}
@@ -260,6 +262,19 @@ def now_utc() -> datetime:
 
 def now_iso() -> str:
     return now_utc().isoformat(timespec="seconds")
+
+
+def local_dt(value: Any, short: bool = False) -> str:
+    """Render an ISO timestamp as a readable local date-time, e.g. 2026-12-08 03:17:48 IST."""
+    if not value:
+        return "-"
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone().strftime("%Y-%m-%d %H:%M" if short else "%Y-%m-%d %H:%M:%S %Z")
+    except (ValueError, TypeError):
+        return str(value)
 
 
 def norm_phone(value: Any) -> str:
@@ -1601,7 +1616,7 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
                 <div class="k">Online</div><div>{human_int(group.get('online_count'))}</div>
                 <div class="k">Total messages</div><div>{human_int(activity.get('messages_total'))}</div>
                 <div class="k">Sample</div><div>{human_int(activity.get('sample_count'))}{' (capped)' if activity.get('activity_capped') else ''}</div>
-                <div class="k">Last message</div><div>{esc(activity.get('last_message_at') or '-')}</div>
+                <div class="k">Last message</div><div>{esc(local_dt(activity.get('last_message_at')))}</div>
                 <div class="k">Risk</div><div>{esc(group.get('risk_level'))} {esc(', '.join(group.get('risk_reasons') or []))}</div>
                 <div class="k">Links found</div><div>{len(group.get('links') or [])}</div>
               </div>
@@ -1646,7 +1661,7 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
             f'<td>{human_int(activity.get("messages_24h"))}<div class="small">24h</div></td>'
             f'<td>{human_int(activity.get("messages_7d"))}<div class="small">7d · {human_int(activity.get("unique_senders_7d"))} senders</div></td>'
             f'<td>{human_int(activity.get("messages_30d"))}<div class="small">30d</div></td>'
-            f'<td>{esc(activity.get("last_message_at") or "-")}<div class="small">{activity.get("last_message_days") if activity.get("last_message_days") is not None else "-"} days ago</div></td>'
+            f'<td>{esc(local_dt(activity.get("last_message_at"), short=True))}<div class="small">{activity.get("last_message_days") if activity.get("last_message_days") is not None else "-"} days ago</div></td>'
             f'<td>{link_html}<div class="small">{esc(group.get("link_source") or "")}</div></td>'
             f'</tr>'
         )
@@ -1655,6 +1670,39 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
         f"<tr><td>{esc(g.get('title'))}</td><td>{esc(g.get('chat_id'))}</td><td class='error'>{esc(g.get('error'))}</td></tr>"
         for g in errors
     )
+
+    # ---- shared groups: same group joined by several of our accounts ----
+    shared = []
+    for group in ok_groups:
+        accs = group.get("accounts") or []
+        if accs:
+            shared.append((len(accs), group, accs))
+    shared.sort(key=lambda item: (-item[0], -(item[1].get("members") or 0)))
+    multi_account = sum(1 for n, _, _ in shared if n >= 2)
+    role_order = {"owner": 0, "admin": 1, "member": 2}
+    shared_rows = []
+    for shared_rank, (n, group, accs) in enumerate(shared, 1):
+        people = sorted(accs, key=lambda a: (role_order.get(a.get("role"), 3), str(a.get("phone"))))
+        phone_badges = "".join(
+            f'<span class="badge {("purple" if a.get("role") == "owner" else "blue" if a.get("role") == "admin" else "")}">'
+            f'+{esc(a.get("phone"))} {esc(a.get("role") or "member")}</span>'
+            for a in people
+        )
+        link = group.get("link")
+        link_html = f'<a href="{esc(link)}" target="_blank" rel="noopener">open link</a>' if link else '<span class="error">MISSING</span>'
+        activity = group.get("activity") or {}
+        shared_rows.append(
+            f'<tr class="shared-row" data-title="{esc((group.get("title") or "").lower())}" data-count="{n}" data-link="{1 if link else 0}">'
+            f'<td>{shared_rank}</td>'
+            f'<td class="title-cell"><div class="title">{esc(group.get("title"))}</div>'
+            f'<div class="small">{esc(group.get("category"))} · {human_int(group.get("members"))} members · id {esc(group.get("chat_id"))}</div></td>'
+            f'<td><b>{n}</b><div class="small">account{"s" if n != 1 else ""}</div></td>'
+            f'<td><button class="ghost accounts-toggle" data-count="{n} account{"s" if n != 1 else ""}" onclick="toggleAccounts(this)">{n} account{"s" if n != 1 else ""} · show phone numbers</button>'
+            f'<div class="pill-row accounts-box" style="display:none">{phone_badges}</div></td>'
+            f'<td>{link_html}</td>'
+            f'<td>{esc(local_dt(activity.get("last_message_at"), short=True))}</td>'
+            f'</tr>'
+        )
 
     summary_cards = "".join(
         f'<div class="card"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div>'
@@ -1665,6 +1713,7 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
             ("With link", f"{with_link:,}"),
             ("Total members (sum)", f"{total_members:,}"),
             ("Recommended", f"{len(recommended):,}"),
+            ("Multi-account groups", f"{multi_account:,}"),
             ("High risk", f"{high_risk:,}"),
             ("Dup titles", f"{dup_titles:,}"),
             ("Errors", f"{len(errors):,}"),
@@ -1675,11 +1724,12 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
 <title>Group intelligence - all active groups</title><style>{TAB_CSS}</style></head>
 <body><div class="wrap">
 <h1>Group intelligence — all active groups</h1>
-<div class="sub">Generated {esc(now_iso())} · source: existing <b>main_bot.py</b> Mongo sessions · read-only · {stats.get('accounts_ok', 0)}/{stats.get('accounts_total', 0)} accounts verified · {len(ok_groups)} deduped groups · <a href="group_intel.json" download>Download data (JSON)</a></div>
+<div class="sub">Generated {esc(local_dt(now_iso()))} · source: existing <b>main_bot.py</b> Mongo sessions · read-only · {stats.get('accounts_ok', 0)}/{stats.get('accounts_total', 0)} accounts verified · {len(ok_groups)} deduped groups · <a href="group_intel.json" download>Download data (JSON)</a></div>
 <div class="cards">{summary_cards}</div>
 <div class="tabs">
   <button class="active" data-tab="overview" onclick="showTab('overview',this)">Overview</button>
   <button data-tab="ranked" onclick="showTab('ranked',this)">Ranked groups</button>
+  <button data-tab="shared" onclick="showTab('shared',this)">Shared groups</button>
   <button data-tab="categories" onclick="showTab('categories',this)">By category</button>
   <button data-tab="accounts" onclick="showTab('accounts',this)">Accounts</button>
   <button data-tab="suggestions" onclick="showTab('suggestions',this)">Filter suggestions</button>
@@ -1712,6 +1762,19 @@ def render_final_html(groups: List[Dict[str, Any]], accounts: List[Dict[str, Any
   </div>
   <table><thead><tr><th>#</th><th>Group / our accounts</th><th>Members</th><th>24h</th><th>7d</th><th>30d</th><th>Last message</th><th>Link</th></tr></thead>
   <tbody id="group-body">{''.join(group_rows)}</tbody></table>
+</div>
+
+<div id="tab-shared" class="tab">
+  <div class="section"><h2>Shared groups — same group joined by multiple accounts</h2>
+  <p class="small">Every group ranked by how many of our accounts are inside it. Phone numbers show each account's role (owner / admin / member). {multi_account} groups have 2+ accounts; the rest have 1.</p></div>
+  <div class="toolbar">
+    <label>Search<input id="s-search" placeholder="title or phone" oninput="applySharedFilters()"></label>
+    <label>Min accounts<input id="s-min" type="number" min="1" value="1" oninput="applySharedFilters()"></label>
+    <label><span>Link only</span><input id="s-link" type="checkbox" onchange="applySharedFilters()"></label>
+    <div class="small" id="shared-count"></div>
+  </div>
+  <table><thead><tr><th>#</th><th>Group</th><th>Our accounts</th><th>Phone numbers / roles</th><th>Link</th><th>Last message</th></tr></thead>
+  <tbody id="shared-body">{''.join(shared_rows)}</tbody></table>
 </div>
 
 <div id="tab-categories" class="tab"><h2>Category breakdown</h2>{''.join(category_rows)}</div>
@@ -1801,7 +1864,28 @@ function setCategoryFilter(cat) {{
   document.getElementById('f-category').value = cat;
   applyFilters();
 }}
+function applySharedFilters() {{
+  const q = (document.getElementById('s-search').value || '').toLowerCase();
+  const min = parseInt(document.getElementById('s-min').value || '1', 10);
+  const linkOnly = document.getElementById('s-link').checked;
+  let visible = 0;
+  document.querySelectorAll('#shared-body tr.shared-row').forEach(row => {{
+    const ok = (!q || row.dataset.title.includes(q) || row.textContent.toLowerCase().includes(q))
+      && parseInt(row.dataset.count, 10) >= min
+      && (!linkOnly || row.dataset.link === '1');
+    row.style.display = ok ? '' : 'none';
+    if (ok) visible++;
+  }});
+  document.getElementById('shared-count').textContent = visible + ' visible';
+}}
 applyFilters();
+applySharedFilters();
+function toggleAccounts(btn) {{
+  const box = btn.nextElementSibling;
+  const hidden = box.style.display === 'none';
+  box.style.display = hidden ? 'flex' : 'none';
+  btn.textContent = btn.dataset.count + (hidden ? ' · hide phone numbers' : ' · show phone numbers');
+}}
 </script>
 </body></html>"""
     try:

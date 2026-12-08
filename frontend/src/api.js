@@ -403,6 +403,10 @@ export const api = {
     request(`/api/console/profile/${phone}/sessions`),
   terminateSession: (phone, payload) =>
     request(`/api/console/profile/${phone}/sessions/terminate`, { method: "POST", body: JSON.stringify(payload) }),
+  getPrivacy: (phone) =>
+    request(`/api/console/profile/${phone}/privacy`),
+  setPrivacy: (phone, settings) =>
+    request(`/api/console/profile/${phone}/privacy`, { method: "POST", body: JSON.stringify({ settings }) }),
 
   // ── Read-only account audit ──
   auditSummary: () => request("/api/audit/summary"),

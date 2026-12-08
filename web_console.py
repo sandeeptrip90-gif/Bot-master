@@ -31,6 +31,7 @@ from telethon.errors import (
     RPCError,
     PasswordHashInvalidError,
     EmailVerifyExpiredError,
+    EmailUnconfirmedError,
 )
 from telethon.tl.functions.channels import JoinChannelRequest, GetFullChannelRequest, GetParticipantsRequest
 from telethon.tl.functions.contacts import SearchRequest, GetContactsRequest, BlockRequest
@@ -50,7 +51,15 @@ from telethon.tl.functions.account import (
     CancelPasswordEmailRequest,
     ResetAuthorizationRequest,
     ResetWebAuthorizationsRequest,
+    ResendPasswordEmailRequest,
+    ConfirmPasswordEmailRequest,
+    UpdateUsernameRequest,
+    CheckUsernameRequest,
+    GetPrivacyRequest,
+    SetPrivacyRequest,
 )
+from telethon import password as _tg_password
+from telethon.tl import types as _tg_types
 from telethon.tl.functions.photos import UploadProfilePhotoRequest, DeletePhotosRequest
 from telethon.tl.types import (
     Channel, Chat, ChannelParticipantCreator, ChannelParticipantAdmin,
@@ -1990,6 +1999,9 @@ async def api_console_get_profile(phone: str):
                 return {
                     "status": "success",
                     "full_name": full_name,
+                    "first_name": me.first_name or "",
+                    "last_name": me.last_name or "",
+                    "about": getattr(me, "about", "") or "",
                     "username": me.username or "No Username Set",
                     "phone": me.phone or clean_phone,
                     "profile_pic": photo_uri,
@@ -2029,23 +2041,34 @@ async def api_console_edit_profile(phone: str, payload: dict = Body(...)):
         _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "error_session_missing", time.time() - start)
         raise HTTPException(status_code=404, detail="Session not found")
 
-    first_name = payload.get("first_name", "").strip()
-    last_name = payload.get("last_name", "").strip()
-    about = payload.get("about", "").strip()
+    first_name = str(payload.get("first_name") or "").strip()
+    last_name = str(payload.get("last_name") or "").strip()
+    about = str(payload.get("about") or "").strip()
+    has_username = "username" in payload
+    username = str(payload.get("username") or "").strip().lstrip("@").lower()
 
-    if not first_name and not last_name and not about:
-        raise HTTPException(status_code=400, detail="At least one field (first_name, last_name, about) required")
+    if not first_name and not last_name and not about and not has_username:
+        raise HTTPException(status_code=400, detail="At least one field (first_name, last_name, about, username) required")
+    if has_username and username and not re.fullmatch(r"[a-z0-9_]{5,32}", username):
+        raise HTTPException(status_code=400, detail="Username must be 5-32 characters: letters, digits and underscores")
 
     try:
         async with managed_web_session(clean_phone) as (client, _):
+            me = await client.get_me()
+            if has_username and username != (me.username or "").lower():
+                if username:
+                    available = await client(CheckUsernameRequest(username))
+                    if not bool(getattr(available, "ok", True)):
+                        raise HTTPException(status_code=400, detail="Username is already taken or invalid")
+                await client(UpdateUsernameRequest(username))
             if first_name or last_name:
                 await client(UpdateProfileRequest(
                     first_name=first_name or None,
                     last_name=last_name or None,
                 ))
-            if about:
+            if "about" in payload:
                 await client(UpdateProfileRequest(about=about))
-            
+
             me = await client.get_me()
             full_name = f"{me.first_name or ''} {me.last_name or ''}".strip() or f"+{clean_phone}"
             
@@ -2056,7 +2079,7 @@ async def api_console_edit_profile(phone: str, payload: dict = Body(...)):
                 )
 
         _audit_log("/api/console/profile/edit", operation_id, "edit_profile", clean_phone, "success", time.time() - start)
-        return {"status": "success", "full_name": full_name, "username": me.username, "about": about or (me.about or "")}
+        return {"status": "success", "full_name": full_name, "first_name": me.first_name or "", "last_name": me.last_name or "", "username": me.username, "about": me.about or ""}
     except HTTPException:
         raise
     except FloodWaitError as e:
@@ -2187,6 +2210,7 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
     action = payload.get("action")  # "enable", "disable", "change"
     current_password = payload.get("current_password", "")
     new_password = payload.get("new_password", "")
+    hint = str(payload.get("hint") or "")
 
     if action not in ("enable", "disable", "change"):
         raise HTTPException(status_code=400, detail="Invalid action. Use: enable, disable, change")
@@ -2197,13 +2221,36 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
 
     try:
         async with managed_web_session(clean_phone) as (client, _):
+            pwd = await client(GetPasswordRequest())
+            pwd.new_algo.salt1 += os.urandom(32)
+            effective_hint = hint or (getattr(pwd, "hint", "") or "")
+            already_enabled = bool(getattr(pwd, "has_password", False))
             if action == "enable":
-                await client(UpdatePasswordSettingsRequest(password=new_password, new_password=new_password))
-            elif action == "disable":
-                await client(UpdatePasswordSettingsRequest(password=current_password, new_password=""))
+                if already_enabled:
+                    raise HTTPException(status_code=400, detail="2FA is already enabled")
+                srp = _tg_types.InputCheckPasswordEmpty()
+                new_hash = _tg_password.compute_digest(pwd.new_algo, new_password)
             elif action == "change":
-                await client(UpdatePasswordSettingsRequest(password=current_password, new_password=new_password))
-            
+                if not already_enabled:
+                    raise HTTPException(status_code=400, detail="2FA is not enabled")
+                srp = _tg_password.compute_check(pwd, current_password)
+                new_hash = _tg_password.compute_digest(pwd.new_algo, new_password)
+            else:  # disable
+                if not already_enabled:
+                    raise HTTPException(status_code=400, detail="2FA is not enabled")
+                srp = _tg_password.compute_check(pwd, current_password)
+                new_hash = b""
+            await client(UpdatePasswordSettingsRequest(
+                password=srp,
+                new_settings=_tg_types.account.PasswordInputSettings(
+                    new_algo=pwd.new_algo,
+                    new_password_hash=new_hash,
+                    hint=effective_hint,
+                    email=None,
+                    new_secure_settings=None,
+                ),
+            ))
+
             # Get updated status via GetPasswordRequest (no password needed)
             pwd = await client(GetPasswordRequest())
             has_2fa = bool(getattr(pwd, "has_password", False))
@@ -2223,6 +2270,8 @@ async def api_console_toggle_2fa(phone: str, payload: dict = Body(...)):
         return _flood_response(e)
     except PasswordHashInvalidError:
         raise HTTPException(status_code=400, detail="Current 2FA password is incorrect")
+    except EmailUnconfirmedError:
+        raise HTTPException(status_code=400, detail="A recovery email verification is pending for this account")
     except PermissionError as e:
         _audit_log("/api/console/profile/2fa", operation_id, "toggle_2fa", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
         raise HTTPException(status_code=409, detail=str(e))
@@ -2254,21 +2303,42 @@ async def api_console_manage_email(phone: str, payload: dict = Body(...)):
 
     if action not in ("add", "verify", "remove", "resend"):
         raise HTTPException(status_code=400, detail="Invalid action. Use: add, verify, remove, resend")
-    if action in ("add", "verify", "resend") and not email:
+    if action == "add" and not email:
         raise HTTPException(status_code=400, detail="Email required")
-    if action in ("add", "remove") and not password:
+    if action == "add" and not password:
         raise HTTPException(status_code=400, detail="2FA password required")
+    if action == "verify" and not code:
+        raise HTTPException(status_code=400, detail="Verification code required")
 
     try:
         async with managed_web_session(clean_phone) as (client, _):
             if action == "add":
-                await client(SendVerifyEmailCodeRequest(email=email, password=password))
+                pwd = await client(GetPasswordRequest())
+                if not getattr(pwd, "has_password", False):
+                    raise HTTPException(status_code=400, detail="Enable 2FA before adding a recovery email")
+                pwd.new_algo.salt1 += os.urandom(32)
+                srp = _tg_password.compute_check(pwd, password)
+                # Re-set the same password with a fresh algo so only the email changes.
+                new_hash = _tg_password.compute_digest(pwd.new_algo, password)
+                try:
+                    await client(UpdatePasswordSettingsRequest(
+                        password=srp,
+                        new_settings=_tg_types.account.PasswordInputSettings(
+                            new_algo=pwd.new_algo,
+                            new_password_hash=new_hash,
+                            hint=getattr(pwd, "hint", "") or "",
+                            email=email,
+                            new_secure_settings=None,
+                        ),
+                    ))
+                except EmailUnconfirmedError:
+                    pass  # verification code was sent to the email
             elif action == "verify":
-                await client(VerifyEmailRequest(email=email, password=password, code=code))
+                await client(ConfirmPasswordEmailRequest(code))
             elif action == "remove":
-                await client(CancelPasswordEmailRequest(password=password))
+                await client(CancelPasswordEmailRequest())
             elif action == "resend":
-                await client(ResendPasswordEmailRequest(password=password))
+                await client(ResendPasswordEmailRequest())
             
             # Get updated status
             pwd = await client(GetPasswordRequest())
@@ -2288,26 +2358,23 @@ async def api_console_manage_email(phone: str, payload: dict = Body(...)):
         raise
     except FloodWaitError as e:
         return _flood_response(e)
+    except EmailVerifyExpiredError:
+        raise HTTPException(status_code=400, detail="Verification code expired or invalid")
+    except PasswordHashInvalidError:
+        raise HTTPException(status_code=400, detail="Current 2FA password is incorrect")
+    except PermissionError as e:
+        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
     except Exception as e:
-        # Check for specific error types
         err_str = str(e).lower()
         if "email" in err_str and "unconfirmed" in err_str:
             raise HTTPException(status_code=400, detail="Email verification code expired or invalid")
         if "password" in err_str and "hash" in err_str:
             raise HTTPException(status_code=400, detail="Current 2FA password is incorrect")
-        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
-        logger.exception("Failed to manage email for %s", clean_phone)
-        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
-    except HTTPException:
-        raise
-    except FloodWaitError as e:
-        return _flood_response(e)
-    except EmailVerifyExpiredError:
-        raise HTTPException(status_code=400, detail="Verification code expired or invalid")
-    except PermissionError as e:
-        _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
-        raise HTTPException(status_code=409, detail=str(e))
-    except Exception as e:
+        if "code" in err_str and ("invalid" in err_str or "expired" in err_str):
+            raise HTTPException(status_code=400, detail="Verification code is invalid or expired")
+        if "unconfirmed" in err_str:
+            raise HTTPException(status_code=400, detail="No pending email verification for this account")
         _audit_log("/api/console/profile/email", operation_id, "manage_email", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
         logger.exception("Failed to manage email for %s", clean_phone)
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
@@ -2354,15 +2421,25 @@ async def api_console_terminate_session(phone: str, payload: dict = Body(...)):
             result = await client(GetAuthorizationsRequest())
             rows = []
             for item in getattr(result, "authorizations", None) or []:
+                _da = getattr(item, "date_active", 0)
+                if isinstance(_da, datetime.datetime):
+                    _da_ts = int(_da.timestamp())
+                elif isinstance(_da, (int, float)):
+                    _da_ts = int(_da)
+                else:
+                    _da_ts = 0
                 rows.append({
                     "hash": str(getattr(item, "hash", "")),
                     "device": getattr(item, "device_model", "") or "",
                     "platform": getattr(item, "platform", "") or "",
                     "app": getattr(item, "app_name", "") or "",
+                    "system_version": getattr(item, "system_version", "") or "",
+                    "app_version": getattr(item, "app_version", "") or "",
+                    "official_app": bool(getattr(item, "official_app", False)),
                     "ip": getattr(item, "ip", "") or "",
                     "country": getattr(item, "country", "") or "",
                     "current": bool(getattr(item, "current", False)),
-                    "date_active": int(getattr(item, "date_active", 0) or 0),
+                    "date_active": _da_ts,
                 })
 
         _audit_log("/api/console/profile/sessions/terminate", operation_id, "terminate_session", clean_phone, "success", time.time() - start)
@@ -2400,15 +2477,25 @@ async def api_console_get_sessions(phone: str):
             result = await client(GetAuthorizationsRequest())
             rows = []
             for item in getattr(result, "authorizations", None) or []:
+                _da = getattr(item, "date_active", 0)
+                if isinstance(_da, datetime.datetime):
+                    _da_ts = int(_da.timestamp())
+                elif isinstance(_da, (int, float)):
+                    _da_ts = int(_da)
+                else:
+                    _da_ts = 0
                 rows.append({
                     "hash": str(getattr(item, "hash", "")),
                     "device": getattr(item, "device_model", "") or "",
                     "platform": getattr(item, "platform", "") or "",
                     "app": getattr(item, "app_name", "") or "",
+                    "system_version": getattr(item, "system_version", "") or "",
+                    "app_version": getattr(item, "app_version", "") or "",
+                    "official_app": bool(getattr(item, "official_app", False)),
                     "ip": getattr(item, "ip", "") or "",
                     "country": getattr(item, "country", "") or "",
                     "current": bool(getattr(item, "current", False)),
-                    "date_active": int(getattr(item, "date_active", 0) or 0),
+                    "date_active": _da_ts,
                 })
 
         _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "success", time.time() - start)
@@ -2423,6 +2510,130 @@ async def api_console_get_sessions(phone: str):
     except Exception as e:
         _audit_log("/api/console/profile/sessions", operation_id, "get_sessions", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
         logger.exception("Failed to get sessions for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+# =====================================================================
+# 🔒 PRIVACY SETTINGS (visibility rules, mirrors Telegram Web)
+# =====================================================================
+_PRIVACY_KEYS = {
+    "phone_number": "InputPrivacyKeyPhoneNumber",
+    "last_seen": "InputPrivacyKeyStatusTimestamp",
+    "profile_photo": "InputPrivacyKeyProfilePhoto",
+    "bio": "InputPrivacyKeyAbout",
+    "birthday": "InputPrivacyKeyBirthday",
+    "forwards": "InputPrivacyKeyForwards",
+    "group_invites": "InputPrivacyKeyChatInvite",
+    "calls": "InputPrivacyKeyPhoneCall",
+    "call_p2p": "InputPrivacyKeyPhoneP2P",
+    "voice_messages": "InputPrivacyKeyVoiceMessages",
+}
+_PRIVACY_VALUES = {
+    "everyone": "InputPrivacyValueAllowAll",
+    "contacts": "InputPrivacyValueAllowContacts",
+    "nobody": "InputPrivacyValueDisallowAll",
+}
+
+
+def _classify_privacy(rules):
+    kinds = {type(rule).__name__ for rule in rules or []}
+    if "PrivacyValueAllowAll" in kinds:
+        return "everyone"
+    if "PrivacyValueAllowContacts" in kinds:
+        return "contacts"
+    if "PrivacyValueDisallowAll" in kinds:
+        return "nobody"
+    return "custom"
+
+
+@console_router.get("/api/console/profile/{phone}/privacy")
+async def api_console_get_privacy(phone: str):
+    """Get privacy visibility settings for an account."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/privacy", operation_id, "get_privacy", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/privacy", operation_id, "get_privacy", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            settings = {}
+            for name, type_name in _PRIVACY_KEYS.items():
+                key_cls = getattr(_tg_types, type_name, None)
+                if not key_cls:
+                    continue
+                try:
+                    result = await client(GetPrivacyRequest(key_cls()))
+                    settings[name] = _classify_privacy(getattr(result, "rules", []))
+                except Exception:
+                    settings[name] = "custom"
+
+        _audit_log("/api/console/profile/privacy", operation_id, "get_privacy", clean_phone, "success", time.time() - start)
+        return {"status": "success", "privacy": settings}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/privacy", operation_id, "get_privacy", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/privacy", operation_id, "get_privacy", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to get privacy for %s", clean_phone)
+        raise HTTPException(status_code=500, detail=sanitize_error_message(e))
+
+
+@console_router.post("/api/console/profile/{phone}/privacy")
+async def api_console_set_privacy(phone: str, payload: dict = Body(...)):
+    """Set privacy visibility: {settings: {key: "everyone"|"contacts"|"nobody"}}."""
+    operation_id = uuid.uuid4().hex
+    start = time.time()
+    global _db
+    if not _db:
+        _audit_log("/api/console/profile/privacy", operation_id, "set_privacy", phone, "error_db_uninitialized", time.time() - start)
+        raise HTTPException(status_code=503, detail="Database uninitialized")
+    settings_in = payload.get("settings") or {}
+    if not isinstance(settings_in, dict) or not settings_in:
+        raise HTTPException(status_code=400, detail="settings object required")
+    unknown = [k for k in settings_in if k not in _PRIVACY_KEYS]
+    if unknown:
+        raise HTTPException(status_code=400, detail=f"Unknown privacy keys: {', '.join(unknown)}")
+    invalid = [v for v in settings_in.values() if v not in _PRIVACY_VALUES]
+    if invalid:
+        raise HTTPException(status_code=400, detail="Values must be one of: everyone, contacts, nobody")
+    clean_phone = validate_phone(phone)
+    record = _db.get_session_by_phone(clean_phone)
+    if not record:
+        _audit_log("/api/console/profile/privacy", operation_id, "set_privacy", clean_phone, "error_session_missing", time.time() - start)
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    try:
+        async with managed_web_session(clean_phone) as (client, _):
+            applied = {}
+            for name, value in settings_in.items():
+                key_cls = getattr(_tg_types, _PRIVACY_KEYS[name])
+                val_cls = getattr(_tg_types, _PRIVACY_VALUES[value])
+                await client(SetPrivacyRequest(key_cls(), [val_cls()]))
+                applied[name] = value
+
+        _audit_log("/api/console/profile/privacy", operation_id, "set_privacy", clean_phone, "success", time.time() - start)
+        return {"status": "success", "privacy": applied}
+    except HTTPException:
+        raise
+    except FloodWaitError as e:
+        return _flood_response(e)
+    except PermissionError as e:
+        _audit_log("/api/console/profile/privacy", operation_id, "set_privacy", clean_phone, "error_session_unavailable", time.time() - start, "SESSION_UNAVAILABLE")
+        raise HTTPException(status_code=409, detail=str(e))
+    except Exception as e:
+        _audit_log("/api/console/profile/privacy", operation_id, "set_privacy", clean_phone, "error", time.time() - start, (classify_exception(e).category.name if isinstance(classify_exception(e), ConnectionResult) else type(e).__name__))
+        logger.exception("Failed to set privacy for %s", clean_phone)
         raise HTTPException(status_code=500, detail=sanitize_error_message(e))
 
 
