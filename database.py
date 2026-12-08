@@ -2719,4 +2719,108 @@ class SuiteDatabase:
                 "invite_link": invite_link,
                 "can_add": False,
             }},
-        )        
+        )
+
+    # ────────────────────────────────────────────────────────────────
+    # JOB LOCK (one job type per account per day)
+    # ────────────────────────────────────────────────────────────────
+    def take_job_lock(self, phone: str, job_type: str, day_key: str) -> bool:
+        """Atomic. Succeeds if no lock, stale lock (different day), or same job type."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return False
+        self._check_open()
+        res = self.src_accounts.find_one_and_update(
+            {"phone": clean_phone,
+             "$or": [
+                 {"job_lock.day_key": {"$ne": day_key}},
+                 {"job_lock.type": job_type}
+             ]},
+            {"$set": {"job_lock": {"type": job_type, "day_key": day_key, "at": time.time()}}},
+            return_document=False,
+        )
+        return res is not None
+
+    def job_locked(self, doc: dict, day_key: str) -> Optional[str]:
+        """Returns the blocking job type, or None."""
+        lk = doc.get("job_lock") or {}
+        if lk.get("day_key") != day_key:
+            return None
+        return lk.get("type")
+
+    def clear_job_lock(self, phone: str) -> None:
+        """Clear job lock (used for testing/admin)."""
+        clean_phone = self._normalize(phone)
+        if not clean_phone:
+            return
+        self._check_open()
+        self.src_accounts.update_one(
+            {"phone": clean_phone},
+            {"$unset": {"job_lock": ""}},
+        )
+
+    # ────────────────────────────────────────────────────────────────
+    # LINK JOBS (next-day invite link distribution)
+    # ────────────────────────────────────────────────────────────────
+    def queue_link_job(self, group_id: int, invite_link: str, due_day: str, context: str = "") -> None:
+        """Queue a link job for next-day distribution."""
+        self._check_open()
+        self.db.link_jobs.update_one(
+            {"group_id": group_id, "due_day": due_day},
+            {"$setOnInsert": {
+                "group_id": group_id,
+                "invite_link": invite_link,
+                "due_day": due_day,
+                "status": "queued",
+                "context": context,
+                "created_at": datetime.now(timezone.utc),
+            }},
+            upsert=True,
+        )
+
+    def claim_link_job(self, day_key: str) -> Optional[dict]:
+        """Atomically claim a queued link job for today."""
+        self._check_open()
+        job = self.db.link_jobs.find_one_and_update(
+            {"due_day": day_key, "status": "queued"},
+            {"$set": {"status": "running", "started_at": datetime.now(timezone.utc)}},
+            return_document=True,
+        )
+        return job
+
+    def complete_link_job(self, group_id: int, day_key: str) -> None:
+        """Mark link job as done."""
+        self._check_open()
+        self.db.link_jobs.update_one(
+            {"group_id": group_id, "due_day": day_key},
+            {"$set": {"status": "done", "completed_at": datetime.now(timezone.utc)}},
+        )
+
+    def get_link_job(self, group_id: int, day_key: str) -> Optional[dict]:
+        """Get link job by group and day."""
+        self._check_open()
+        return self.db.link_jobs.find_one({"group_id": group_id, "due_day": day_key})
+
+    def link_targets(self, group_id: int) -> List[Dict[str, Any]]:
+        """Get targets for link job (members not in group, not in processed_history)."""
+        self._check_open()
+        # Get group members
+        group = self.db.groups.find_one({"peer_id": group_id})
+        if not group:
+            return []
+        member_phones = set(group.get("member_phones", []))
+        
+        # Get processed history for this group
+        processed = set()
+        for doc in self.src_accounts.find({"processed_history.group_id": group_id}, {"processed_history.$": 1}):
+            for h in doc.get("processed_history", []):
+                if h.get("group_id") == group_id:
+                    processed.add(h.get("phone"))
+        
+        # Get targets from scraped_data
+        targets = []
+        for m in self.db.scraped_data.find({"group_id": group_id}):
+            phone = self._normalize(m.get("phone", ""))
+            if phone and phone not in member_phones and phone not in processed:
+                targets.append(m)
+        return targets

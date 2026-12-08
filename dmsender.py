@@ -301,6 +301,9 @@ class EnterpriseDMSender:
         self.max_target_attempts = 5            # Telegram-visible retry budget per target
         self._attempt_counts: Dict[str, int] = {}
         self._used_phones = set()
+        self.job_type: str = "dm"               # "dm" or "link"
+        self.LINK_DM_CAP = int(CONFIG.get("LINK_DM_CAP", 15))
+        self.link: Optional[str] = None         # invite link for link-type campaigns
 
     def _emit(self, event: str, worker: Optional[int] = None,
               phone: Optional[str] = None, detail: Optional[str] = None) -> None:
@@ -384,6 +387,7 @@ class EnterpriseDMSender:
 
     def _filter_eligible_accounts(self, account_docs: list) -> list:
         eligible = []
+        day_key = datetime.utcnow().strftime("%Y-%m-%d")
         for doc in account_docs or []:
             status = str(doc.get("status", "") or "").lower()
             if status in TERMINAL_STATUSES:
@@ -391,6 +395,10 @@ class EnterpriseDMSender:
             if is_spam_park_active(doc):
                 continue
             if is_module_rest_active(doc, "dmsender"):
+                continue
+            # Job lock: skip if locked for a different job type today
+            locked_type = self.db.job_locked(doc, day_key)
+            if locked_type and locked_type != self.job_type:
                 continue
             phone = str(doc.get("phone", "") or "").strip()
             if not phone:
@@ -1081,8 +1089,11 @@ class EnterpriseDMSender:
 
     async def _dynamic_rolling_worker(
         self, target_list: list, final_text: Optional[str], media_path: str,
-        limit: int, ui_callback, candidate_accounts: list
+        limit: int, ui_callback, candidate_accounts: list,
+        job_type: str = "dm", link: Optional[str] = None
     ):
+        self.job_type = job_type
+        self.link = link
         ready, skipped_n = partition_dm_targets(list(target_list or []))
         targets = list(ready[:limit] if limit > 0 else ready)
         candidate_accounts = self._filter_eligible_accounts(candidate_accounts)
@@ -1321,12 +1332,26 @@ class EnterpriseDMSender:
             if not clean_phone:
                 return 0, True
 
-            # Check daily cap at start
+            # Compute day_key once per run
             day_key = datetime.utcnow().strftime("%Y-%m-%d")
-            if not self.db.check_daily_cap(clean_phone, day_key, "dms"):
-                logger.warning(f"DM_DAILY_CAP_EXCEEDED | {clean_phone}")
-                await _rest_account_24h(clean_phone, "DAILY_CAP")
-                return 0, True
+
+            # Check job lock - one job type per account per day
+            if not self.db.take_job_lock(clean_phone, self.job_type, day_key):
+                logger.warning(f"DM_JOB_LOCK_DENIED | {clean_phone} | already locked for today")
+                return 0, False
+
+            # Determine cap based on job type
+            cap_type = "dms"
+            if self.job_type == "link":
+                cap_type = "dms"  # Still uses dms cap but with LINK_DM_CAP limit
+            if not self.db.check_daily_cap(clean_phone, day_key, cap_type):
+                cap = self.LINK_DM_CAP if self.job_type == "link" else CONFIG.get("DM_DAILY_CAP", 25)
+                ops = self.db.get_ops(clean_phone, day_key)
+                used = ops.get(cap_type, 0)
+                if used >= cap:
+                    logger.warning(f"DM_DAILY_CAP_EXCEEDED | {clean_phone}")
+                    await _rest_account_24h(clean_phone, "DAILY_CAP")
+                    return 0, True
 
             fp_seed = account_doc.get("fp_seed", "") or f"{CONFIG.get('FARM_SALT', 'farm-a-2026')}:{clean_phone}"
             target_idx = 0
@@ -1389,6 +1414,7 @@ class EnterpriseDMSender:
                                 result = await self._process_target(
                                     client, target, final_text, media_path,
                                     media_msg, fp_seed, target_idx,
+                                    link=self.link if self.job_type == "link" else None,
                                 )
                                 target_idx += 1
                                 self._record_result(0, clean_phone, result)
@@ -1700,6 +1726,7 @@ class EnterpriseDMSender:
         media_msg,  # cached media message from cache channel
         fp_seed: str,
         target_idx: int,
+        link: Optional[str] = None,  # invite link for link-type jobs
     ) -> str:
         """
         Contact-first DM delivery:
@@ -1707,6 +1734,8 @@ class EnterpriseDMSender:
         2. If no phone: fallback to username (costs resolveUsername)
         3. Send typing, delay, then send/forward
         4. Delete contact after
+
+        Link jobs: text only, no media, appends invite link at end.
         """
         phone = target.get("phone") if isinstance(target, dict) else None
         first_name = target.get("first_name", "Friend") if isinstance(target, dict) else "Friend"
@@ -1715,6 +1744,11 @@ class EnterpriseDMSender:
 
         # Text variant per account+target
         text = variant_text(final_text or "", fp_seed, target_idx) if final_text else ""
+
+        # Link jobs: text only, append invite link at end
+        if self.job_type == "link" and link:
+            text = f"{text}\n\n{link}" if text else link
+            media_msg = None  # no media on link jobs
 
         peer = None
         imported = False
@@ -1750,7 +1784,7 @@ class EnterpriseDMSender:
             await asyncio.sleep(random.uniform(2, 5))
 
             # Send or forward
-            if media_msg:
+            if media_msg and self.job_type != "link":
                 await client(ForwardMessagesRequest(
                     from_peer=media_msg.chat_id,
                     id=[media_msg.id],

@@ -330,8 +330,8 @@ async def add_batch(client, peer, users: List[Dict[str, Any]], base_cid: int) ->
     return len(added)
 
 
-async def handle_wall_hit(client, peer, is_channel: bool, group_meta: Dict) -> str:
-    """Handle 200-member wall: export invite link, toggle approval mode if admin."""
+async def handle_wall_hit(client, peer, is_channel: bool, group_meta: Dict, db) -> str:
+    """Handle 200-member wall: export invite link, toggle approval mode, queue next-day link job."""
     try:
         link_obj = await client(ExportChatInviteRequest(peer))
         invite_link = getattr(link_obj, "link", "") or ""
@@ -349,6 +349,21 @@ async def handle_wall_hit(client, peer, is_channel: bool, group_meta: Dict) -> s
     group_meta["wall_hit_at"] = time.time()
     group_meta["invite_link"] = invite_link
     group_meta["can_add"] = False
+
+    # Queue next-day link job
+    try:
+        peer_id = getattr(peer, "channel_id", None) or getattr(peer, "chat_id", None)
+        if peer_id:
+            due_day = (datetime.utcnow() + timedelta(days=1)).strftime("%Y-%m-%d")
+            await db.queue_link_job(peer_id, invite_link, due_day)
+            logger.info(f"LINK_JOB_QUEUED | group={peer_id} | due={due_day} | link={invite_link[:50]}...")
+    except Exception as e:
+        logger.error(f"LINK_JOB_QUEUE_FAILED | {e}")
+
+    # Persist group meta
+    if peer_id:
+        await db.upsert_group_meta(peer_id, group_meta)
+
     return invite_link
 
 
@@ -391,8 +406,16 @@ async def run_batched_adder_worker(
     batch_index = 0
     ops_since_deep_pause = 0
 
-    # Check daily cap at start
+    # Compute day_key once per run (never recompute mid-run)
     day_key = datetime.utcnow().strftime("%Y-%m-%d")
+
+    # Check job lock - one job type per account per day
+    if not db.take_job_lock(clean_phone, "add", day_key):
+        logger.warning(f"ADDER_JOB_LOCK_DENIED | {clean_phone} | already locked for today")
+        await update_callback(f"⏸️ {clean_phone}: Already running another job today")
+        return 0, False
+
+    # Check daily cap at start
     if not db.check_daily_cap(clean_phone, day_key, "adds"):
         logger.warning(f"ADDER_DAILY_CAP_EXCEEDED | {clean_phone}")
         await update_callback(f"⏸️ {clean_phone}: Daily add cap reached")
@@ -453,10 +476,10 @@ async def run_batched_adder_worker(
                 # Check wall hit
                 group_meta["member_count"] = group_meta.get("member_count", 0) + added
                 if group_meta["member_count"] >= 195:
-                    invite_link = await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta)
-                    logger.warning(f"ADDER_WALL_HIT | group={target_peer} | link={invite_link[:50]}...")
-                    await update_callback(f"🧱 200-member wall hit for group. Switched to invite link mode.")
-                    # Requeue remaining batch members if any failed
+                    await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta, db)
+                    logger.warning(f"ADDER_WALL_HIT | group={target_peer} | link={group_meta.get('invite_link', '')[:50]}...")
+                    await update_callback(f"🧱 200-member wall hit for group. Link job queued for tomorrow.")
+                    # Account returns to pool for next group
                     break
 
                 # Pacing
@@ -476,11 +499,12 @@ async def run_batched_adder_worker(
 
             except UsersTooMuchError:
                 # Wall hit
-                invite_link = await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta)
+                await handle_wall_hit(client, target_peer, group_meta.get("is_channel", True), group_meta, db)
                 logger.warning(f"ADDER_WALL_HIT_EXC | group={target_peer}")
                 # Requeue unprocessed batch members
                 for m in batch[added:]:
                     await members_queue.put(m)
+                # Account returns to pool for next group
                 break
 
             except FloodWaitError as fl_err:
@@ -2342,6 +2366,11 @@ class EnterpriseMemberAdder:
                 if not db.check_daily_cap(clean_phone, day_key, "adds"):
                     logger.warning(f"ADDER_DAILY_CAP_EXCEEDED | {clean_phone}")
                     await _rest_account_24h(clean_phone, "DAILY_CAP")
+                    return 0
+
+                # Check job lock - one job type per account per day
+                if not db.take_job_lock(clean_phone, "add", day_key):
+                    logger.warning(f"ADDER_JOB_LOCK_DENIED | {clean_phone} | already locked for today")
                     return 0
 
                 added, needs_replace = await run_batched_adder_worker(

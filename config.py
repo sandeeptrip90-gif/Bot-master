@@ -274,6 +274,7 @@ CONFIG: Dict[str, Any] = {
     # ── Daily Caps & PeerFlood Ladder ──
     "ADDER_DAILY_CAP": _env_int("ADDER_DAILY_CAP", 50, 0, 500),
     "DM_DAILY_CAP": _env_int("DM_DAILY_CAP", 25, 0, 500),
+    "LINK_DM_CAP": _env_int("LINK_DM_CAP", 15, 0, 500),
     "MEDIA_CACHE_CHANNEL_ID": _env_int("MEDIA_CACHE_CHANNEL_ID", 0, -10**18, 10**18),
 
     "DIRECTFALL_MAX_LIVE": _env_int("DIRECTFALL_MAX_LIVE", 100, 1, 200),
